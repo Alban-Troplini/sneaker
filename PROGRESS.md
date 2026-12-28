@@ -2,7 +2,7 @@
 
 Specifiche: https://claude.ai/artifact/9fXsTV5FzrHeThonPA5Z31
 
-**Prossimo passo: tappa 6, Carichi**
+**Prossimo passo: tappa 7, Sedi**
 
 ## Tappe
 
@@ -12,7 +12,7 @@ Specifiche: https://claude.ai/artifact/9fXsTV5FzrHeThonPA5Z31
 - [x] 3. Varianti e QR
 - [x] 4. Prezzi
 - [x] 5. Fornitori
-- [ ] 6. Carichi
+- [x] 6. Carichi
 - [ ] 7. Sedi
 - [ ] 8. Stampa
 - [ ] 9. Carrello
@@ -105,10 +105,26 @@ I primi cinque si vedono con dati di esempio su `/componenti`, solo in sviluppo.
 - `ProductLinks` contiene i pulsanti tra le pagine dello stesso prodotto: una pagina nuova si aggiunge lì.
 - Test e schermate provati anche su MySQL 8.0.
 
+## Carichi (tappa 6)
+
+- `/carichi`: elenco, con le bozze in cima. Un carico si scrive in bozza, si rilegge nel riepilogo `/carichi/{id}` e da lì si conferma, si modifica o si elimina. Da confermato si può solo leggere.
+- Serve sia `goods.receive` sia `costs.view`, perché ogni carico mostra i costi: per delegare i carichi a un ruolo vanno dati tutti e due.
+- La migrazione crea le sedi Negozio, Magazzino e Difettosi. La merce di un fornitore può arrivare solo nelle prime due.
+- `StockService` è l'unico punto che scrive `stock_movements` e `stock_levels`. Dentro una transazione si chiama prima `lock()` con tutte le varianti, poi `move()` per ogni movimento. `lock()` blocca le varianti in ordine di `id`.
+- `CostService` è l'unico punto che scrive `avg_cost`: in euro con quattro decimali, senza IVA, calcolato con numeri interi. La giacenza usata è quella di tutte le sedi insieme, difettosi compresi. Il calcolo segue l'ordine delle conferme, non la data di arrivo.
+- `GoodsReceiptService` salva, elimina e conferma. La conferma blocca la riga del carico: due conferme insieme, provate su MySQL, caricano la merce una volta sola.
+- Alla conferma l'ultimo costo del fornitore si aggiorna da solo e, se manca, nasce il collegamento con il prodotto. Se nel carico un prodotto ha più costi vale l'ultima riga.
+- Nel modulo ogni modello ha un costo e i pezzi per colore e taglia. Se è arrivato a due costi, si aggiunge due volte.
+- `/prodotti/{id}/costi`: pezzi e costo medio di ogni variante e storico dei costi, cioè le righe dei carichi confermati. Una variante mai caricata non ha costo medio.
+- Un documento nuovo che muove merce va aggiunto a `Relation::enforceMorphMap` in `AppServiceProvider`, e la sua causale a `MovementReason`.
+- Un errore in un carico confermato si correggerà con le rettifiche della tappa 7. Il costo medio, però, per ora non si può correggere a mano.
+- Test e schermate provati anche su MySQL 8.0.
+
 ## Rimandato
 
-- Tappa 6: alla conferma di un carico aggiornare `last_cost_cents` in `product_supplier`, collegando il fornitore al prodotto se manca. Per ora l'ultimo costo si scrive a mano.
-- Tappa 7: in `/articoli` aggiungere giacenze per sede e ricerca per testo.
+- Tappa 7: in `/articoli` aggiungere giacenze per sede e ricerca per testo (`Product::search()` esiste già).
+- Tappa 7: `stock_movements` chiede sempre un documento in `source_type` e `source_id`. Una rettifica singola non ne ha uno: decidere se renderli facoltativi.
+- Tappa 8: dal riepilogo di un carico confermato, proporre tante etichette quanti sono i pezzi.
 - Tappa 9 o 16: scansione con la fotocamera del telefono. Il browser la permette solo in HTTPS, quindi si prova davvero alla tappa 16.
 
 - Tappa 13: aggiungere il tipo `promozione` a `PriceKind` e il minimo degli ultimi 30 giorni a `PricingService`.

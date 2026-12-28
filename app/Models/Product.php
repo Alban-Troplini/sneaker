@@ -4,6 +4,8 @@ namespace App\Models;
 
 use Database\Factories\ProductFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -105,6 +107,21 @@ class Product extends Model
             ->using(ProductSupplier::class)
             ->withPivot(ProductSupplier::FIELDS)
             ->withTimestamps();
+    }
+
+    /**
+     * Ogni parola deve comparire nel nome o nella marca: "nike air" trova Air Max di Nike.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function search(Builder $query, string $text): void
+    {
+        foreach (preg_split('/\s+/u', $text, flags: PREG_SPLIT_NO_EMPTY) ?: [] as $word) {
+            $query->where(fn (Builder $query) => $query
+                ->whereLike('name', "%{$word}%")
+                ->orWhereHas('brand', fn (Builder $brand) => $brand->whereLike('name', "%{$word}%")));
+        }
     }
 
     /**

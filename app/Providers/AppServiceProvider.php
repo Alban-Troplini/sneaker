@@ -3,8 +3,10 @@
 namespace App\Providers;
 
 use App\Enums\Permission;
+use App\Models\GoodsReceipt;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -36,6 +38,11 @@ class AppServiceProvider extends ServiceProvider
     protected function configureDefaults(): void
     {
         Date::use(CarbonImmutable::class);
+
+        // I documenti da cui nascono i movimenti: nel database va il nome breve, non la classe.
+        Relation::enforceMorphMap([
+            'goods_receipt' => GoodsReceipt::class,
+        ]);
 
         DB::prohibitDestructiveCommands(
             app()->isProduction(),

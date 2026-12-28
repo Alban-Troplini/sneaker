@@ -1,7 +1,8 @@
 import { Link, usePage } from '@inertiajs/react';
-import { Euro, Palette, Shirt, Truck } from 'lucide-react';
+import { Calculator, Euro, Palette, Shirt, Truck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { edit } from '@/routes/products';
+import { show as showCosts } from '@/routes/products/costs';
 import { edit as editPrices } from '@/routes/products/prices';
 import { edit as editSuppliers } from '@/routes/products/suppliers';
 import { edit as editVariants } from '@/routes/products/variants';
@@ -36,6 +37,13 @@ const pages = [
         href: editSuppliers,
         permission: 'costs.view',
     },
+    {
+        key: 'costs',
+        label: 'Costo medio',
+        icon: Calculator,
+        href: showCosts,
+        permission: 'costs.view',
+    },
 ] as const satisfies readonly {
     permission: Permission;
     [key: string]: unknown;
@@ -51,7 +59,7 @@ export function ProductLinks({ productId, current }: Props) {
     const { permissions } = usePage().props.auth.user;
 
     return (
-        <div className="grid gap-2 sm:grid-cols-3 md:grid-cols-1 lg:grid-cols-3">
+        <div className="grid gap-2 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2">
             {pages
                 .filter(
                     (page) =>

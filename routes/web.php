@@ -11,6 +11,8 @@ use App\Http\Controllers\Catalog\ProductPhotoController;
 use App\Http\Controllers\Catalog\SizeSystemController;
 use App\Http\Controllers\Catalog\VariantGridController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\Stock\GoodsReceiptController;
+use App\Http\Controllers\Stock\ProductCostController;
 use App\Http\Controllers\Suppliers\ProductSupplierController;
 use App\Http\Controllers\Suppliers\SupplierController;
 use App\Http\Controllers\UserController;
@@ -85,6 +87,21 @@ Route::middleware(['auth', RequirePasswordAfterPin::class])->group(function () {
 
         Route::get('prodotti/{product}/fornitori', [ProductSupplierController::class, 'edit'])->name('products.suppliers.edit');
         Route::put('prodotti/{product}/fornitori', [ProductSupplierController::class, 'update'])->name('products.suppliers.update');
+
+        Route::get('prodotti/{product}/costi', [ProductCostController::class, 'show'])->name('products.costs.show');
+
+        // Un carico mostra i costi: servono tutti e due i permessi.
+        Route::middleware('can:'.Permission::ReceiveGoods->value)->group(function () {
+            Route::get('carichi', [GoodsReceiptController::class, 'index'])->name('receipts.index');
+            Route::get('carichi/nuovo', [GoodsReceiptController::class, 'create'])->name('receipts.create');
+            Route::get('carichi/articoli', [GoodsReceiptController::class, 'products'])->name('receipts.products');
+            Route::post('carichi', [GoodsReceiptController::class, 'store'])->name('receipts.store');
+            Route::get('carichi/{receipt}', [GoodsReceiptController::class, 'show'])->name('receipts.show');
+            Route::get('carichi/{receipt}/modifica', [GoodsReceiptController::class, 'edit'])->name('receipts.edit');
+            Route::put('carichi/{receipt}', [GoodsReceiptController::class, 'update'])->name('receipts.update');
+            Route::delete('carichi/{receipt}', [GoodsReceiptController::class, 'destroy'])->name('receipts.destroy');
+            Route::post('carichi/{receipt}/conferma', [GoodsReceiptController::class, 'confirm'])->name('receipts.confirm');
+        });
     });
 
     Route::middleware('can:'.Permission::ManageSettings->value)->group(function () {

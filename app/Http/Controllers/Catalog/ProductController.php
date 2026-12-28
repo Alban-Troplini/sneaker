@@ -35,7 +35,7 @@ class ProductController extends Controller
 
         $products = Product::query()
             ->with('brand')
-            ->when($search !== '', fn (Builder $query) => $this->search($query, $search))
+            ->search($search)
             ->when($categoryId, fn (Builder $query, int $id) => $query->whereIn('category_id', $tree->withDescendants($id)))
             ->orderByDesc('active')
             ->orderBy('name')
@@ -114,20 +114,6 @@ class ProductController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => "Prodotto {$product->name} aggiornato."]);
 
         return to_route('products.index');
-    }
-
-    /**
-     * Ogni parola deve comparire nel nome o nella marca: "nike air" trova Air Max di Nike.
-     *
-     * @param  Builder<Product>  $query
-     */
-    private function search(Builder $query, string $search): void
-    {
-        foreach (preg_split('/\s+/u', $search) ?: [] as $word) {
-            $query->where(fn (Builder $query) => $query
-                ->whereLike('name', "%{$word}%")
-                ->orWhereHas('brand', fn (Builder $brand) => $brand->whereLike('name', "%{$word}%")));
-        }
     }
 
     private function storePhoto(ProductRequest $request): ?string

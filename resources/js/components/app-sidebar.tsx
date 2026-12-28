@@ -3,6 +3,7 @@ import {
     FolderTree,
     House,
     LayoutGrid,
+    PackagePlus,
     Ruler,
     ScanLine,
     Shirt,
@@ -27,6 +28,7 @@ import { index as articlesIndex } from '@/routes/articles';
 import { index as brandsIndex } from '@/routes/brands';
 import { index as categoriesIndex } from '@/routes/categories';
 import { index as productsIndex } from '@/routes/products';
+import { index as receiptsIndex } from '@/routes/receipts';
 import { index as sizeSystemsIndex } from '@/routes/size-systems';
 import { index as suppliersIndex } from '@/routes/suppliers';
 import { index as usersIndex } from '@/routes/users';
@@ -81,6 +83,12 @@ const managementItems: (NavItem & { permission: Permission })[] = [
         href: suppliersIndex(),
         icon: Truck,
         permission: 'costs.view',
+    },
+    {
+        title: 'Carichi',
+        href: receiptsIndex(),
+        icon: PackagePlus,
+        permission: 'goods.receive',
     },
     {
         title: 'Utenti',

@@ -8,6 +8,19 @@ const dateTime = new Intl.DateTimeFormat('it-IT', {
     timeStyle: 'short',
 });
 
+// I giorni senza ora valgono come mezzanotte UTC: così non cambiano mai.
+const date = new Intl.DateTimeFormat('it-IT', {
+    dateStyle: 'short',
+    timeZone: 'UTC',
+});
+
+const averageCost = new Intl.NumberFormat('it-IT', {
+    style: 'currency',
+    currency: 'EUR',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 4,
+});
+
 /** Gli importi arrivano dal server in centesimi interi: 12990 → 129,90 €. */
 export function formatCents(cents: number): string {
     return euro.format(cents / 100);
@@ -15,6 +28,20 @@ export function formatCents(cents: number): string {
 
 export function formatDateTime(value: string | Date): string {
     return dateTime.format(new Date(value));
+}
+
+/** Un giorno senza ora: "2026-12-30" → 30/12/26. */
+export function formatDate(day: string): string {
+    return date.format(new Date(day));
+}
+
+/** Il costo medio arriva in euro con quattro decimali: "10.6667" → 10,6667 €. */
+export function formatAverageCost(euros: string): string {
+    return averageCost.format(Number(euros));
+}
+
+export function formatPieces(pieces: number): string {
+    return pieces === 1 ? '1 pezzo' : `${pieces} pezzi`;
 }
 
 /** Per i campi in cui si scrive un prezzo: 12990 → "129,90". */

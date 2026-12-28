@@ -6,9 +6,11 @@ use App\Support\ScanCode;
 use Database\Factories\VariantFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
 /**
@@ -22,10 +24,11 @@ use Illuminate\Support\Str;
  * @property int $size_id
  * @property string $qr_code
  * @property int|null $price_cents se c'è, prevale sul prezzo del modello; lo scrive solo PricingService
- * @property string $avg_cost
+ * @property string $avg_cost in euro, IVA esclusa; lo scrive solo CostService
  * @property bool $active
  * @property-read Product $product
  * @property-read Size $size
+ * @property-read Collection<int, StockLevel> $stockLevels
  */
 #[Fillable(['color', 'size_id', 'active'])]
 #[Hidden(['avg_cost'])]
@@ -78,5 +81,21 @@ class Variant extends Model
     public function size(): BelongsTo
     {
         return $this->belongsTo(Size::class);
+    }
+
+    /**
+     * @return HasMany<StockLevel, $this>
+     */
+    public function stockLevels(): HasMany
+    {
+        return $this->hasMany(StockLevel::class);
+    }
+
+    /**
+     * @return HasMany<GoodsReceiptLine, $this>
+     */
+    public function receiptLines(): HasMany
+    {
+        return $this->hasMany(GoodsReceiptLine::class);
     }
 }
