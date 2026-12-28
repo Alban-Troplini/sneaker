@@ -22,4 +22,12 @@ class Money
 
         return (int) $parts[1] * 100 + (int) str_pad($parts[2] ?? '', 2, '0');
     }
+
+    /**
+     * Per i documenti stampati, come `formatCents` nelle pagine: 124990 → "1.249,90 €".
+     */
+    public static function format(int $cents): string
+    {
+        return number_format(intdiv($cents, 100), 0, ',', '.').','.str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT).' €';
+    }
 }

@@ -3,14 +3,18 @@ import {
     ArrowLeftRight,
     ClipboardList,
     Diff,
+    FileCheck,
     FolderTree,
     House,
     LayoutGrid,
     PackagePlus,
+    Printer,
     Ruler,
     ScanLine,
+    Settings,
     Shirt,
     Tag,
+    Tags,
     Truck,
     Users,
 } from 'lucide-react';
@@ -31,8 +35,12 @@ import { index as adjustmentsIndex } from '@/routes/adjustments';
 import { index as articlesIndex } from '@/routes/articles';
 import { index as brandsIndex } from '@/routes/brands';
 import { index as categoriesIndex } from '@/routes/categories';
+import { create as labelsCreate } from '@/routes/labels';
+import { index as printersIndex } from '@/routes/printers';
+import { index as printsIndex } from '@/routes/prints';
 import { index as productsIndex } from '@/routes/products';
 import { index as receiptsIndex } from '@/routes/receipts';
+import { edit as shopSettingsEdit } from '@/routes/shop-settings';
 import { index as sizeSystemsIndex } from '@/routes/size-systems';
 import { index as stockCountsIndex } from '@/routes/stock-counts';
 import { index as suppliersIndex } from '@/routes/suppliers';
@@ -115,9 +123,33 @@ const managementItems: (NavItem & { permission: Permission })[] = [
         permission: 'stock.adjust',
     },
     {
+        title: 'Etichette',
+        href: labelsCreate(),
+        icon: Tags,
+        permission: 'labels.print',
+    },
+    {
+        title: 'Stampe',
+        href: printsIndex(),
+        icon: FileCheck,
+        permission: 'labels.print',
+    },
+    {
+        title: 'Stampanti',
+        href: printersIndex(),
+        icon: Printer,
+        permission: 'settings.manage',
+    },
+    {
         title: 'Utenti',
         href: usersIndex(),
         icon: Users,
+        permission: 'settings.manage',
+    },
+    {
+        title: 'Impostazioni',
+        href: shopSettingsEdit(),
+        icon: Settings,
         permission: 'settings.manage',
     },
 ];

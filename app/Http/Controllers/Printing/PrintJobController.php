@@ -1,0 +1,69 @@
+<?php
+
+namespace App\Http\Controllers\Printing;
+
+use App\Enums\PrintStatus;
+use App\Http\Controllers\Controller;
+use App\Models\PrintJob;
+use App\Services\PrintService;
+use App\Support\PageLinks;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * Le stampe con il loro stato, letto dalla cartella ogni volta che si apre o si
+ * aggiorna l'elenco.
+ */
+class PrintJobController extends Controller
+{
+    private const PER_PAGE = 25;
+
+    public function __construct(private PrintService $prints) {}
+
+    public function index(): Response
+    {
+        $this->prints->syncPending();
+
+        $jobs = PrintJob::query()
+            ->with(['printer', 'user'])
+            ->orderByDesc('sent_at')
+            ->orderByDesc('id')
+            ->paginate(self::PER_PAGE);
+
+        // Anche quelle in errore: qualcuno può aver rimesso il file nella cartella.
+        $this->prints->sync($jobs->items());
+
+        return Inertia::render('prints/index', [
+            'jobs' => array_map(fn (PrintJob $job) => [
+                'id' => $job->id,
+                'document' => $job->document_type->value,
+                'receipt_id' => $job->document_id,
+                'pages' => $job->pages(),
+                'printer' => $job->printer->name,
+                'user' => $job->user->name,
+                'file_name' => $job->file_name,
+                'sent_at' => $job->sent_at->toIso8601String(),
+                'status' => $job->status->value,
+                'late' => $job->isLate(),
+                'error' => $job->error,
+            ], $jobs->items()),
+            'pagination' => PageLinks::from($jobs),
+            'pending' => PrintJob::query()->where('status', PrintStatus::Pending)->exists(),
+            'late' => PrintJob::query()->late()->count(),
+            'folder_problem' => $this->prints->folderProblem(),
+        ]);
+    }
+
+    public function repeat(Request $request, PrintJob $job): RedirectResponse
+    {
+        $job = $this->prints->repeat($job, $request->user());
+
+        Inertia::flash('toast', $job->status === PrintStatus::Failed
+            ? ['type' => 'error', 'message' => 'Stampa non riuscita: '.$job->error]
+            : ['type' => 'success', 'message' => 'Stampa mandata di nuovo.']);
+
+        return to_route('prints.index');
+    }
+}

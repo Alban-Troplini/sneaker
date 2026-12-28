@@ -34,10 +34,10 @@ class StockOverview
      * Di ogni modello le varianti attive e quelle disattivate di cui restano pezzi.
      *
      * @param  Collection<int, Product>  $products
-     * @param  int|null  $variantId  questa variante c'è sempre
+     * @param  array<int, int>  $variantIds  queste varianti ci sono sempre
      * @return list<array<string, mixed>>
      */
-    public function products(Collection $products, ?int $variantId = null): array
+    public function products(Collection $products, array $variantIds = []): array
     {
         $products->load(['brand', 'variants.size', 'variants.stockLevels']);
 
@@ -50,7 +50,7 @@ class StockOverview
             'photo_url' => $product->photoUrl(),
             'variants' => $product->variants
                 ->filter(fn (Variant $variant) => $variant->active
-                    || $variant->id === $variantId
+                    || in_array($variant->id, $variantIds, true)
                     || $variant->stockLevels->contains(fn (StockLevel $level) => $level->qty !== 0))
                 ->sortBy([['color', 'asc'], ['size.sort_order', 'asc']])
                 ->map(fn (Variant $variant) => [

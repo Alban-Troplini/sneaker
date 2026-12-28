@@ -10,7 +10,12 @@ use App\Http\Controllers\Catalog\ProductController;
 use App\Http\Controllers\Catalog\ProductPhotoController;
 use App\Http\Controllers\Catalog\SizeSystemController;
 use App\Http\Controllers\Catalog\VariantGridController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\Printing\LabelController;
+use App\Http\Controllers\Printing\PrinterController;
+use App\Http\Controllers\Printing\PrintJobController;
+use App\Http\Controllers\ShopSettingsController;
 use App\Http\Controllers\Stock\AdjustmentController;
 use App\Http\Controllers\Stock\GoodsReceiptController;
 use App\Http\Controllers\Stock\ProductCostController;
@@ -53,7 +58,7 @@ Route::middleware('auth')->group(function () {
 
 // Pagine dell'amministratore: ognuna dichiara il permesso che serve.
 Route::middleware(['auth', RequirePasswordAfterPin::class])->group(function () {
-    Route::inertia('dashboard', 'dashboard')
+    Route::get('dashboard', DashboardController::class)
         ->can(Permission::ViewAllReports)
         ->name('dashboard');
 
@@ -130,7 +135,23 @@ Route::middleware(['auth', RequirePasswordAfterPin::class])->group(function () {
         Route::post('inventari/{count}/conferma', [StockCountController::class, 'confirm'])->name('stock-counts.confirm');
     });
 
+    Route::middleware('can:'.Permission::PrintLabels->value)->group(function () {
+        Route::get('etichette', [LabelController::class, 'create'])->name('labels.create');
+        Route::post('etichette', [LabelController::class, 'store'])->name('labels.store');
+        Route::get('stampe', [PrintJobController::class, 'index'])->name('prints.index');
+        Route::post('stampe/{job}/ripeti', [PrintJobController::class, 'repeat'])->name('prints.repeat');
+    });
+
     Route::middleware('can:'.Permission::ManageSettings->value)->group(function () {
+        Route::get('stampanti', [PrinterController::class, 'index'])->name('printers.index');
+        Route::get('stampanti/nuova', [PrinterController::class, 'create'])->name('printers.create');
+        Route::post('stampanti', [PrinterController::class, 'store'])->name('printers.store');
+        Route::get('stampanti/{printer}', [PrinterController::class, 'edit'])->name('printers.edit');
+        Route::put('stampanti/{printer}', [PrinterController::class, 'update'])->name('printers.update');
+
+        Route::get('impostazioni', [ShopSettingsController::class, 'edit'])->name('shop-settings.edit');
+        Route::put('impostazioni', [ShopSettingsController::class, 'update'])->name('shop-settings.update');
+
         Route::get('utenti', [UserController::class, 'index'])->name('users.index');
         Route::get('utenti/nuovo', [UserController::class, 'create'])->name('users.create');
         Route::post('utenti', [UserController::class, 'store'])->name('users.store');

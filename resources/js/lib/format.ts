@@ -63,3 +63,7 @@ export function inputToCents(value: string): number | null {
         ? Number(parts[1]) * 100 + Number((parts[2] ?? '').padEnd(2, '0'))
         : null;
 }
+
+export function formatLabels(labels: number): string {
+    return labels === 1 ? '1 etichetta' : `${labels} etichette`;
+}

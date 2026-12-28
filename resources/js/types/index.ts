@@ -1,6 +1,7 @@
 export type * from './auth';
 export type * from './catalog';
 export type * from './navigation';
+export type * from './printing';
 export type * from './receipts';
 export type * from './stock';
 export type * from './suppliers';

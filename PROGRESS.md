@@ -2,7 +2,7 @@
 
 Specifiche: https://claude.ai/artifact/9fXsTV5FzrHeThonPA5Z31
 
-**Prossimo passo: tappa 8, Stampa**
+**Prossimo passo: tappa 9, Carrello**
 
 ## Tappe
 
@@ -14,7 +14,7 @@ Specifiche: https://claude.ai/artifact/9fXsTV5FzrHeThonPA5Z31
 - [x] 5. Fornitori
 - [x] 6. Carichi
 - [x] 7. Sedi
-- [ ] 8. Stampa
+- [x] 8. Stampa
 - [ ] 9. Carrello
 - [ ] 10. Vendita
 - [ ] 11. Fatture
@@ -44,6 +44,7 @@ Specifiche: https://claude.ai/artifact/9fXsTV5FzrHeThonPA5Z31
 ## Componenti comuni
 
 `PageHeader`, `DataTable` (schede su telefono), `FormField`, `ConfirmDialog`, `EmptyState`.
+Dalla tappa 8 anche `Warning`, un problema da risolvere in cima alla pagina.
 Dalla tappa 2 anche `RowLink` (prima colonna degli elenchi), `FormActions` (Salva, Annulla, Elimina), `Pagination` e `ProductPhoto`.
 I primi cinque si vedono con dati di esempio su `/componenti`, solo in sviluppo. I componenti di base sono in `resources/js/components/ui`.
 
@@ -137,15 +138,35 @@ I primi cinque si vedono con dati di esempio su `/componenti`, solo in sviluppo.
 - Nei test, `ChecksStock` ha `assertStockMatchesMovements`: va chiamato in ogni test che muove merce.
 - Provato su MySQL 8.0 con processi separati: due trasferimenti insieme sugli stessi pezzi, trasferimenti opposti, due conferme dello stesso inventario, conferma durante i trasferimenti. Le giacenze coincidono sempre con i movimenti.
 
+## Stampa (tappa 8)
+
+- `PrintService` è l'unico punto che crea i PDF, li scrive nella cartella e ne segue lo stato. Si chiama dopo aver salvato il documento, mai dentro la sua transazione: se la stampa non riesce, l'errore resta scritto in `print_jobs` e non annulla niente.
+- Il file nasce `.tmp` e diventa `.pdf` da completo. Nome: `{id stampante}_{AAAAMMGGhhmmss}_{6 caratteri}.pdf`. L'app crea da sola `stampati` e `errori`, ma non la cartella principale: se manca, lo dice.
+- Libreria PDF: `dompdf/dompdf`. TCPDF è superata per dichiarazione del suo autore, mPDF è pesante e GPL. Le etichette si disegnano a misura con `LabelPdf`; ricevute e fatture si potranno scrivere in Blade con poco CSS.
+- Etichetta pensata per 50 × 30 mm e adattata agli altri formati, minimo 30 × 20 mm. Sotto il QR c'è il codice scritto. I nomi lunghi si rimpiccioliscono e poi si tagliano con "…"; taglia e prezzo non si tagliano mai. Un modulo del QR occupa un numero intero di punti a 203 dpi.
+- `/etichette?carico={id}`: solo per un carico confermato, propone un'etichetta per pezzo. Senza `carico` si scelgono gli articoli con `ProductPicker`. Il PDF nasce quando si preme Stampa. Al massimo 3000 etichette per volta.
+- `/stampe`: lo stato si legge dalla cartella all'apertura e poi ogni 5 secondi, finché c'è una stampa in attesa. Una stampa riuscita è definitiva. Un file che non è in nessuna cartella lascia lo stato di prima, quindi dopo 2 minuti compare l'avviso. La dashboard segnala i problemi degli ultimi 7 giorni.
+- Ripetere rifà il PDF con i prezzi di adesso. Una stampa in attesa o in errore riparte sulla stessa riga, e il vecchio file in attesa si elimina; una già stampata crea una riga nuova. Quattro ripetizioni insieme, provate su MySQL, creano un solo file.
+- In `print_jobs` ci sono in più, rispetto alle specifiche, `labels` (le etichette richieste, per rifare il PDF), `error` e `sent_at`. Per le etichette `document_id` è il carico.
+- `/stampanti`: la migrazione crea Etichette 50 × 30, Ricevute 80 e Fatture 210 × 297 mm, valori provvisori. Il tipo non cambia dopo la creazione. Non si eliminano: si disattivano.
+- `/impostazioni` e tabella `settings`: per ora solo la cartella di stampa, di partenza `C:\scontrini`. Si legge con `ShopSettings`, che contiene i valori di partenza. Il salvataggio prova a scrivere un file.
+- `php artisan app:clean-prints` elimina i file in `stampati` più vecchi di 30 giorni. Lo avvia ogni giorno l'Utilità di pianificazione di Windows. I file in `errori` non si eliminano.
+- Etichette e stampe richiedono `labels.print`, stampanti e impostazioni `settings.manage`: oggi li ha solo l'amministratore.
+- Nei test, `UsesPrintFolder` crea una cartella vera e legge pagine e testi dei PDF.
+- Un documento nuovo da stampare va aggiunto a `PrintedDocument` e a `PrintService::pdf()`. `/stampe` oggi descrive solo etichette.
+- Provato su MySQL 8.0 e nel browser. QR letti da ZBar e ZXing sul PDF a 203 dpi; manca la prova su carta.
+
 ## Rimandato
 
-- Tappa 8: dal riepilogo di un carico confermato, proporre tante etichette quanti sono i pezzi.
+- Appena si conoscono: modelli e formati veri delle stampanti, da scrivere in `/stampanti`, e chi sviluppa il servizio di stampa.
+- Tappa 9: `registers` collega ogni cassa alle sue stampanti di ricevute e fatture.
 - Tappa 9 o 16: scansione con la fotocamera del telefono. Il browser la permette solo in HTTPS, quindi si prova davvero alla tappa 16.
 
 - Tappa 13: aggiungere il tipo `promozione` a `PriceKind` e il minimo degli ultimi 30 giorni a `PricingService`.
 - Tappa 16: nel backup va anche `storage/app/private/products`, non solo il database.
 - Tappa 16: utente MySQL dedicato con password al posto di `root`.
-- Tappa 8 o 11, la prima che ne ha bisogno: tabella `settings` e pagina delle impostazioni del negozio.
+- Tappa 11: dati dell'azienda in `/impostazioni`. Tappa 12: giorni di reso.
+- Tappa 16: attività pianificata per `app:clean-prints` e cartella di stampa sul server definitivo.
 - Tappa 9: la cassa prende il posto di `/inizio` per il venditore.
 - Tappa 10: scelta della cassa nell'accesso con PIN, quando esisterà la tabella `registers`.
 - Tappa 11: con la casella email configurata, provare il recupero password. Per ora l'email finisce in `storage/logs`.

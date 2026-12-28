@@ -1,0 +1,256 @@
+import { Head, Link, router, usePage, usePoll } from '@inertiajs/react';
+import { Printer, RotateCw, Tags } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { ConfirmDialog } from '@/components/confirm-dialog';
+import type { Column } from '@/components/data-table';
+import { DataTable } from '@/components/data-table';
+import { EmptyState } from '@/components/empty-state';
+import { PageHeader } from '@/components/page-header';
+import { Pagination } from '@/components/pagination';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Warning } from '@/components/warning';
+import { formatDateTime, formatLabels } from '@/lib/format';
+import { create as createLabels } from '@/routes/labels';
+import { index, repeat } from '@/routes/prints';
+import { show as showReceipt } from '@/routes/receipts';
+import { edit as editSettings } from '@/routes/shop-settings';
+import type { PaginationData, PrintJob, PrintStatus } from '@/types';
+
+/** Ogni quanto si rilegge la cartella, finché c'è una stampa in attesa. */
+const REFRESH_MS = 5000;
+
+const statuses: Record<
+    PrintStatus,
+    { label: string; variant: 'default' | 'secondary' | 'destructive' }
+> = {
+    in_attesa: { label: 'In attesa', variant: 'secondary' },
+    stampata: { label: 'Stampata', variant: 'default' },
+    errore: { label: 'In errore', variant: 'destructive' },
+};
+
+function problemOf(job: PrintJob): string | null {
+    if (job.status === 'errore') {
+        return job.error ?? 'Il servizio di stampa non è riuscito a stamparla.';
+    }
+
+    return job.late ? 'In attesa da più di 2 minuti.' : null;
+}
+
+const columns: Column<PrintJob>[] = [
+    {
+        key: 'document',
+        header: 'Stampa',
+        cell: (job) => <PrintName job={job} />,
+    },
+    {
+        key: 'sent_at',
+        header: 'Inviata',
+        cell: (job) => (
+            <>
+                <span className="lg:whitespace-nowrap">
+                    {formatDateTime(job.sent_at)}
+                </span>
+                <span className="block text-xs wrap-anywhere text-muted-foreground">
+                    {job.user}
+                </span>
+            </>
+        ),
+    },
+    {
+        key: 'status',
+        header: 'Stato',
+        cell: (job) => (
+            <div className="flex max-w-64 flex-col items-end gap-1 md:items-start">
+                <Badge variant={statuses[job.status].variant}>
+                    {statuses[job.status].label}
+                </Badge>
+                {problemOf(job) && (
+                    <span className="text-xs wrap-break-word text-destructive">
+                        {problemOf(job)}
+                    </span>
+                )}
+            </div>
+        ),
+    },
+    {
+        key: 'repeat',
+        header: 'Ripeti',
+        cell: (job) => <RepeatButton job={job} />,
+    },
+];
+
+type Props = {
+    jobs: PrintJob[];
+    pagination: PaginationData;
+    pending: boolean;
+    late: number;
+    folder_problem: string | null;
+};
+
+export default function PrintsIndex({
+    jobs,
+    pagination,
+    pending,
+    late,
+    folder_problem: folderProblem,
+}: Props) {
+    const { start, stop } = usePoll(
+        REFRESH_MS,
+        { only: ['jobs', 'pending', 'late', 'folder_problem'] },
+        { autoStart: false },
+    );
+
+    useEffect(() => {
+        if (pending) {
+            start();
+        } else {
+            stop();
+        }
+
+        return stop;
+        // `start` e `stop` cambiano a ogni disegno della pagina.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [pending]);
+
+    return (
+        <>
+            <Head title="Stampe" />
+            <div className="flex flex-col gap-6 p-4 md:p-6">
+                <PageHeader
+                    title="Stampe"
+                    description="Lo stato si aggiorna da solo, leggendo la cartella di stampa."
+                    actions={
+                        <Button asChild>
+                            <Link href={createLabels()}>
+                                <Tags />
+                                Stampa etichette
+                            </Link>
+                        </Button>
+                    }
+                />
+                {folderProblem && <FolderWarning problem={folderProblem} />}
+                {late > 0 && (
+                    <Warning
+                        title={
+                            late === 1
+                                ? 'Una stampa è in attesa da più di 2 minuti'
+                                : `${late} stampe sono in attesa da più di 2 minuti`
+                        }
+                    >
+                        <p>
+                            Controlla che la stampante e il servizio di stampa
+                            siano accesi, poi ripeti la stampa.
+                        </p>
+                    </Warning>
+                )}
+                {jobs.length > 0 ? (
+                    <DataTable
+                        columns={columns}
+                        rows={jobs}
+                        rowKey={(job) => job.id}
+                        caption="Stampe"
+                    />
+                ) : (
+                    <EmptyState
+                        icon={Printer}
+                        title="Nessuna stampa"
+                        description="Le etichette si stampano dal riepilogo di un carico confermato, o scegliendo gli articoli a mano."
+                    />
+                )}
+                <Pagination pagination={pagination} />
+            </div>
+        </>
+    );
+}
+
+function FolderWarning({ problem }: { problem: string }) {
+    const { auth } = usePage().props;
+
+    return (
+        <Warning title={problem}>
+            <p>
+                Finché non è a posto non si stampa niente.
+                {auth.user.permissions.includes('settings.manage') && (
+                    <>
+                        {' '}
+                        La cartella si cambia nelle{' '}
+                        <Link href={editSettings()} className="underline">
+                            Impostazioni
+                        </Link>
+                        .
+                    </>
+                )}
+            </p>
+        </Warning>
+    );
+}
+
+function PrintName({ job }: { job: PrintJob }) {
+    const { auth } = usePage().props;
+    const canOpenReceipt =
+        auth.user.permissions.includes('goods.receive') &&
+        auth.user.permissions.includes('costs.view');
+
+    return (
+        <span className="block min-w-28">
+            <span className="block font-medium">{formatLabels(job.pages)}</span>
+            {job.receipt_id !== null && (
+                <span className="block text-sm font-normal">
+                    {canOpenReceipt ? (
+                        <Link
+                            href={showReceipt(job.receipt_id)}
+                            className="text-primary underline underline-offset-4"
+                        >
+                            Carico {job.receipt_id}
+                        </Link>
+                    ) : (
+                        `Carico ${job.receipt_id}`
+                    )}
+                </span>
+            )}
+            <span className="block text-xs font-normal wrap-anywhere text-muted-foreground">
+                {job.printer} · {job.file_name}
+            </span>
+        </span>
+    );
+}
+
+function RepeatButton({ job }: { job: PrintJob }) {
+    const [processing, setProcessing] = useState(false);
+
+    return (
+        <ConfirmDialog
+            trigger={
+                <Button
+                    variant="outline"
+                    size="icon"
+                    aria-label={`Ripeti la stampa di ${formatLabels(job.pages)}`}
+                    disabled={
+                        processing || (job.status === 'in_attesa' && !job.late)
+                    }
+                >
+                    <RotateCw />
+                </Button>
+            }
+            title="Ripetere la stampa?"
+            description={`${formatLabels(job.pages)} su ${job.printer}, con i prezzi di adesso.`}
+            confirmLabel="Ripeti"
+            onConfirm={() =>
+                router.post(
+                    repeat(job.id),
+                    {},
+                    {
+                        preserveScroll: true,
+                        onStart: () => setProcessing(true),
+                        onFinish: () => setProcessing(false),
+                    },
+                )
+            }
+        />
+    );
+}
+
+PrintsIndex.layout = {
+    breadcrumbs: [{ title: 'Stampe', href: index() }],
+};

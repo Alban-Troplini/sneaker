@@ -1,4 +1,5 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Tags } from 'lucide-react';
 import { useState } from 'react';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import type { Column } from '@/components/data-table';
@@ -14,6 +15,7 @@ import {
     formatDateTime,
     formatPieces,
 } from '@/lib/format';
+import { create as createLabels } from '@/routes/labels';
 import { show as showCosts } from '@/routes/products/costs';
 import { confirm, destroy, edit, index } from '@/routes/receipts';
 import type { ReceiptDetail, ReceiptRow } from '@/types';
@@ -72,6 +74,8 @@ type Props = {
 };
 
 export default function ShowReceipt({ receipt, rows }: Props) {
+    const { auth } = usePage().props;
+    const canPrint = auth.user.permissions.includes('labels.print');
     const title = `Carico di ${receipt.supplier}`;
     const pieces = rows.reduce((sum, row) => sum + piecesOf(row), 0);
     const total = rows.reduce(
@@ -97,6 +101,21 @@ export default function ShowReceipt({ receipt, rows }: Props) {
                         receipt.confirmed_at
                             ? `Confermato il ${formatDateTime(receipt.confirmed_at)}. Non si può più cambiare.`
                             : 'Controlla quantità e costi: dopo la conferma non si cambiano più.'
+                    }
+                    actions={
+                        receipt.confirmed &&
+                        canPrint && (
+                            <Button asChild>
+                                <Link
+                                    href={createLabels({
+                                        query: { carico: receipt.id },
+                                    })}
+                                >
+                                    <Tags />
+                                    Stampa etichette
+                                </Link>
+                            </Button>
+                        )
                     }
                 />
                 {!receipt.confirmed && (

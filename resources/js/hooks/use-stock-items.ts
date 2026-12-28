@@ -11,11 +11,15 @@ export type StockItem = {
 };
 
 /**
- * Gli articoli scelti in un trasferimento, una rettifica o un inventario.
- * `initial` è il numero da cui parte una taglia non ancora toccata.
+ * Gli articoli scelti in un trasferimento, una rettifica, un inventario o una
+ * stampa di etichette. `initial` è il numero da cui parte una taglia non ancora
+ * toccata, `start` gli articoli che ci sono già all'apertura.
  */
-export function useStockItems(initial?: (variantId: number) => string) {
-    const [items, setItems] = useState<StockItem[]>([]);
+export function useStockItems(
+    initial?: (variantId: number) => string,
+    start: StockItem[] = [],
+) {
+    const [items, setItems] = useState(start);
 
     const valueOf = (item: StockItem, variantId: number) =>
         item.quantities[variantId] ?? initial?.(variantId) ?? '';

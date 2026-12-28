@@ -110,7 +110,7 @@ class ArticleController extends Controller
                 'active' => $variant->active && $product->active,
                 'photo_url' => $product->photoUrl(),
             ],
-            'product' => $this->overview->products(new Collection([$product]), $variant->id)[0],
+            'product' => $this->overview->products(new Collection([$product]), [$variant->id])[0],
             'locations' => $this->overview->locations(),
         ]);
     }
