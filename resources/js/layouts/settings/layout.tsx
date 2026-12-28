@@ -1,4 +1,4 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import type { PropsWithChildren } from 'react';
 import Heading from '@/components/heading';
 import { Button } from '@/components/ui/button';
@@ -10,7 +10,8 @@ import { edit } from '@/routes/profile';
 import { edit as editSecurity } from '@/routes/security';
 import type { NavItem } from '@/types';
 
-const sidebarNavItems: NavItem[] = [
+/** Profilo e sicurezza servono solo a chi ha una password. */
+const accountNavItems: NavItem[] = [
     {
         title: 'Profilo',
         href: edit(),
@@ -21,15 +22,20 @@ const sidebarNavItems: NavItem[] = [
         href: editSecurity(),
         icon: null,
     },
-    {
-        title: 'Aspetto',
-        href: editAppearance(),
-        icon: null,
-    },
 ];
+
+const appearanceNavItem: NavItem = {
+    title: 'Aspetto',
+    href: editAppearance(),
+    icon: null,
+};
 
 export default function SettingsLayout({ children }: PropsWithChildren) {
     const { isCurrentOrParentUrl } = useCurrentUrl();
+    const { auth } = usePage().props;
+    const sidebarNavItems = auth.user.has_password
+        ? [...accountNavItems, appearanceNavItem]
+        : [appearanceNavItem];
 
     return (
         <div className="px-4 py-6">

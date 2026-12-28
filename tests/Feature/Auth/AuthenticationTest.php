@@ -5,7 +5,6 @@ namespace Tests\Feature\Auth;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\RateLimiter;
-use Laravel\Fortify\Features;
 use Tests\TestCase;
 
 class AuthenticationTest extends TestCase
@@ -29,28 +28,7 @@ class AuthenticationTest extends TestCase
         ]);
 
         $this->assertAuthenticated();
-        $response->assertRedirect(route('dashboard', absolute: false));
-    }
-
-    public function test_users_with_two_factor_enabled_are_redirected_to_two_factor_challenge()
-    {
-        $this->skipUnlessFortifyHas(Features::twoFactorAuthentication());
-
-        Features::twoFactorAuthentication([
-            'confirm' => true,
-            'confirmPassword' => true,
-        ]);
-
-        $user = User::factory()->withTwoFactor()->create();
-
-        $response = $this->post(route('login'), [
-            'email' => $user->email,
-            'password' => 'password',
-        ]);
-
-        $response->assertRedirect(route('two-factor.login'));
-        $response->assertSessionHas('login.id', $user->id);
-        $this->assertGuest();
+        $response->assertRedirect(route('home', absolute: false));
     }
 
     public function test_users_can_not_authenticate_with_invalid_password()
@@ -88,5 +66,24 @@ class AuthenticationTest extends TestCase
         ]);
 
         $response->assertTooManyRequests();
+    }
+
+    public function test_user_without_password_can_not_authenticate_with_an_empty_one()
+    {
+        $user = User::factory()->withPin()->create(['password' => null]);
+
+        $this->post(route('login.store'), ['email' => $user->email, 'password' => '']);
+        $this->post(route('login.store'), ['email' => $user->email, 'password' => '1234']);
+
+        $this->assertGuest();
+    }
+
+    public function test_public_registration_and_removed_kit_pages_do_not_exist()
+    {
+        foreach (['/register', '/email/verify', '/two-factor-challenge', '/passkeys/login/options', '/.well-known/passkey-endpoints'] as $url) {
+            $this->get($url)->assertNotFound();
+        }
+
+        $this->post('/register')->assertNotFound();
     }
 }

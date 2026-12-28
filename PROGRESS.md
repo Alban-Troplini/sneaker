@@ -2,12 +2,12 @@
 
 Specifiche: https://claude.ai/artifact/9fXsTV5FzrHeThonPA5Z31
 
-**Prossimo passo: tappa 1, Accessi**
+**Prossimo passo: tappa 2, Catalogo**
 
 ## Tappe
 
 - [x] 0. Base
-- [ ] 1. Accessi
+- [x] 1. Accessi
 - [ ] 2. Catalogo
 - [ ] 3. Varianti e QR
 - [ ] 4. Prezzi
@@ -46,13 +46,23 @@ Specifiche: https://claude.ai/artifact/9fXsTV5FzrHeThonPA5Z31
 `PageHeader`, `DataTable` (schede su telefono), `FormField`, `ConfirmDialog`, `EmptyState`.
 Si vedono con dati di esempio su `/componenti`, solo in sviluppo. I componenti di base sono in `resources/js/components/ui`.
 
-## Da fare nella tappa 1
+## Accessi (tappa 1)
 
-- Togliere la registrazione pubblica: gli account li crea l'amministratore. Finché c'è, l'app non va usata fuori dal PC di sviluppo.
-- Decidere se tenere passkey, verifica email e doppio fattore del kit.
-- Tradurre le pagine del kit ancora in inglese: registrazione, recupero password, profilo, sicurezza.
-- Campi `role_id`, `pin_hash` e `active` sugli utenti; email facoltativa per i venditori.
+- Tolti passkey, verifica email, doppio fattore, registrazione pubblica ed eliminazione dell'account.
+- Il primo utente registrato è diventato amministratore con la migrazione. Per crearne un altro o recuperare l'accesso: `php artisan app:admin email@esempio.it`.
+- Ruoli `admin` e `venditore` in `roles`, creati dalla migrazione. L'admin ha `*`, cioè tutti i permessi, anche quelli futuri.
+- Permessi in `app/Enums/Permission.php` e, per l'interfaccia, in `resources/js/types/auth.ts`: vanno tenuti uguali. Nelle rotte si usa `can:`, nel codice `Gate::allows()`.
+- Un permesso nuovo per il venditore si aggiunge al ruolo con una migrazione.
+- Le pagine dell'amministratore vanno nel gruppo con `RequirePasswordAfterPin` di `routes/web.php`: chi entra con il PIN deve prima confermare la password.
+- L'amministratore ha sempre email e password, il PIN è facoltativo. Il venditore ha sempre un PIN da 4 a 6 cifre; email e password sono facoltative.
+- PIN: 5 tentativi al minuto per persona, da qualunque dispositivo. La pagina `/pin` mostra i nomi degli utenti attivi con PIN a chi è nella rete del negozio.
+- Un utente disattivato viene scollegato alla richiesta successiva. Nessuno può disattivare sé stesso o cambiarsi ruolo.
+- `/` porta l'amministratore alla dashboard e il venditore a `/inizio`, pagina provvisoria.
 
 ## Rimandato
 
 - Tappa 16: utente MySQL dedicato con password al posto di `root`.
+- Tappa 8 o 11, la prima che ne ha bisogno: tabella `settings` e pagina delle impostazioni del negozio.
+- Tappa 9: la cassa prende il posto di `/inizio` per il venditore.
+- Tappa 10: scelta della cassa nell'accesso con PIN, quando esisterà la tabella `registers`.
+- Tappa 11: con la casella email configurata, provare il recupero password. Per ora l'email finisce in `storage/logs`.

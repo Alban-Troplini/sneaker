@@ -80,5 +80,9 @@ return [
         'email' => 'email',
         'password' => 'password',
         'current_password' => 'password attuale',
+        'pin' => 'PIN',
+        'role_id' => 'ruolo',
+        'active' => 'attivo',
+        'user_id' => 'utente',
     ],
 ];

@@ -1,5 +1,5 @@
 import { Link, router } from '@inertiajs/react';
-import { LogOut, Settings } from 'lucide-react';
+import { LogOut, Settings, Users } from 'lucide-react';
 import {
     DropdownMenuGroup,
     DropdownMenuItem,
@@ -9,7 +9,9 @@ import {
 import { UserInfo } from '@/components/user-info';
 import { useMobileNavigation } from '@/hooks/use-mobile-navigation';
 import { logout } from '@/routes';
-import { edit } from '@/routes/profile';
+import { edit as editAppearance } from '@/routes/appearance';
+import { change as changePerson } from '@/routes/pin';
+import { edit as editProfile } from '@/routes/profile';
 import type { User } from '@/types';
 
 type Props = {
@@ -28,7 +30,7 @@ export function UserMenuContent({ user }: Props) {
         <>
             <DropdownMenuLabel className="p-0 font-normal">
                 <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
-                    <UserInfo user={user} showEmail={true} />
+                    <UserInfo user={user} showDetails />
                 </div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
@@ -36,7 +38,9 @@ export function UserMenuContent({ user }: Props) {
                 <DropdownMenuItem asChild>
                     <Link
                         className="block w-full cursor-pointer"
-                        href={edit()}
+                        href={
+                            user.has_password ? editProfile() : editAppearance()
+                        }
                         prefetch
                         onClick={cleanup}
                     >
@@ -46,6 +50,18 @@ export function UserMenuContent({ user }: Props) {
                 </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
+            <DropdownMenuItem asChild>
+                <Link
+                    className="block w-full cursor-pointer"
+                    href={changePerson()}
+                    as="button"
+                    onClick={handleLogout}
+                    data-test="change-person-button"
+                >
+                    <Users className="mr-2" />
+                    Cambia persona
+                </Link>
+            </DropdownMenuItem>
             <DropdownMenuItem asChild>
                 <Link
                     className="block w-full cursor-pointer"
