@@ -2,13 +2,13 @@
 
 Specifiche: https://claude.ai/artifact/9fXsTV5FzrHeThonPA5Z31
 
-**Prossimo passo: tappa 2, Catalogo**
+**Prossimo passo: tappa 3, Varianti e QR**
 
 ## Tappe
 
 - [x] 0. Base
 - [x] 1. Accessi
-- [ ] 2. Catalogo
+- [x] 2. Catalogo
 - [ ] 3. Varianti e QR
 - [ ] 4. Prezzi
 - [ ] 5. Fornitori
@@ -44,7 +44,8 @@ Specifiche: https://claude.ai/artifact/9fXsTV5FzrHeThonPA5Z31
 ## Componenti comuni
 
 `PageHeader`, `DataTable` (schede su telefono), `FormField`, `ConfirmDialog`, `EmptyState`.
-Si vedono con dati di esempio su `/componenti`, solo in sviluppo. I componenti di base sono in `resources/js/components/ui`.
+Dalla tappa 2 anche `RowLink` (prima colonna degli elenchi), `FormActions` (Salva, Annulla, Elimina), `Pagination` e `ProductPhoto`.
+I primi cinque si vedono con dati di esempio su `/componenti`, solo in sviluppo. I componenti di base sono in `resources/js/components/ui`.
 
 ## Accessi (tappa 1)
 
@@ -59,8 +60,22 @@ Si vedono con dati di esempio su `/componenti`, solo in sviluppo. I componenti d
 - Un utente disattivato viene scollegato alla richiesta successiva. Nessuno può disattivare sé stesso o cambiarsi ruolo.
 - `/` porta l'amministratore alla dashboard e il venditore a `/inizio`, pagina provvisoria.
 
+## Catalogo (tappa 2)
+
+- Pagine `/prodotti`, `/categorie`, `/marche`, `/taglie`, con il permesso `catalog.manage`. Per ogni sezione una sola pagina `form.tsx`, per creare e modificare.
+- La migrazione crea sei elenchi di taglie: Scarpe EU, US e UK, XS-XXL, Numeriche, Taglia unica. Si modificano da `/taglie`, una taglia per riga; quelle che restano tengono il loro `id`. Marche e categorie partono vuote.
+- La categoria decide le taglie. Può avere sottocategorie a più livelli, ognuna con le proprie taglie; `CategoryTree` dà percorsi e discendenti.
+- Marche, categorie ed elenchi di taglie si eliminano solo se non usati. I prodotti si disattivano.
+- Il prezzo si scrive in euro e `Money::toCents` lo converte in centesimi lavorando sul testo. L'IVA è un intero tra quelli di `Product::VAT_RATES` (22, 10, 5, 4).
+- Foto: una per modello, JPEG, PNG o WebP. Il browser la riduce a 1200 px prima dell'invio, perché PHP di base accetta file fino a 2 MB.
+- Le foto stanno in `storage/app/private/products` e passano da `/prodotti/{id}/foto`, visibile a chi ha fatto l'accesso, venditori compresi. Non serve `storage:link`.
+- Test e schermate provati anche su MySQL 8.0.
+
 ## Rimandato
 
+- Tappa 3: quando esistono varianti, impedire di togliere una taglia usata e di cambiare le taglie della categoria o la categoria del prodotto.
+- Tappa 4: `price_history` deve partire con una riga per ogni prodotto già creato, con il suo `base_price_cents`.
+- Tappa 16: nel backup va anche `storage/app/private/products`, non solo il database.
 - Tappa 16: utente MySQL dedicato con password al posto di `root`.
 - Tappa 8 o 11, la prima che ne ha bisogno: tabella `settings` e pagina delle impostazioni del negozio.
 - Tappa 9: la cassa prende il posto di `/inizio` per il venditore.

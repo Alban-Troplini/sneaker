@@ -1,0 +1,86 @@
+<?php
+
+namespace App\Models;
+
+use Database\Factories\ProductFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+/**
+ * Il modello, senza colore e taglia: quelli stanno nelle varianti.
+ * Non si elimina: si disattiva con `active`.
+ *
+ * @property int $id
+ * @property string $name
+ * @property int $brand_id
+ * @property int $category_id
+ * @property string|null $season
+ * @property string|null $materials
+ * @property string|null $description
+ * @property string|null $image_path
+ * @property int $base_price_cents IVA inclusa
+ * @property int $vat_rate
+ * @property bool $active
+ * @property-read Brand $brand
+ * @property-read Category $category
+ */
+#[Fillable([
+    'name', 'brand_id', 'category_id', 'season', 'materials', 'description',
+    'image_path', 'base_price_cents', 'vat_rate', 'active',
+])]
+class Product extends Model
+{
+    /** @use HasFactory<ProductFactory> */
+    use HasFactory;
+
+    /** Aliquote IVA italiane in percentuale; la prima è quella proposta. */
+    public const VAT_RATES = [22, 10, 5, 4];
+
+    /** Disco privato: le foto si vedono solo dopo l'accesso. */
+    public const PHOTO_DISK = 'local';
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'base_price_cents' => 'integer',
+            'vat_rate' => 'integer',
+            'active' => 'boolean',
+        ];
+    }
+
+    /**
+     * @return BelongsTo<Brand, $this>
+     */
+    public function brand(): BelongsTo
+    {
+        return $this->belongsTo(Brand::class);
+    }
+
+    /**
+     * @return BelongsTo<Category, $this>
+     */
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(Category::class);
+    }
+
+    /**
+     * L'indirizzo cambia con la foto, così il browser può tenerla in memoria.
+     */
+    public function photoUrl(): ?string
+    {
+        if ($this->image_path === null) {
+            return null;
+        }
+
+        return route('products.photo', [
+            'product' => $this->id,
+            'v' => substr(md5($this->image_path), 0, 8),
+        ], absolute: false);
+    }
+}

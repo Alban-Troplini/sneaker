@@ -16,3 +16,8 @@ export function formatCents(cents: number): string {
 export function formatDateTime(value: string | Date): string {
     return dateTime.format(new Date(value));
 }
+
+/** Per i campi in cui si scrive un prezzo: 12990 → "129,90". */
+export function centsToInput(cents: number): string {
+    return (cents / 100).toFixed(2).replace('.', ',');
+}

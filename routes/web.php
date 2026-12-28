@@ -2,6 +2,11 @@
 
 use App\Enums\Permission;
 use App\Http\Controllers\Auth\PinLoginController;
+use App\Http\Controllers\Catalog\BrandController;
+use App\Http\Controllers\Catalog\CategoryController;
+use App\Http\Controllers\Catalog\ProductController;
+use App\Http\Controllers\Catalog\ProductPhotoController;
+use App\Http\Controllers\Catalog\SizeSystemController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\UserController;
 use App\Http\Middleware\RequirePasswordAfterPin;
@@ -16,6 +21,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/', HomeController::class)->name('home');
     Route::inertia('inizio', 'start')->name('start');
     Route::post('pin/cambia', [PinLoginController::class, 'change'])->name('pin.change');
+
+    // Senza permesso: le foto servono anche al venditore, in cassa e nelle giacenze.
+    Route::get('prodotti/{product}/foto', ProductPhotoController::class)->name('products.photo');
 });
 
 // Pagine dell'amministratore: ognuna dichiara il permesso che serve.
@@ -23,6 +31,35 @@ Route::middleware(['auth', RequirePasswordAfterPin::class])->group(function () {
     Route::inertia('dashboard', 'dashboard')
         ->can(Permission::ViewAllReports)
         ->name('dashboard');
+
+    Route::middleware('can:'.Permission::ManageCatalog->value)->group(function () {
+        Route::get('prodotti', [ProductController::class, 'index'])->name('products.index');
+        Route::get('prodotti/nuovo', [ProductController::class, 'create'])->name('products.create');
+        Route::post('prodotti', [ProductController::class, 'store'])->name('products.store');
+        Route::get('prodotti/{product}', [ProductController::class, 'edit'])->name('products.edit');
+        Route::put('prodotti/{product}', [ProductController::class, 'update'])->name('products.update');
+
+        Route::get('categorie', [CategoryController::class, 'index'])->name('categories.index');
+        Route::get('categorie/nuova', [CategoryController::class, 'create'])->name('categories.create');
+        Route::post('categorie', [CategoryController::class, 'store'])->name('categories.store');
+        Route::get('categorie/{category}', [CategoryController::class, 'edit'])->name('categories.edit');
+        Route::put('categorie/{category}', [CategoryController::class, 'update'])->name('categories.update');
+        Route::delete('categorie/{category}', [CategoryController::class, 'destroy'])->name('categories.destroy');
+
+        Route::get('marche', [BrandController::class, 'index'])->name('brands.index');
+        Route::get('marche/nuova', [BrandController::class, 'create'])->name('brands.create');
+        Route::post('marche', [BrandController::class, 'store'])->name('brands.store');
+        Route::get('marche/{brand}', [BrandController::class, 'edit'])->name('brands.edit');
+        Route::put('marche/{brand}', [BrandController::class, 'update'])->name('brands.update');
+        Route::delete('marche/{brand}', [BrandController::class, 'destroy'])->name('brands.destroy');
+
+        Route::get('taglie', [SizeSystemController::class, 'index'])->name('size-systems.index');
+        Route::get('taglie/nuove', [SizeSystemController::class, 'create'])->name('size-systems.create');
+        Route::post('taglie', [SizeSystemController::class, 'store'])->name('size-systems.store');
+        Route::get('taglie/{sizeSystem}', [SizeSystemController::class, 'edit'])->name('size-systems.edit');
+        Route::put('taglie/{sizeSystem}', [SizeSystemController::class, 'update'])->name('size-systems.update');
+        Route::delete('taglie/{sizeSystem}', [SizeSystemController::class, 'destroy'])->name('size-systems.destroy');
+    });
 
     Route::middleware('can:'.Permission::ManageSettings->value)->group(function () {
         Route::get('utenti', [UserController::class, 'index'])->name('users.index');

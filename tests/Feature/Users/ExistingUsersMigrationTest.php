@@ -17,7 +17,9 @@ class ExistingUsersMigrationTest extends TestCase
 
     public function test_the_first_registered_user_becomes_admin_and_keeps_the_password()
     {
-        $this->artisan('migrate:rollback', ['--step' => 3])->assertSuccessful();
+        // Tutte le migrazioni dalla tappa 1 in poi, comprese quelle delle tappe future.
+        $steps = DB::table('migrations')->where('migration', '>=', '2026_12_28_190000')->count();
+        $this->artisan('migrate:rollback', ['--step' => $steps])->assertSuccessful();
 
         foreach (['primo@example.com', 'secondo@example.com'] as $email) {
             DB::table('users')->insert([

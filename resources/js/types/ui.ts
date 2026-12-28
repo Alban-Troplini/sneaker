@@ -19,3 +19,11 @@ export type AuthLayoutProps = {
     title?: string;
     description?: string;
 };
+
+export type PaginationData = {
+    page: number;
+    last_page: number;
+    total: number;
+    previous_url: string | null;
+    next_url: string | null;
+};

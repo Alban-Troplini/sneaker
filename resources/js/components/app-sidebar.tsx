@@ -1,5 +1,13 @@
 import { Link, usePage } from '@inertiajs/react';
-import { House, LayoutGrid, Users } from 'lucide-react';
+import {
+    FolderTree,
+    House,
+    LayoutGrid,
+    Ruler,
+    Shirt,
+    Tag,
+    Users,
+} from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
@@ -13,6 +21,10 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { dashboard, home, start } from '@/routes';
+import { index as brandsIndex } from '@/routes/brands';
+import { index as categoriesIndex } from '@/routes/categories';
+import { index as productsIndex } from '@/routes/products';
+import { index as sizeSystemsIndex } from '@/routes/size-systems';
 import { index as usersIndex } from '@/routes/users';
 import type { NavItem, Permission } from '@/types';
 
@@ -29,6 +41,30 @@ const managementItems: (NavItem & { permission: Permission })[] = [
         href: dashboard(),
         icon: LayoutGrid,
         permission: 'reports.all',
+    },
+    {
+        title: 'Prodotti',
+        href: productsIndex(),
+        icon: Shirt,
+        permission: 'catalog.manage',
+    },
+    {
+        title: 'Categorie',
+        href: categoriesIndex(),
+        icon: FolderTree,
+        permission: 'catalog.manage',
+    },
+    {
+        title: 'Marche',
+        href: brandsIndex(),
+        icon: Tag,
+        permission: 'catalog.manage',
+    },
+    {
+        title: 'Taglie',
+        href: sizeSystemsIndex(),
+        icon: Ruler,
+        permission: 'catalog.manage',
     },
     {
         title: 'Utenti',
