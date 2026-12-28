@@ -61,6 +61,24 @@ export type VariantSummary = {
     active: boolean;
 };
 
+/** `price_cents` è vuoto se la variante usa il prezzo base. */
+export type VariantPrice = {
+    id: number;
+    color: string;
+    size: string;
+    price_cents: number | null;
+};
+
+/** `variant` è vuoto per il prezzo base, `valid_to` se il prezzo è in vigore. */
+export type PriceChange = {
+    id: number;
+    variant: string | null;
+    price_cents: number;
+    valid_from: string;
+    valid_to: string | null;
+    user: string | null;
+};
+
 export type Article = {
     code: string;
     product_id: number;

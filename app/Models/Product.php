@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * Il modello, senza colore e taglia: quelli stanno nelle varianti.
  * Non si elimina: si disattiva con `active`.
+ * Il prezzo lo scrive solo PricingService, perché ogni cambio va nello storico.
  *
  * @property int $id
  * @property string $name
@@ -28,10 +29,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property-read Brand $brand
  * @property-read Category $category
  * @property-read Collection<int, Variant> $variants
+ * @property-read Collection<int, PriceHistory> $priceHistory
  */
 #[Fillable([
     'name', 'brand_id', 'category_id', 'season', 'materials', 'description',
-    'image_path', 'base_price_cents', 'vat_rate', 'active',
+    'image_path', 'vat_rate', 'active',
 ])]
 class Product extends Model
 {
@@ -80,6 +82,14 @@ class Product extends Model
     public function variants(): HasMany
     {
         return $this->hasMany(Variant::class);
+    }
+
+    /**
+     * @return HasMany<PriceHistory, $this>
+     */
+    public function priceHistory(): HasMany
+    {
+        return $this->hasMany(PriceHistory::class);
     }
 
     /**

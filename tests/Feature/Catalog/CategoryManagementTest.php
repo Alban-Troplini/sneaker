@@ -84,9 +84,10 @@ class CategoryManagementTest extends TestCase
         $this->delete(route('categories.destroy', $running));
         $this->assertDatabaseCount('categories', 2);
 
-        $product->delete();
+        // I prodotti non si eliminano: la categoria si svuota spostandoli.
+        $product->category()->associate(Category::factory()->create())->save();
         $this->delete(route('categories.destroy', $running))->assertRedirect(route('categories.index'));
         $this->delete(route('categories.destroy', $shoes));
-        $this->assertDatabaseCount('categories', 0);
+        $this->assertSame([$product->category_id], Category::query()->pluck('id')->all());
     }
 }

@@ -3,8 +3,14 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { PaginationData } from '@/types';
 
+type Props = {
+    pagination: PaginationData;
+    /** Cambia pagina senza perdere ciò che è scritto nei campi e la posizione. */
+    keepState?: boolean;
+};
+
 /** Non compare quando i risultati stanno in una pagina sola. */
-export function Pagination({ pagination }: { pagination: PaginationData }) {
+export function Pagination({ pagination, keepState = false }: Props) {
     if (pagination.last_page <= 1) {
         return null;
     }
@@ -14,14 +20,14 @@ export function Pagination({ pagination }: { pagination: PaginationData }) {
             aria-label="Pagine"
             className="flex items-center justify-between gap-4"
         >
-            <PageButton url={pagination.previous_url}>
+            <PageButton url={pagination.previous_url} keepState={keepState}>
                 <ChevronLeft />
                 Indietro
             </PageButton>
             <p className="text-sm text-muted-foreground tabular-nums">
                 Pagina {pagination.page} di {pagination.last_page}
             </p>
-            <PageButton url={pagination.next_url}>
+            <PageButton url={pagination.next_url} keepState={keepState}>
                 Avanti
                 <ChevronRight />
             </PageButton>
@@ -31,9 +37,11 @@ export function Pagination({ pagination }: { pagination: PaginationData }) {
 
 function PageButton({
     url,
+    keepState,
     children,
 }: {
     url: string | null;
+    keepState: boolean;
     children: React.ReactNode;
 }) {
     if (url === null) {
@@ -46,7 +54,13 @@ function PageButton({
 
     return (
         <Button variant="outline" asChild>
-            <Link href={url}>{children}</Link>
+            <Link
+                href={url}
+                preserveState={keepState}
+                preserveScroll={keepState}
+            >
+                {children}
+            </Link>
         </Button>
     );
 }

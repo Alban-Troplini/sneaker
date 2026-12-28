@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\PriceKind;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
@@ -25,6 +26,18 @@ class ProductFactory extends Factory
             'vat_rate' => 22,
             'active' => true,
         ];
+    }
+
+    /** Come nell'app: ogni prodotto ha nello storico il prezzo in vigore. */
+    public function configure(): static
+    {
+        return $this->afterCreating(function (Product $product): void {
+            $product->priceHistory()->create([
+                'price_cents' => $product->base_price_cents,
+                'kind' => PriceKind::List,
+                'valid_from' => now(),
+            ]);
+        });
     }
 
     public function inactive(): static

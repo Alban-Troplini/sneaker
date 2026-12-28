@@ -7,10 +7,13 @@ use App\Http\Requests\Catalog\ProductRequest;
 use App\Models\Brand;
 use App\Models\Product;
 use App\Models\SizeSystem;
+use App\Services\PricingService;
 use App\Support\CategoryTree;
+use App\Support\PageLinks;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -50,13 +53,7 @@ class ProductController extends Controller
                 'active' => $product->active,
                 'photo_url' => $product->photoUrl(),
             ], $products->items()),
-            'pagination' => [
-                'page' => $products->currentPage(),
-                'last_page' => $products->lastPage(),
-                'total' => $products->total(),
-                'previous_url' => $products->previousPageUrl(),
-                'next_url' => $products->nextPageUrl(),
-            ],
+            'pagination' => PageLinks::from($products),
             'filters' => ['cerca' => $search, 'categoria' => $categoryId],
             'categories' => $tree->options(),
         ]);
@@ -67,12 +64,13 @@ class ProductController extends Controller
         return Inertia::render('products/form', ['product' => null, ...$this->formOptions()]);
     }
 
-    public function store(ProductRequest $request): RedirectResponse
+    public function store(ProductRequest $request, PricingService $pricing): RedirectResponse
     {
-        $product = Product::create([
+        $product = new Product([
             ...$request->attributesToSave(),
             'image_path' => $this->storePhoto($request),
         ]);
+        $pricing->setBasePrice($product, $request->basePriceCents(), $request->user());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => "Prodotto {$product->name} creato. Ora scegli colori e taglie."]);
 
@@ -93,7 +91,7 @@ class ProductController extends Controller
         ]);
     }
 
-    public function update(ProductRequest $request, Product $product): RedirectResponse
+    public function update(ProductRequest $request, Product $product, PricingService $pricing): RedirectResponse
     {
         $oldPhoto = $product->image_path;
         $newPhoto = $this->storePhoto($request);
@@ -104,7 +102,10 @@ class ProductController extends Controller
             $product->image_path = $newPhoto;
         }
 
-        $product->save();
+        DB::transaction(function () use ($request, $product, $pricing): void {
+            $product->save();
+            $pricing->setBasePrice($product, $request->basePriceCents(), $request->user());
+        });
 
         if ($oldPhoto !== null && $oldPhoto !== $product->image_path) {
             Storage::disk(Product::PHOTO_DISK)->delete($oldPhoto);

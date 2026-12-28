@@ -93,6 +93,7 @@ return [
         'materials' => 'materiali',
         'description' => 'descrizione',
         'base_price' => 'prezzo',
+        'variants.*.price' => 'prezzo',
         'vat_rate' => 'IVA',
         'photo' => 'foto',
     ],

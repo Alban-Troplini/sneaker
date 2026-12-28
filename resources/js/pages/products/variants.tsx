@@ -14,6 +14,7 @@ import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { show } from '@/routes/articles';
 import { edit, index } from '@/routes/products';
+import { edit as editPrices } from '@/routes/products/prices';
 import { update } from '@/routes/products/variants';
 import type { ColorRow, SizeOption, VariantSummary } from '@/types';
 
@@ -61,9 +62,18 @@ export default function ProductVariants(props: Props) {
                     title={product.name}
                     description={`${product.brand} · ${active === 1 ? '1 variante attiva' : `${active} varianti attive`}`}
                     actions={
-                        <Button variant="outline" asChild>
-                            <Link href={edit(product.id)}>Scheda prodotto</Link>
-                        </Button>
+                        <>
+                            <Button variant="outline" asChild>
+                                <Link href={edit(product.id)}>
+                                    Scheda prodotto
+                                </Link>
+                            </Button>
+                            <Button variant="outline" asChild>
+                                <Link href={editPrices(product.id)}>
+                                    Prezzi e storico
+                                </Link>
+                            </Button>
+                        </>
                     }
                 />
                 {/* La chiave fa ripartire la griglia dai dati appena salvati. */}

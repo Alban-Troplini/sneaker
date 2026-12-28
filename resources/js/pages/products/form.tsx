@@ -1,5 +1,5 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { Palette, Shirt } from 'lucide-react';
+import { Euro, Palette, Shirt } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { EmptyState } from '@/components/empty-state';
 import { FormActions } from '@/components/form-actions';
@@ -23,6 +23,7 @@ import { centsToInput } from '@/lib/format';
 import { create as createBrand } from '@/routes/brands';
 import { create as createCategory } from '@/routes/categories';
 import { index, store, update } from '@/routes/products';
+import { edit as editPrices } from '@/routes/products/prices';
 import { edit as editVariants } from '@/routes/products/variants';
 import type { Brand, CategoryOption, EditedProduct } from '@/types';
 
@@ -65,12 +66,20 @@ export default function ProductForm(props: Props) {
                     }
                     actions={
                         product && (
-                            <Button variant="outline" asChild>
-                                <Link href={editVariants(product.id)}>
-                                    <Palette />
-                                    Colori e taglie
-                                </Link>
-                            </Button>
+                            <div className="flex flex-col gap-2 sm:flex-row md:flex-col lg:flex-row">
+                                <Button variant="outline" asChild>
+                                    <Link href={editVariants(product.id)}>
+                                        <Palette />
+                                        Colori e taglie
+                                    </Link>
+                                </Button>
+                                <Button variant="outline" asChild>
+                                    <Link href={editPrices(product.id)}>
+                                        <Euro />
+                                        Prezzi e storico
+                                    </Link>
+                                </Button>
+                            </div>
                         )
                     }
                 />

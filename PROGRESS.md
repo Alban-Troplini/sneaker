@@ -2,7 +2,7 @@
 
 Specifiche: https://claude.ai/artifact/9fXsTV5FzrHeThonPA5Z31
 
-**Prossimo passo: tappa 4, Prezzi**
+**Prossimo passo: tappa 5, Fornitori**
 
 ## Tappe
 
@@ -10,7 +10,7 @@ Specifiche: https://claude.ai/artifact/9fXsTV5FzrHeThonPA5Z31
 - [x] 1. Accessi
 - [x] 2. Catalogo
 - [x] 3. Varianti e QR
-- [ ] 4. Prezzi
+- [x] 4. Prezzi
 - [ ] 5. Fornitori
 - [ ] 6. Carichi
 - [ ] 7. Sedi
@@ -79,15 +79,25 @@ I primi cinque si vedono con dati di esempio su `/componenti`, solo in sviluppo.
 - Il QR è un SVG creato da `QrCode` con `bacon/bacon-qr-code`, libreria già installata da Fortify: se si toglie Fortify va aggiunta a `composer.json`.
 - `/articoli` cerca per codice ed è aperta a chi ha `stock.view`, venditori compresi: non mostra costi. `ScanField` è il campo per il lettore, che scrive come una tastiera e preme Invio.
 - Con varianti già create, anche disattivate, sono bloccati: togliere una taglia usata, cambiare le taglie della categoria, spostare il prodotto in una categoria con taglie diverse.
-- `price_cents` e `avg_cost` esistono già in `variants`, ma nessuna pagina li scrive.
+- `avg_cost` esiste già in `variants`, ma nessuna pagina lo scrive.
+
+## Prezzi (tappa 4)
+
+- `/prodotti/{id}/prezzi`: prezzo base, prezzi delle varianti attive e storico, con il permesso `catalog.manage`. Il prezzo base si cambia anche dalla scheda prodotto.
+- `PricingService` è l'unico punto che scrive `base_price_cents`, `price_cents` e `price_history`, e che dice il prezzo valido (`priceCents`). `base_price_cents` non è più tra i campi assegnabili di `Product`.
+- Campo della variante vuoto: vale il prezzo base. Se una variante perde il suo prezzo, la riga nello storico si chiude e non se ne apre un'altra.
+- Nello storico `valid_to` vuoto vuol dire in vigore. Salvare lo stesso prezzo non aggiunge righe.
+- La migrazione crea una riga per ogni prodotto già presente, valida dall'ultima modifica del prodotto e senza utente: nell'elenco compare "Prezzo iniziale". Per questo `user_id` è facoltativo, a differenza delle specifiche.
+- Una variante disattivata tiene il suo prezzo e lo ritrova se torna attiva.
+- La regola `Price` controlla ogni prezzo di vendita scritto a mano; `PageLinks` prepara i dati per `Pagination`.
+- Test e schermate provati anche su MySQL 8.0.
 
 ## Rimandato
 
-- Tappa 4: campo per il prezzo della variante. `ArticleController` usa già `price_cents` se c'è, altrimenti il prezzo del modello: va spostato in `PricingService`.
 - Tappa 7: in `/articoli` aggiungere giacenze per sede e ricerca per testo.
 - Tappa 9 o 16: scansione con la fotocamera del telefono. Il browser la permette solo in HTTPS, quindi si prova davvero alla tappa 16.
 
-- Tappa 4: `price_history` deve partire con una riga per ogni prodotto già creato, con il suo `base_price_cents`.
+- Tappa 13: aggiungere il tipo `promozione` a `PriceKind` e il minimo degli ultimi 30 giorni a `PricingService`.
 - Tappa 16: nel backup va anche `storage/app/private/products`, non solo il database.
 - Tappa 16: utente MySQL dedicato con password al posto di `root`.
 - Tappa 8 o 11, la prima che ne ha bisogno: tabella `settings` e pagina delle impostazioni del negozio.

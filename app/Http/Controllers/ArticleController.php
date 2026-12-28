@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Variant;
+use App\Services\PricingService;
 use App\Support\CategoryTree;
 use App\Support\QrCode;
 use App\Support\ScanCode;
@@ -36,7 +37,7 @@ class ArticleController extends Controller
         ]);
     }
 
-    public function show(Variant $variant): Response
+    public function show(Variant $variant, PricingService $pricing): Response
     {
         $product = $variant->product;
 
@@ -49,7 +50,7 @@ class ArticleController extends Controller
                 'category' => (new CategoryTree)->path($product->category_id),
                 'color' => $variant->color,
                 'size' => $variant->size->value,
-                'price_cents' => $variant->price_cents ?? $product->base_price_cents,
+                'price_cents' => $pricing->priceCents($variant),
                 'active' => $variant->active && $product->active,
                 'photo_url' => $product->photoUrl(),
             ],

@@ -5,6 +5,7 @@ use App\Http\Controllers\ArticleController;
 use App\Http\Controllers\Auth\PinLoginController;
 use App\Http\Controllers\Catalog\BrandController;
 use App\Http\Controllers\Catalog\CategoryController;
+use App\Http\Controllers\Catalog\PriceController;
 use App\Http\Controllers\Catalog\ProductController;
 use App\Http\Controllers\Catalog\ProductPhotoController;
 use App\Http\Controllers\Catalog\SizeSystemController;
@@ -48,6 +49,8 @@ Route::middleware(['auth', RequirePasswordAfterPin::class])->group(function () {
         Route::put('prodotti/{product}', [ProductController::class, 'update'])->name('products.update');
         Route::get('prodotti/{product}/varianti', [VariantGridController::class, 'edit'])->name('products.variants.edit');
         Route::put('prodotti/{product}/varianti', [VariantGridController::class, 'update'])->name('products.variants.update');
+        Route::get('prodotti/{product}/prezzi', [PriceController::class, 'edit'])->name('products.prices.edit');
+        Route::put('prodotti/{product}/prezzi', [PriceController::class, 'update'])->name('products.prices.update');
 
         Route::get('categorie', [CategoryController::class, 'index'])->name('categories.index');
         Route::get('categorie/nuova', [CategoryController::class, 'create'])->name('categories.create');

@@ -21,7 +21,7 @@ use Illuminate\Support\Str;
  * @property string $color
  * @property int $size_id
  * @property string $qr_code
- * @property int|null $price_cents se c'è, prevale sul prezzo del modello
+ * @property int|null $price_cents se c'è, prevale sul prezzo del modello; lo scrive solo PricingService
  * @property string $avg_cost
  * @property bool $active
  * @property-read Product $product
