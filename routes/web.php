@@ -11,8 +11,11 @@ use App\Http\Controllers\Catalog\ProductPhotoController;
 use App\Http\Controllers\Catalog\SizeSystemController;
 use App\Http\Controllers\Catalog\VariantGridController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\Stock\AdjustmentController;
 use App\Http\Controllers\Stock\GoodsReceiptController;
 use App\Http\Controllers\Stock\ProductCostController;
+use App\Http\Controllers\Stock\StockCountController;
+use App\Http\Controllers\Stock\TransferController;
 use App\Http\Controllers\Suppliers\ProductSupplierController;
 use App\Http\Controllers\Suppliers\SupplierController;
 use App\Http\Controllers\UserController;
@@ -34,8 +37,17 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware('can:'.Permission::ViewStock->value)->group(function () {
         Route::get('articoli', [ArticleController::class, 'index'])->name('articles.index');
+        // Prima di `articoli/{variant}`, che altrimenti prenderebbe "elenco" per un codice.
+        Route::get('articoli/elenco', [ArticleController::class, 'list'])->name('articles.list');
         Route::get('articoli/{variant:qr_code}', [ArticleController::class, 'show'])->name('articles.show');
         Route::get('articoli/{variant:qr_code}/qr', [ArticleController::class, 'qr'])->name('articles.qr');
+    });
+
+    Route::middleware('can:'.Permission::TransferStock->value)->group(function () {
+        Route::get('trasferimenti', [TransferController::class, 'index'])->name('transfers.index');
+        Route::get('trasferimenti/nuovo', [TransferController::class, 'create'])->name('transfers.create');
+        Route::post('trasferimenti', [TransferController::class, 'store'])->name('transfers.store');
+        Route::get('trasferimenti/{transfer}', [TransferController::class, 'show'])->name('transfers.show');
     });
 });
 
@@ -102,6 +114,20 @@ Route::middleware(['auth', RequirePasswordAfterPin::class])->group(function () {
             Route::delete('carichi/{receipt}', [GoodsReceiptController::class, 'destroy'])->name('receipts.destroy');
             Route::post('carichi/{receipt}/conferma', [GoodsReceiptController::class, 'confirm'])->name('receipts.confirm');
         });
+    });
+
+    Route::middleware('can:'.Permission::AdjustStock->value)->group(function () {
+        Route::get('rettifiche', [AdjustmentController::class, 'index'])->name('adjustments.index');
+        Route::get('rettifiche/nuova', [AdjustmentController::class, 'create'])->name('adjustments.create');
+        Route::post('rettifiche', [AdjustmentController::class, 'store'])->name('adjustments.store');
+
+        Route::get('inventari', [StockCountController::class, 'index'])->name('stock-counts.index');
+        Route::post('inventari', [StockCountController::class, 'store'])->name('stock-counts.store');
+        Route::get('inventari/{count}', [StockCountController::class, 'show'])->name('stock-counts.show');
+        Route::put('inventari/{count}', [StockCountController::class, 'update'])->name('stock-counts.update');
+        Route::delete('inventari/{count}', [StockCountController::class, 'destroy'])->name('stock-counts.destroy');
+        Route::post('inventari/{count}/zero', [StockCountController::class, 'zero'])->name('stock-counts.zero');
+        Route::post('inventari/{count}/conferma', [StockCountController::class, 'confirm'])->name('stock-counts.confirm');
     });
 
     Route::middleware('can:'.Permission::ManageSettings->value)->group(function () {

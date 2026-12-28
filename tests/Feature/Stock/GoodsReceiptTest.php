@@ -9,7 +9,6 @@ use App\Exceptions\ReceiptAlreadyConfirmed;
 use App\Models\GoodsReceipt;
 use App\Models\Location;
 use App\Models\Product;
-use App\Models\StockLevel;
 use App\Models\StockMovement;
 use App\Models\Supplier;
 use App\Models\User;
@@ -22,11 +21,12 @@ use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
 use LogicException;
 use RuntimeException;
+use Tests\Concerns\ChecksStock;
 use Tests\TestCase;
 
 class GoodsReceiptTest extends TestCase
 {
-    use RefreshDatabase;
+    use ChecksStock, RefreshDatabase;
 
     private User $admin;
 
@@ -115,31 +115,6 @@ class GoodsReceiptTest extends TestCase
     private function confirm(GoodsReceipt $receipt): TestResponse
     {
         return $this->post(route('receipts.confirm', $receipt));
-    }
-
-    private function stock(Variant $variant, Location $location): int
-    {
-        return (int) StockLevel::query()
-            ->where(['variant_id' => $variant->id, 'location_id' => $location->id])
-            ->value('qty');
-    }
-
-    private function assertStockMatchesMovements(): void
-    {
-        $sums = StockMovement::query()
-            ->selectRaw('variant_id, location_id, sum(qty) as total')
-            ->groupBy('variant_id', 'location_id')
-            ->get();
-
-        $this->assertSame(StockLevel::query()->count(), $sums->count());
-
-        foreach ($sums as $sum) {
-            $this->assertDatabaseHas('stock_levels', [
-                'variant_id' => $sum->variant_id,
-                'location_id' => $sum->location_id,
-                'qty' => (int) $sum->getAttribute('total'),
-            ]);
-        }
     }
 
     public function test_the_migration_creates_the_three_locations()
@@ -450,7 +425,11 @@ class GoodsReceiptTest extends TestCase
         $this->assertSame([$this->product->id], $search("{$this->product->brand->name} max"));
         $this->assertSame([$this->product->id], $search($this->white->qr_code));
         $this->assertSame([], $search('sandalo'));
-        $this->assertSame([], $search(''));
+        // Senza testo ci sono tutti quelli disponibili.
+        $this->assertSame([$this->product->id], $search(''));
+        Variant::factory()->count(20)->create();
+        $this->getJson(route('receipts.products'))->assertJsonCount(20, 'products')->assertJson(['more' => true]);
+        $this->getJson(route('receipts.products', ['pagina' => 2]))->assertJsonCount(1, 'products')->assertJson(['more' => false]);
     }
 
     public function test_the_product_page_shows_average_cost_stock_and_history()

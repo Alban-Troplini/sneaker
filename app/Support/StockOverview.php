@@ -1,0 +1,72 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\Location;
+use App\Models\Product;
+use App\Models\StockLevel;
+use App\Models\Variant;
+use App\Services\PricingService;
+use Illuminate\Database\Eloquent\Collection;
+
+/**
+ * Prezzo e pezzi per taglia e sede, per la ricerca, i trasferimenti, le
+ * rettifiche e l'inventario. Lo vedono anche i venditori: niente costi e
+ * fornitori.
+ */
+class StockOverview
+{
+    public function __construct(private PricingService $pricing) {}
+
+    /**
+     * @return list<array{id: int, name: string, type: string}>
+     */
+    public function locations(): array
+    {
+        return array_values(Location::query()->orderBy('id')->get()->map(fn (Location $location) => [
+            'id' => $location->id,
+            'name' => $location->name,
+            'type' => $location->type->value,
+        ])->all());
+    }
+
+    /**
+     * Di ogni modello le varianti attive e quelle disattivate di cui restano pezzi.
+     *
+     * @param  Collection<int, Product>  $products
+     * @param  int|null  $variantId  questa variante c'è sempre
+     * @return list<array<string, mixed>>
+     */
+    public function products(Collection $products, ?int $variantId = null): array
+    {
+        $products->load(['brand', 'variants.size', 'variants.stockLevels']);
+
+        return array_values($products->map(fn (Product $product) => [
+            'id' => $product->id,
+            'name' => $product->name,
+            'brand' => $product->brand->name,
+            'price_cents' => $product->base_price_cents,
+            'active' => $product->active,
+            'photo_url' => $product->photoUrl(),
+            'variants' => $product->variants
+                ->filter(fn (Variant $variant) => $variant->active
+                    || $variant->id === $variantId
+                    || $variant->stockLevels->contains(fn (StockLevel $level) => $level->qty !== 0))
+                ->sortBy([['color', 'asc'], ['size.sort_order', 'asc']])
+                ->map(fn (Variant $variant) => [
+                    'id' => $variant->id,
+                    'code' => $variant->qr_code,
+                    'color' => $variant->color,
+                    'size' => $variant->size->value,
+                    'active' => $variant->active,
+                    'price_cents' => $this->pricing->priceCents($variant->setRelation('product', $product)),
+                    // Solo le sedi in cui la merce è passata: le altre valgono zero.
+                    'stock' => $variant->stockLevels->map(fn (StockLevel $level) => [
+                        'location_id' => $level->location_id,
+                        'qty' => $level->qty,
+                    ])->values(),
+                ])
+                ->values(),
+        ])->all());
+    }
+}

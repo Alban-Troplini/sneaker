@@ -68,6 +68,21 @@ class Variant extends Model
     }
 
     /**
+     * Come si chiama in un elenco. Servono già caricati `size` e `product.brand`.
+     *
+     * @return array{name: string, brand: string, color: string, size: string}
+     */
+    public function label(): array
+    {
+        return [
+            'name' => $this->product->name,
+            'brand' => $this->product->brand->name,
+            'color' => $this->color,
+            'size' => $this->size->value,
+        ];
+    }
+
+    /**
      * @return BelongsTo<Product, $this>
      */
     public function product(): BelongsTo

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\MovementReason;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
@@ -17,11 +18,15 @@ use LogicException;
  * @property int $location_id
  * @property int $qty con segno: positiva se la merce entra
  * @property MovementReason $reason
- * @property string $source_type
- * @property int $source_id
+ * @property string|null $source_type vuoto per una rettifica fatta a mano
+ * @property int|null $source_id
  * @property string|null $note
  * @property int $user_id
- * @property-read Model $source il documento che ha creato il movimento
+ * @property CarbonImmutable $created_at
+ * @property-read Model|null $source il documento che ha creato il movimento
+ * @property-read Variant $variant
+ * @property-read Location $location
+ * @property-read User $user
  */
 class StockMovement extends Model
 {
@@ -62,5 +67,21 @@ class StockMovement extends Model
     public function location(): BelongsTo
     {
         return $this->belongsTo(Location::class);
+    }
+
+    /**
+     * @return BelongsTo<Variant, $this>
+     */
+    public function variant(): BelongsTo
+    {
+        return $this->belongsTo(Variant::class);
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
     }
 }

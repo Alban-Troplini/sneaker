@@ -8,4 +8,8 @@ namespace App\Enums;
 enum MovementReason: string
 {
     case Receipt = 'carico';
+    /** Due movimenti: uscita, con segno meno, e entrata. */
+    case Transfer = 'trasferimento';
+    /** Fatta a mano, con il motivo in `note`, o nata da un inventario. */
+    case Adjustment = 'rettifica';
 }

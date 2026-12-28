@@ -12,8 +12,8 @@ use App\Models\Supplier;
 use App\Models\Variant;
 use App\Services\GoodsReceiptService;
 use App\Support\PageLinks;
-use App\Support\ScanCode;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -29,7 +29,7 @@ class GoodsReceiptController extends Controller
 {
     private const PER_PAGE = 25;
 
-    private const MAX_RESULTS = 10;
+    private const PER_LIST = 20;
 
     public function __construct(private GoodsReceiptService $receipts) {}
 
@@ -137,7 +137,7 @@ class GoodsReceiptController extends Controller
                     ->values(),
             ],
             'products' => $this->presentProducts(
-                Product::query()->whereKey($lines->pluck('variant.product_id')->unique()),
+                Product::query()->whereKey($lines->pluck('variant.product_id')->unique())->get(),
                 $lines->pluck('variant_id')->all(),
             ),
             ...$this->options($receipt),
@@ -172,26 +172,23 @@ class GoodsReceiptController extends Controller
     }
 
     /**
-     * Ricerca degli articoli da aggiungere, per nome, marca o codice.
+     * Gli articoli da aggiungere, per nome, marca o codice. Senza testo sono
+     * tutti, venti alla volta.
      */
     public function products(Request $request): JsonResponse
     {
-        $text = $request->string('cerca')->trim()->limit(100, '')->toString();
-        $code = ScanCode::normalize($text);
-
-        $query = Product::query()
+        $products = Product::query()
             ->where('active', true)
             ->whereHas('variants', fn (Builder $variants) => $variants->where('active', true))
-            // Un numero può essere un codice ma anche un nome, come "574".
-            ->where(fn (Builder $query) => $query
-                ->where(fn (Builder $query) => $query->search($text))
-                ->when($code, fn (Builder $query, string $code) => $query
-                    ->orWhereHas('variants', fn (Builder $variants) => $variants->where('qr_code', $code))))
+            ->lookup($request->string('cerca')->trim()->limit(100, '')->toString())
             ->orderBy('name')
             ->orderBy('id')
-            ->limit(self::MAX_RESULTS);
+            ->simplePaginate(self::PER_LIST, pageName: 'pagina');
 
-        return response()->json(['products' => $text === '' ? [] : $this->presentProducts($query)]);
+        return response()->json([
+            'products' => $this->presentProducts(new EloquentCollection($products->items())),
+            'more' => $products->hasMorePages(),
+        ]);
     }
 
     /**
@@ -223,13 +220,13 @@ class GoodsReceiptController extends Controller
      * Le varianti attive di ogni modello, più quelle già nella bozza, e
      * l'ultimo costo di ogni fornitore.
      *
-     * @param  Builder<Product>  $query
+     * @param  EloquentCollection<int, Product>  $products
      * @param  array<int, int>  $variantIds
      * @return list<array<string, mixed>>
      */
-    private function presentProducts(Builder $query, array $variantIds = []): array
+    private function presentProducts(EloquentCollection $products, array $variantIds = []): array
     {
-        return array_values($query->with(['brand', 'variants.size', 'suppliers'])->get()->map(fn (Product $product) => [
+        return array_values($products->load(['brand', 'variants.size', 'suppliers'])->map(fn (Product $product) => [
             'id' => $product->id,
             'name' => $product->name,
             'brand' => $product->brand->name,

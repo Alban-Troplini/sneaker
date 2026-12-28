@@ -8,33 +8,31 @@ import { index } from '@/routes/articles';
 
 /**
  * Il lettore di QR si comporta come una tastiera: scrive il codice e preme
- * Invio. Per questo il campo è già attivo e si svuota dopo ogni lettura.
+ * Invio. Per questo il campo è già attivo e il testo cercato è selezionato: la
+ * lettura successiva lo sostituisce.
  */
-export function ScanField() {
-    const [code, setCode] = useState('');
+export function ScanField({ search: searched = '' }: { search?: string }) {
+    const [text, setText] = useState(searched);
 
     const search = (event: FormEvent) => {
         event.preventDefault();
 
-        if (code.trim() === '') {
-            return;
+        if (text.trim() !== '') {
+            router.get(index.url(), { cerca: text.trim() });
         }
-
-        router.get(index.url(), { codice: code.trim() });
-        setCode('');
     };
 
     return (
         <form onSubmit={search} role="search" className="flex max-w-xl gap-2">
             <Input
-                aria-label="Codice articolo"
-                placeholder="Scansiona il QR o scrivi il codice"
+                aria-label="Codice, nome o marca"
+                placeholder="Scansiona il QR o scrivi codice, nome o marca"
                 autoComplete="off"
-                autoCapitalize="characters"
                 autoFocus
                 spellCheck={false}
-                value={code}
-                onChange={(event) => setCode(event.target.value)}
+                value={text}
+                onFocus={(event) => event.target.select()}
+                onChange={(event) => setText(event.target.value)}
             />
             <Button
                 type="submit"

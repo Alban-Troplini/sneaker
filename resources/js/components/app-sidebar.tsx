@@ -1,5 +1,8 @@
 import { Link, usePage } from '@inertiajs/react';
 import {
+    ArrowLeftRight,
+    ClipboardList,
+    Diff,
     FolderTree,
     House,
     LayoutGrid,
@@ -24,13 +27,16 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { dashboard, home, start } from '@/routes';
+import { index as adjustmentsIndex } from '@/routes/adjustments';
 import { index as articlesIndex } from '@/routes/articles';
 import { index as brandsIndex } from '@/routes/brands';
 import { index as categoriesIndex } from '@/routes/categories';
 import { index as productsIndex } from '@/routes/products';
 import { index as receiptsIndex } from '@/routes/receipts';
 import { index as sizeSystemsIndex } from '@/routes/size-systems';
+import { index as stockCountsIndex } from '@/routes/stock-counts';
 import { index as suppliersIndex } from '@/routes/suppliers';
+import { index as transfersIndex } from '@/routes/transfers';
 import { index as usersIndex } from '@/routes/users';
 import type { NavItem, Permission } from '@/types';
 
@@ -53,6 +59,12 @@ const managementItems: (NavItem & { permission: Permission })[] = [
         href: articlesIndex(),
         icon: ScanLine,
         permission: 'stock.view',
+    },
+    {
+        title: 'Trasferimenti',
+        href: transfersIndex(),
+        icon: ArrowLeftRight,
+        permission: 'stock.transfer',
     },
     {
         title: 'Prodotti',
@@ -89,6 +101,18 @@ const managementItems: (NavItem & { permission: Permission })[] = [
         href: receiptsIndex(),
         icon: PackagePlus,
         permission: 'goods.receive',
+    },
+    {
+        title: 'Rettifiche',
+        href: adjustmentsIndex(),
+        icon: Diff,
+        permission: 'stock.adjust',
+    },
+    {
+        title: 'Inventari',
+        href: stockCountsIndex(),
+        icon: ClipboardList,
+        permission: 'stock.adjust',
     },
     {
         title: 'Utenti',

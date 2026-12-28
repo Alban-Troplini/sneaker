@@ -2,11 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Product;
 use App\Models\Variant;
 use App\Services\PricingService;
 use App\Support\CategoryTree;
+use App\Support\PageLinks;
 use App\Support\QrCode;
 use App\Support\ScanCode;
+use App\Support\StockOverview;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
@@ -14,26 +19,76 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Dal codice alla variante. È aperta anche ai venditori: niente costi.
+ * Ricerca degli articoli con le giacenze. È aperta anche ai venditori: niente costi.
  */
 class ArticleController extends Controller
 {
+    private const PER_PAGE = 10;
+
+    private const PER_LIST = 20;
+
+    public function __construct(private StockOverview $overview) {}
+
+    /**
+     * Un codice apre la sua variante, un testo l'elenco dei modelli.
+     */
     public function index(Request $request): Response|RedirectResponse
     {
-        $text = $request->string('codice')->trim()->limit(50, '')->toString();
+        $text = $this->text($request);
         $code = ScanCode::normalize($text);
 
-        if ($code !== null && Variant::query()->where('qr_code', $code)->exists()) {
+        // "574" può essere un codice ma anche un nome: se il nome c'è, si mostra l'elenco.
+        $isName = $code === null || Product::query()->movable()->search($text)->exists();
+
+        if (! $isName && Variant::query()->where('qr_code', $code)->exists()) {
             return to_route('articles.show', $code);
         }
 
+        $products = Product::query()
+            ->movable()
+            ->lookup($text)
+            ->orderBy('name')
+            ->orderBy('id')
+            ->paginate(self::PER_PAGE)
+            ->withQueryString();
+
         return Inertia::render('articles/index', [
+            'search' => $text,
             'problem' => match (true) {
-                $text === '' => null,
-                $code === null => "\"{$text}\" non è un codice articolo.",
-                ScanCode::isSale($code) => "{$code} è il codice di una vendita, non di un articolo.",
+                $text === '' || ($isName && $products->total() > 0) => null,
+                $isName => "Nessun articolo trovato per \"{$text}\".",
+                ScanCode::isSale((string) $code) => "{$code} è il codice di una vendita, non di un articolo.",
                 default => "Nessun articolo con il codice {$code}.",
             },
+            'products' => $text === '' ? [] : $this->overview->products(new Collection($products->items())),
+            'locations' => $this->overview->locations(),
+            'pagination' => PageLinks::from($products),
+        ]);
+    }
+
+    /**
+     * Gli articoli da scegliere nei trasferimenti, nelle rettifiche e
+     * nell'inventario. Senza testo sono tutti, venti alla volta.
+     */
+    public function list(Request $request): JsonResponse
+    {
+        $text = $this->text($request);
+        $code = ScanCode::normalize($text);
+
+        $products = Product::query()
+            ->movable()
+            ->lookup($text)
+            ->orderBy('name')
+            ->orderBy('id')
+            ->simplePaginate(self::PER_LIST, pageName: 'pagina');
+
+        return response()->json([
+            'products' => $this->overview->products(new Collection($products->items())),
+            'more' => $products->hasMorePages(),
+            // Il lettore scrive il codice intero, con la lettera: allora si sa già quale taglia è.
+            'variant_id' => $code !== null && ! ctype_digit($text)
+                ? Variant::query()->where('qr_code', $code)->value('id')
+                : null,
         ]);
     }
 
@@ -43,6 +98,7 @@ class ArticleController extends Controller
 
         return Inertia::render('articles/show', [
             'article' => [
+                'id' => $variant->id,
                 'code' => $variant->qr_code,
                 'product_id' => $product->id,
                 'name' => $product->name,
@@ -54,6 +110,8 @@ class ArticleController extends Controller
                 'active' => $variant->active && $product->active,
                 'photo_url' => $product->photoUrl(),
             ],
+            'product' => $this->overview->products(new Collection([$product]), $variant->id)[0],
+            'locations' => $this->overview->locations(),
         ]);
     }
 
@@ -66,5 +124,10 @@ class ArticleController extends Controller
             'Content-Type' => 'image/svg+xml',
             'Cache-Control' => 'private, max-age=31536000, immutable',
         ]);
+    }
+
+    private function text(Request $request): string
+    {
+        return $request->string('cerca')->trim()->limit(100, '')->toString();
     }
 }

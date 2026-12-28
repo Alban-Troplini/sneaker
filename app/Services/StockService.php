@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\MovementReason;
+use App\Exceptions\StockShortage;
 use App\Models\Location;
 use App\Models\StockLevel;
 use App\Models\StockMovement;
@@ -53,17 +54,54 @@ class StockService
     }
 
     /**
+     * I pezzi che risultano in una sede. Va chiamato dopo `lock`, con le stesse varianti.
+     *
+     * @param  array<int, int>  $variantIds
+     * @return array<int, int> pezzi per id della variante; zero se non ci sono mai stati
+     */
+    public function levels(array $variantIds, Location $location): array
+    {
+        $this->requireTransaction();
+
+        $levels = StockLevel::query()
+            ->whereIn('variant_id', $variantIds)
+            ->where('location_id', $location->id)
+            ->orderBy('variant_id')
+            ->lockForUpdate()
+            ->pluck('qty', 'variant_id')
+            ->all();
+
+        return $levels + array_fill_keys($variantIds, 0);
+    }
+
+    /**
+     * Si ferma se dalla sede escono più pezzi di quelli che risultano. Va
+     * chiamato dopo `lock`.
+     *
+     * @param  array<int, int>  $taken  pezzi che escono, per id della variante
+     */
+    public function requireAvailable(array $taken, Location $location): void
+    {
+        $available = $this->levels(array_keys($taken), $location);
+        $short = array_filter($taken, fn (int $qty, int $id) => $qty > $available[$id], ARRAY_FILTER_USE_BOTH);
+
+        if ($short !== []) {
+            throw new StockShortage($location, $short, $available);
+        }
+    }
+
+    /**
      * Registra il movimento e aggiorna la giacenza della sede.
      *
      * @param  int  $qty  positiva se la merce entra, negativa se esce
-     * @param  Model  $source  il documento da cui nasce il movimento
+     * @param  Model|null  $source  il documento da cui nasce il movimento; se manca serve il motivo in `$note`
      */
     public function move(
         int $variantId,
         Location $location,
         int $qty,
         MovementReason $reason,
-        Model $source,
+        ?Model $source,
         User $user,
         ?string $note = null,
     ): void {
@@ -73,13 +111,17 @@ class StockService
             throw new InvalidArgumentException('Un movimento non può essere di zero pezzi.');
         }
 
+        if ($source === null && blank($note)) {
+            throw new InvalidArgumentException('Un movimento senza documento deve avere un motivo.');
+        }
+
         (new StockMovement)->forceFill([
             'variant_id' => $variantId,
             'location_id' => $location->id,
             'qty' => $qty,
             'reason' => $reason,
-            'source_type' => $source->getMorphClass(),
-            'source_id' => $source->getKey(),
+            'source_type' => $source?->getMorphClass(),
+            'source_id' => $source?->getKey(),
             'note' => $note,
             'user_id' => $user->id,
         ])->save();

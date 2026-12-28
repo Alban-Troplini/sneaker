@@ -2,14 +2,21 @@ import { Head, Link, usePage } from '@inertiajs/react';
 import { PageHeader } from '@/components/page-header';
 import { ProductPhoto } from '@/components/product-photo';
 import { ScanField } from '@/components/scan-field';
+import { StockBySize } from '@/components/stock-by-size';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { formatCents } from '@/lib/format';
 import { index, qr } from '@/routes/articles';
 import { edit as editVariants } from '@/routes/products/variants';
-import type { Article } from '@/types';
+import type { Article, StockLocation, StockProduct } from '@/types';
 
-export default function ShowArticle({ article }: { article: Article }) {
+type Props = {
+    article: Article;
+    product: StockProduct;
+    locations: StockLocation[];
+};
+
+export default function ShowArticle({ article, product, locations }: Props) {
     const { auth } = usePage().props;
     const canEdit = auth.user.permissions.includes('catalog.manage');
 
@@ -57,6 +64,14 @@ export default function ShowArticle({ article }: { article: Article }) {
                         </div>
                     ))}
                 </dl>
+                <section className="flex flex-col gap-3">
+                    <h2 className="text-lg font-semibold">Dove si trova</h2>
+                    <StockBySize
+                        product={product}
+                        locations={locations}
+                        currentId={article.id}
+                    />
+                </section>
                 <div className="grid max-w-3xl grid-cols-2 gap-3">
                     <ProductPhoto
                         url={article.photo_url}

@@ -4,6 +4,8 @@ namespace App\Providers;
 
 use App\Enums\Permission;
 use App\Models\GoodsReceipt;
+use App\Models\StockCount;
+use App\Models\Transfer;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -42,6 +44,8 @@ class AppServiceProvider extends ServiceProvider
         // I documenti da cui nascono i movimenti: nel database va il nome breve, non la classe.
         Relation::enforceMorphMap([
             'goods_receipt' => GoodsReceipt::class,
+            'transfer' => Transfer::class,
+            'stock_count' => StockCount::class,
         ]);
 
         DB::prohibitDestructiveCommands(

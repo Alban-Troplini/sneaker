@@ -80,6 +80,7 @@ export type PriceChange = {
 };
 
 export type Article = {
+    id: number;
     code: string;
     product_id: number;
     name: string;

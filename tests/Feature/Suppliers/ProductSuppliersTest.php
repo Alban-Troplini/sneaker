@@ -135,6 +135,8 @@ class ProductSuppliersTest extends TestCase
     public function test_seller_never_sees_suppliers_and_costs()
     {
         $this->product->suppliers()->attach($this->rossi, ['supplier_code' => 'SEGRETO', 'last_cost_cents' => 4321]);
+        // Un nome che i dati casuali dei test non possono generare.
+        $this->rossi->update(['name' => 'Fornitore Nascosto']);
         $variant = Variant::factory()->for($this->product)->create();
         $this->actingAs(User::factory()->create());
 
@@ -151,7 +153,7 @@ class ProductSuppliersTest extends TestCase
             ->assertOk()
             ->assertDontSee('SEGRETO')
             ->assertDontSee('4321')
-            ->assertDontSee('Rossi');
+            ->assertDontSee('Fornitore Nascosto');
     }
 
     public function test_guests_are_sent_to_the_login()

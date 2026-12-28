@@ -6,14 +6,15 @@ import { EmptyState } from '@/components/empty-state';
 import { FormActions } from '@/components/form-actions';
 import { FormField } from '@/components/form-field';
 import InputError from '@/components/input-error';
+import { LocationSelect } from '@/components/location-select';
 import { PageHeader } from '@/components/page-header';
+import { ProductPicker } from '@/components/product-picker';
 import type { ReceiptItem } from '@/components/receipt-item-fields';
 import {
     itemPieces,
     itemTotalCents,
     ReceiptItemFields,
 } from '@/components/receipt-item-fields';
-import { ReceiptProductSearch } from '@/components/receipt-product-search';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -24,7 +25,13 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { centsToInput, formatCents, formatPieces } from '@/lib/format';
-import { index, show, store, update } from '@/routes/receipts';
+import {
+    index,
+    products as listProducts,
+    show,
+    store,
+    update,
+} from '@/routes/receipts';
 import { create as createSupplier } from '@/routes/suppliers';
 import type {
     EditedReceipt,
@@ -88,6 +95,7 @@ function Fields({ receipt, products, suppliers, locations, today }: Props) {
     const [known, setKnown] = useState(
         () => new Map(products.map((product) => [product.id, product])),
     );
+    const [addedKey, setAddedKey] = useState<number | null>(null);
     const { data, setData, errors, processing, submit } = useForm<{
         supplier_id: string;
         location_id: string;
@@ -122,6 +130,7 @@ function Fields({ receipt, products, suppliers, locations, today }: Props) {
         const key = Math.max(-1, ...data.items.map((item) => item.key)) + 1;
 
         setKnown(new Map(known).set(product.id, product));
+        setAddedKey(key);
         setData('items', [
             ...data.items,
             {
@@ -187,30 +196,14 @@ function Fields({ receipt, products, suppliers, locations, today }: Props) {
                         </SelectContent>
                     </Select>
                 </FormField>
-                <FormField
+                <LocationSelect
                     id="location_id"
                     label="Dove arriva la merce"
+                    value={data.location_id}
+                    locations={locations}
                     error={errors.location_id}
-                >
-                    <Select
-                        value={data.location_id}
-                        onValueChange={(value) => setData('location_id', value)}
-                    >
-                        <SelectTrigger id="location_id" className="w-full">
-                            <SelectValue placeholder="Scegli la sede" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {locations.map((location) => (
-                                <SelectItem
-                                    key={location.id}
-                                    value={String(location.id)}
-                                >
-                                    {location.name}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                </FormField>
+                    onChange={(value) => setData('location_id', value)}
+                />
                 <FormField
                     id="received_at"
                     label="Data di arrivo"
@@ -255,6 +248,7 @@ function Fields({ receipt, products, suppliers, locations, today }: Props) {
                                 product={product}
                                 position={position}
                                 supplierId={data.supplier_id}
+                                autoFocus={item.key === addedKey}
                                 errors={messages}
                                 onChange={(changes) =>
                                     change(item.key, changes)
@@ -264,7 +258,12 @@ function Fields({ receipt, products, suppliers, locations, today }: Props) {
                         )
                     );
                 })}
-                <ReceiptProductSearch onSelect={add} />
+                <ProductPicker<ReceiptProduct>
+                    url={listProducts.url}
+                    onSelect={add}
+                    selectedIds={data.items.map((item) => item.product_id)}
+                    emptyText="Nessun prodotto disponibile: il prodotto deve essere attivo e avere colori e taglie."
+                />
                 <InputError message={errors.items} />
             </section>
             {data.items.length > 0 && (

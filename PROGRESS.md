@@ -2,7 +2,7 @@
 
 Specifiche: https://claude.ai/artifact/9fXsTV5FzrHeThonPA5Z31
 
-**Prossimo passo: tappa 7, Sedi**
+**Prossimo passo: tappa 8, Stampa**
 
 ## Tappe
 
@@ -13,7 +13,7 @@ Specifiche: https://claude.ai/artifact/9fXsTV5FzrHeThonPA5Z31
 - [x] 4. Prezzi
 - [x] 5. Fornitori
 - [x] 6. Carichi
-- [ ] 7. Sedi
+- [x] 7. Sedi
 - [ ] 8. Stampa
 - [ ] 9. Carrello
 - [ ] 10. Vendita
@@ -39,7 +39,7 @@ Specifiche: https://claude.ai/artifact/9fXsTV5FzrHeThonPA5Z31
 - Colori nel tema di `resources/css/app.css`; nessun altro CSS.
 - Pulsanti, campi e menu a tendina sono alti 44 px sui dispositivi touch (`pointer-coarse:`).
 - Importi in centesimi interi, mostrati con `formatCents` di `resources/js/lib/format.ts`.
-- I test usano SQLite in memoria. Dalla tappa 10 le prove con due casse vanno fatte su MySQL, perché SQLite non gestisce i lock di riga.
+- I test usano SQLite in memoria. Le prove con operazioni contemporanee vanno fatte su MySQL, perché SQLite non gestisce i lock di riga.
 
 ## Componenti comuni
 
@@ -63,7 +63,7 @@ I primi cinque si vedono con dati di esempio su `/componenti`, solo in sviluppo.
 ## Catalogo (tappa 2)
 
 - Pagine `/prodotti`, `/categorie`, `/marche`, `/taglie`, con il permesso `catalog.manage`. Per ogni sezione una sola pagina `form.tsx`, per creare e modificare.
-- Le migrazioni creano sette elenchi di taglie: Scarpe EU (16-50), Scarpe bambino EU (16-38, aggiunto dopo la tappa 4), Scarpe US e UK, XS-XXL, Numeriche, Taglia unica. Si modificano da `/taglie`, una taglia per riga; quelle che restano tengono il loro `id`. Marche e categorie partono vuote.
+- Le migrazioni creano sette elenchi di taglie: Scarpe EU (36-50 dalla tappa 7, prima 16-50), Scarpe bambino EU (16-38, aggiunto dopo la tappa 4), Scarpe US e UK, XS-XXL, Numeriche, Taglia unica. Si modificano da `/taglie`, una taglia per riga; quelle che restano tengono il loro `id`. Marche e categorie partono vuote.
 - La categoria decide le taglie. Può avere sottocategorie a più livelli, ognuna con le proprie taglie; `CategoryTree` dà percorsi e discendenti.
 - Marche, categorie ed elenchi di taglie si eliminano solo se non usati. I prodotti si disattivano.
 - Il prezzo si scrive in euro e `Money::toCents` lo converte in centesimi lavorando sul testo. L'IVA è un intero tra quelli di `Product::VAT_RATES` (22, 10, 5, 4).
@@ -77,7 +77,7 @@ I primi cinque si vedono con dati di esempio su `/componenti`, solo in sviluppo.
 - Le varianti non si eliminano: una taglia tolta si disattiva e, se torna, riprende il suo codice. Rinominare un colore non cambia i codici.
 - Il codice nasce dall'`id` della variante (`V` e otto cifre) e lo assegna il modello `Variant` alla creazione. `ScanCode` lo compone e lo legge: accetta anche `v1234` o `1234`, e riconosce i codici di vendita `S`.
 - Il QR è un SVG creato da `QrCode` con `bacon/bacon-qr-code`, libreria già installata da Fortify: se si toglie Fortify va aggiunta a `composer.json`.
-- `/articoli` cerca per codice ed è aperta a chi ha `stock.view`, venditori compresi: non mostra costi. `ScanField` è il campo per il lettore, che scrive come una tastiera e preme Invio.
+- `/articoli` è aperta a chi ha `stock.view`, venditori compresi: non mostra costi. Dalla tappa 7 cerca anche per nome e marca. `ScanField` è il campo per il lettore, che scrive come una tastiera e preme Invio.
 - Con varianti già create, anche disattivate, sono bloccati: togliere una taglia usata, cambiare le taglie della categoria, spostare il prodotto in una categoria con taglie diverse.
 - `avg_cost` esiste già in `variants`, ma nessuna pagina lo scrive.
 
@@ -117,13 +117,28 @@ I primi cinque si vedono con dati di esempio su `/componenti`, solo in sviluppo.
 - Nel modulo ogni modello ha un costo e i pezzi per colore e taglia. Se è arrivato a due costi, si aggiunge due volte.
 - `/prodotti/{id}/costi`: pezzi e costo medio di ogni variante e storico dei costi, cioè le righe dei carichi confermati. Una variante mai caricata non ha costo medio.
 - Un documento nuovo che muove merce va aggiunto a `Relation::enforceMorphMap` in `AppServiceProvider`, e la sua causale a `MovementReason`.
-- Un errore in un carico confermato si correggerà con le rettifiche della tappa 7. Il costo medio, però, per ora non si può correggere a mano.
+- Un errore in un carico confermato si corregge con una rettifica. Il costo medio, però, per ora non si può correggere a mano.
 - Test e schermate provati anche su MySQL 8.0.
+
+## Sedi (tappa 7)
+
+- `/articoli?cerca=`: un codice apre la sua taglia, un testo l'elenco dei modelli con prezzo e pezzi, per esempio "0 in negozio, 3 in magazzino". I difettosi compaiono solo se ci sono. Un numero come "574" vale prima come nome, poi come codice.
+- `StockOverview` prepara prezzo e giacenze per tutte le pagine della tappa. Lo vedono i venditori: non aggiungere costi o fornitori.
+- `/trasferimenti`: per tutti (`stock.transfer`), anche da e verso Difettosi. Non c'è bozza: si salva già con i due movimenti. Per correggere si registra quello contrario.
+- Se escono più pezzi di quelli che risultano, l'app avvisa e chiede conferma, poi lascia passare: la sede va sotto zero. Vale per trasferimenti e rettifiche.
+- `/rettifiche`: solo amministratore (`stock.adjust`). In `stock_movements` il documento è ora facoltativo: una rettifica a mano non ne ha uno e il motivo sta in `note`. `StockService::move` rifiuta un movimento senza documento e senza motivo.
+- `/inventari`: solo amministratore, un solo inventario aperto per sede. Si salva la conta poco alla volta.
+- Merce che si muove durante l'inventario: ogni conta salva anche i pezzi che risultano in quel momento (`expected_qty`) e la conferma applica solo la differenza. Chi riconta una taglia riparte dalla giacenza di quel momento. Una rettifica a mano per un pezzo già contato come mancante lo toglierebbe due volte.
+- Ciò che non è stato contato resta com'è; con "Segna 0" si azzera. Campo vuoto vuol dire non contato, zero vuol dire che non ce ne sono.
+- La conferma crea una rettifica per ogni differenza, con l'inventario come documento. Da confermato non si modifica e non si conferma di nuovo.
+- Trasferimenti, rettifiche e inventari non cambiano il costo medio.
+- `ProductPicker` mostra subito gli articoli disponibili, venti alla volta, anche nel modulo del carico. Con il lettore, in trasferimenti, rettifiche e inventario ogni lettura aggiunge un pezzo.
+- Scarpe EU parte da 36: la migrazione toglie le taglie più piccole, tranne quelle già usate da una variante.
+- Nei test, `ChecksStock` ha `assertStockMatchesMovements`: va chiamato in ogni test che muove merce.
+- Provato su MySQL 8.0 con processi separati: due trasferimenti insieme sugli stessi pezzi, trasferimenti opposti, due conferme dello stesso inventario, conferma durante i trasferimenti. Le giacenze coincidono sempre con i movimenti.
 
 ## Rimandato
 
-- Tappa 7: in `/articoli` aggiungere giacenze per sede e ricerca per testo (`Product::search()` esiste già).
-- Tappa 7: `stock_movements` chiede sempre un documento in `source_type` e `source_id`. Una rettifica singola non ne ha uno: decidere se renderli facoltativi.
 - Tappa 8: dal riepilogo di un carico confermato, proporre tante etichette quanti sono i pezzi.
 - Tappa 9 o 16: scansione con la fotocamera del telefono. Il browser la permette solo in HTTPS, quindi si prova davvero alla tappa 16.
 

@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $location_id
  * @property int $qty può essere negativa
  * @property int|null $min_qty
+ * @property-read Variant $variant
  */
 class StockLevel extends Model
 {
@@ -36,5 +37,13 @@ class StockLevel extends Model
     public function location(): BelongsTo
     {
         return $this->belongsTo(Location::class);
+    }
+
+    /**
+     * @return BelongsTo<Variant, $this>
+     */
+    public function variant(): BelongsTo
+    {
+        return $this->belongsTo(Variant::class);
     }
 }

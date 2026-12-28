@@ -3,9 +3,11 @@
 namespace Tests\Feature\Catalog;
 
 use App\Models\Category;
+use App\Models\Product;
 use App\Models\Size;
 use App\Models\SizeSystem;
 use App\Models\User;
+use App\Models\Variant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -99,5 +101,31 @@ class SizeSystemManagementTest extends TestCase
         $kids = SizeSystem::query()->where('name', 'Scarpe bambino EU')->firstOrFail();
 
         $this->assertSame(array_map(strval(...), range(16, 38)), $kids->sizes->pluck('value')->all());
+    }
+
+    public function test_eu_shoes_go_from_36_to_50()
+    {
+        $shoes = SizeSystem::query()->where('name', 'Scarpe EU')->firstOrFail();
+
+        $this->assertSame(array_map(strval(...), range(36, 50)), $shoes->sizes->pluck('value')->all());
+    }
+
+    public function test_the_migration_keeps_small_sizes_already_used_by_a_variant()
+    {
+        $migration = require database_path('migrations/2026_12_31_100300_start_eu_shoe_sizes_from_36.php');
+        $shoes = SizeSystem::query()->where('name', 'Scarpe EU')->firstOrFail();
+        $ids = $shoes->sizes->pluck('id', 'value');
+
+        $migration->down();
+        $this->assertSame(array_map(strval(...), range(16, 50)), $shoes->sizes()->pluck('value')->all());
+
+        $product = Product::factory()->for(Category::factory()->state(['size_system_id' => $shoes->id]))->create();
+        $used = $shoes->sizes()->where('value', '35')->firstOrFail();
+        Variant::factory()->for($product)->create(['size_id' => $used->id]);
+        $migration->up();
+
+        $sizes = $shoes->sizes()->get();
+        $this->assertSame(array_map(strval(...), range(35, 50)), $sizes->pluck('value')->all());
+        $this->assertSame($ids['36'], $sizes->firstWhere('value', '36')?->id);
     }
 }

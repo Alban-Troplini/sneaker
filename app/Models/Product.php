@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\ScanCode;
 use Database\Factories\ProductFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -122,6 +123,39 @@ class Product extends Model
                 ->whereLike('name', "%{$word}%")
                 ->orWhereHas('brand', fn (Builder $brand) => $brand->whereLike('name', "%{$word}%")));
         }
+    }
+
+    /**
+     * Come `search`, ma trova anche il codice di una variante. Un numero può
+     * essere un codice e anche un nome, come "574": vale per tutti e due.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function lookup(Builder $query, string $text): void
+    {
+        $code = ScanCode::normalize($text);
+
+        $query->where(fn (Builder $query) => $query
+            ->where(fn (Builder $query) => $query->search($text))
+            ->when($code, fn (Builder $query, string $code) => $query
+                ->orWhereHas('variants', fn (Builder $variants) => $variants->where('qr_code', $code))));
+    }
+
+    /**
+     * Gli articoli in vendita e quelli disattivati di cui restano dei pezzi:
+     * anche questi si cercano, si spostano e si contano.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function movable(Builder $query): void
+    {
+        $query->where(fn (Builder $query) => $query
+            ->where(fn (Builder $query) => $query
+                ->where('active', true)
+                ->whereHas('variants', fn (Builder $variants) => $variants->where('active', true)))
+            ->orWhereHas('variants.stockLevels', fn (Builder $levels) => $levels->whereNot('qty', 0)));
     }
 
     /**
