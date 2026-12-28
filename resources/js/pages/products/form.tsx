@@ -1,5 +1,5 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { Shirt } from 'lucide-react';
+import { Palette, Shirt } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { EmptyState } from '@/components/empty-state';
 import { FormActions } from '@/components/form-actions';
@@ -23,6 +23,7 @@ import { centsToInput } from '@/lib/format';
 import { create as createBrand } from '@/routes/brands';
 import { create as createCategory } from '@/routes/categories';
 import { index, store, update } from '@/routes/products';
+import { edit as editVariants } from '@/routes/products/variants';
 import type { Brand, CategoryOption, EditedProduct } from '@/types';
 
 type Props = {
@@ -61,6 +62,16 @@ export default function ProductForm(props: Props) {
                         product
                             ? 'I prodotti non si eliminano: si disattivano, così vendite e movimenti restano leggibili.'
                             : undefined
+                    }
+                    actions={
+                        product && (
+                            <Button variant="outline" asChild>
+                                <Link href={editVariants(product.id)}>
+                                    <Palette />
+                                    Colori e taglie
+                                </Link>
+                            </Button>
+                        )
                     }
                 />
                 {brands.length > 0 && categories.length > 0 ? (

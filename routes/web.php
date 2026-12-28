@@ -1,12 +1,14 @@
 <?php
 
 use App\Enums\Permission;
+use App\Http\Controllers\ArticleController;
 use App\Http\Controllers\Auth\PinLoginController;
 use App\Http\Controllers\Catalog\BrandController;
 use App\Http\Controllers\Catalog\CategoryController;
 use App\Http\Controllers\Catalog\ProductController;
 use App\Http\Controllers\Catalog\ProductPhotoController;
 use App\Http\Controllers\Catalog\SizeSystemController;
+use App\Http\Controllers\Catalog\VariantGridController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\UserController;
 use App\Http\Middleware\RequirePasswordAfterPin;
@@ -24,6 +26,12 @@ Route::middleware('auth')->group(function () {
 
     // Senza permesso: le foto servono anche al venditore, in cassa e nelle giacenze.
     Route::get('prodotti/{product}/foto', ProductPhotoController::class)->name('products.photo');
+
+    Route::middleware('can:'.Permission::ViewStock->value)->group(function () {
+        Route::get('articoli', [ArticleController::class, 'index'])->name('articles.index');
+        Route::get('articoli/{variant:qr_code}', [ArticleController::class, 'show'])->name('articles.show');
+        Route::get('articoli/{variant:qr_code}/qr', [ArticleController::class, 'qr'])->name('articles.qr');
+    });
 });
 
 // Pagine dell'amministratore: ognuna dichiara il permesso che serve.
@@ -38,6 +46,8 @@ Route::middleware(['auth', RequirePasswordAfterPin::class])->group(function () {
         Route::post('prodotti', [ProductController::class, 'store'])->name('products.store');
         Route::get('prodotti/{product}', [ProductController::class, 'edit'])->name('products.edit');
         Route::put('prodotti/{product}', [ProductController::class, 'update'])->name('products.update');
+        Route::get('prodotti/{product}/varianti', [VariantGridController::class, 'edit'])->name('products.variants.edit');
+        Route::put('prodotti/{product}/varianti', [VariantGridController::class, 'update'])->name('products.variants.update');
 
         Route::get('categorie', [CategoryController::class, 'index'])->name('categories.index');
         Route::get('categorie/nuova', [CategoryController::class, 'create'])->name('categories.create');

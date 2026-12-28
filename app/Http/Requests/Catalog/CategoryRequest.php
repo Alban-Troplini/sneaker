@@ -41,11 +41,16 @@ class CategoryRequest extends FormRequest
             function (Validator $validator): void {
                 $category = $this->route('category');
 
-                if (! $category instanceof Category || ! $this->filled('parent_id')) {
+                if (! $category instanceof Category) {
                     return;
                 }
 
-                if (in_array($this->integer('parent_id'), (new CategoryTree)->withDescendants($category->id), true)) {
+                if ($this->integer('size_system_id') !== $category->size_system_id
+                    && $category->products()->whereHas('variants')->exists()) {
+                    $validator->errors()->add('size_system_id', 'Le taglie non si possono cambiare: ci sono prodotti che le usano.');
+                }
+
+                if ($this->filled('parent_id') && in_array($this->integer('parent_id'), (new CategoryTree)->withDescendants($category->id), true)) {
                     $validator->errors()->add('parent_id', 'Una categoria non può stare dentro sé stessa o una sua sottocategoria.');
                 }
             },

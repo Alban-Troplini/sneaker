@@ -1,0 +1,84 @@
+import { Head, Link, usePage } from '@inertiajs/react';
+import { PageHeader } from '@/components/page-header';
+import { ProductPhoto } from '@/components/product-photo';
+import { ScanField } from '@/components/scan-field';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { formatCents } from '@/lib/format';
+import { index, qr } from '@/routes/articles';
+import { edit as editVariants } from '@/routes/products/variants';
+import type { Article } from '@/types';
+
+export default function ShowArticle({ article }: { article: Article }) {
+    const { auth } = usePage().props;
+    const canEdit = auth.user.permissions.includes('catalog.manage');
+
+    const details = [
+        { label: 'Colore', value: article.color },
+        { label: 'Taglia', value: article.size },
+        { label: 'Prezzo', value: formatCents(article.price_cents) },
+    ];
+
+    return (
+        <>
+            <Head title={`${article.name} ${article.color} ${article.size}`} />
+            <div className="flex flex-col gap-6 p-4 md:p-6">
+                <ScanField />
+                <PageHeader
+                    title={article.name}
+                    description={`${article.brand} · ${article.category}`}
+                    actions={
+                        canEdit && (
+                            <Button variant="outline" asChild>
+                                <Link href={editVariants(article.product_id)}>
+                                    Colori e taglie
+                                </Link>
+                            </Button>
+                        )
+                    }
+                />
+                {!article.active && (
+                    <Badge variant="destructive">
+                        Disattivato: non è in vendita
+                    </Badge>
+                )}
+                <dl className="grid max-w-3xl grid-cols-2 gap-3 md:grid-cols-3">
+                    {details.map((detail) => (
+                        <div
+                            key={detail.label}
+                            className="rounded-xl border bg-card p-4 last:col-span-2 md:last:col-span-1"
+                        >
+                            <dt className="text-sm text-muted-foreground">
+                                {detail.label}
+                            </dt>
+                            <dd className="text-2xl font-semibold wrap-anywhere tabular-nums">
+                                {detail.value}
+                            </dd>
+                        </div>
+                    ))}
+                </dl>
+                <div className="grid max-w-3xl grid-cols-2 gap-3">
+                    <ProductPhoto
+                        url={article.photo_url}
+                        alt={`Foto di ${article.name}`}
+                        className="aspect-square size-full rounded-xl"
+                    />
+                    <figure className="flex flex-col items-center justify-center gap-1 rounded-xl border bg-white p-2 text-black">
+                        <img
+                            src={qr.url(article.code)}
+                            alt={`QR del codice ${article.code}`}
+                            className="w-full max-w-56"
+                        />
+                        <figcaption className="font-mono text-sm">
+                            {article.code}
+                        </figcaption>
+                    </figure>
+                </div>
+            </div>
+        </>
+    );
+}
+
+ShowArticle.layout = {
+    breadcrumbs: [{ title: 'Cerca articolo', href: index() }],
+};

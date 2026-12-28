@@ -2,14 +2,14 @@
 
 Specifiche: https://claude.ai/artifact/9fXsTV5FzrHeThonPA5Z31
 
-**Prossimo passo: tappa 3, Varianti e QR**
+**Prossimo passo: tappa 4, Prezzi**
 
 ## Tappe
 
 - [x] 0. Base
 - [x] 1. Accessi
 - [x] 2. Catalogo
-- [ ] 3. Varianti e QR
+- [x] 3. Varianti e QR
 - [ ] 4. Prezzi
 - [ ] 5. Fornitori
 - [ ] 6. Carichi
@@ -71,9 +71,22 @@ I primi cinque si vedono con dati di esempio su `/componenti`, solo in sviluppo.
 - Le foto stanno in `storage/app/private/products` e passano da `/prodotti/{id}/foto`, visibile a chi ha fatto l'accesso, venditori compresi. Non serve `storage:link`.
 - Test e schermate provati anche su MySQL 8.0.
 
+## Varianti e QR (tappa 3)
+
+- `/prodotti/{id}/varianti`: per ogni colore si toccano le taglie. Dopo aver creato un prodotto si arriva qui.
+- Le varianti non si eliminano: una taglia tolta si disattiva e, se torna, riprende il suo codice. Rinominare un colore non cambia i codici.
+- Il codice nasce dall'`id` della variante (`V` e otto cifre) e lo assegna il modello `Variant` alla creazione. `ScanCode` lo compone e lo legge: accetta anche `v1234` o `1234`, e riconosce i codici di vendita `S`.
+- Il QR è un SVG creato da `QrCode` con `bacon/bacon-qr-code`, libreria già installata da Fortify: se si toglie Fortify va aggiunta a `composer.json`.
+- `/articoli` cerca per codice ed è aperta a chi ha `stock.view`, venditori compresi: non mostra costi. `ScanField` è il campo per il lettore, che scrive come una tastiera e preme Invio.
+- Con varianti già create, anche disattivate, sono bloccati: togliere una taglia usata, cambiare le taglie della categoria, spostare il prodotto in una categoria con taglie diverse.
+- `price_cents` e `avg_cost` esistono già in `variants`, ma nessuna pagina li scrive.
+
 ## Rimandato
 
-- Tappa 3: quando esistono varianti, impedire di togliere una taglia usata e di cambiare le taglie della categoria o la categoria del prodotto.
+- Tappa 4: campo per il prezzo della variante. `ArticleController` usa già `price_cents` se c'è, altrimenti il prezzo del modello: va spostato in `PricingService`.
+- Tappa 7: in `/articoli` aggiungere giacenze per sede e ricerca per testo.
+- Tappa 9 o 16: scansione con la fotocamera del telefono. Il browser la permette solo in HTTPS, quindi si prova davvero alla tappa 16.
+
 - Tappa 4: `price_history` deve partire con una riga per ogni prodotto già creato, con il suo `base_price_cents`.
 - Tappa 16: nel backup va anche `storage/app/private/products`, non solo il database.
 - Tappa 16: utente MySQL dedicato con password al posto di `root`.

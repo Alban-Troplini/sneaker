@@ -10,6 +10,7 @@ use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class ProductRequest extends FormRequest
 {
@@ -34,6 +35,28 @@ class ProductRequest extends FormRequest
             // 2 MB è anche il limite predefinito di PHP: il browser riduce la foto prima dell'invio.
             'photo' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'remove_photo' => ['boolean'],
+        ];
+    }
+
+    /**
+     * Con le varianti già create si può passare solo a una categoria con le stesse taglie.
+     *
+     * @return array<int, callable(Validator): void>
+     */
+    public function after(): array
+    {
+        return [
+            function (Validator $validator): void {
+                $product = $this->route('product');
+                $category = Category::query()->find($this->integer('category_id'));
+
+                if ($product instanceof Product
+                    && $category !== null
+                    && $category->size_system_id !== $product->category->size_system_id
+                    && $product->variants()->exists()) {
+                    $validator->errors()->add('category_id', 'Questa categoria ha taglie diverse da quelle già create per il prodotto.');
+                }
+            },
         ];
     }
 

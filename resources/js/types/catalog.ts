@@ -39,3 +39,37 @@ export type EditedProduct = {
     active: boolean;
     photo_url: string | null;
 };
+
+/** Una taglia con il suo id, per la griglia delle varianti. */
+export type SizeOption = {
+    id: number;
+    value: string;
+};
+
+/** Le taglie attive di un colore; `original` è il nome già salvato. */
+export type ColorRow = {
+    original: string | null;
+    name: string;
+    size_ids: number[];
+};
+
+export type VariantSummary = {
+    id: number;
+    code: string;
+    color: string;
+    size: string;
+    active: boolean;
+};
+
+export type Article = {
+    code: string;
+    product_id: number;
+    name: string;
+    brand: string;
+    category: string;
+    color: string;
+    size: string;
+    price_cents: number;
+    active: boolean;
+    photo_url: string | null;
+};

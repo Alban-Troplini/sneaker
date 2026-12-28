@@ -74,9 +74,9 @@ class ProductController extends Controller
             'image_path' => $this->storePhoto($request),
         ]);
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => "Prodotto {$product->name} creato."]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => "Prodotto {$product->name} creato. Ora scegli colori e taglie."]);
 
-        return to_route('products.index');
+        return to_route('products.variants.edit', $product);
     }
 
     public function edit(Product $product): Response

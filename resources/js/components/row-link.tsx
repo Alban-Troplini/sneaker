@@ -5,15 +5,17 @@ type Props = {
     href: NonNullable<InertiaLinkProps['href']>;
     label: string;
     detail?: string;
+    /** Cosa fa il link, per chi usa un lettore di schermo. */
+    action?: string;
 };
 
-/** Prima colonna di un elenco: apre la modifica della riga. */
-export function RowLink({ href, label, detail }: Props) {
+/** Prima colonna di un elenco: apre la riga. */
+export function RowLink({ href, label, detail, action = 'Modifica' }: Props) {
     return (
         <Link
             href={href}
             className="flex min-h-11 min-w-0 flex-col justify-center"
-            aria-label={`Modifica ${label}`}
+            aria-label={`${action} ${label}`}
         >
             <span className="font-medium wrap-break-word text-primary underline underline-offset-4">
                 {label}

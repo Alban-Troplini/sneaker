@@ -4,9 +4,11 @@ namespace App\Models;
 
 use Database\Factories\ProductFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Il modello, senza colore e taglia: quelli stanno nelle varianti.
@@ -25,6 +27,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property bool $active
  * @property-read Brand $brand
  * @property-read Category $category
+ * @property-read Collection<int, Variant> $variants
  */
 #[Fillable([
     'name', 'brand_id', 'category_id', 'season', 'materials', 'description',
@@ -47,6 +50,8 @@ class Product extends Model
     protected function casts(): array
     {
         return [
+            'brand_id' => 'integer',
+            'category_id' => 'integer',
             'base_price_cents' => 'integer',
             'vat_rate' => 'integer',
             'active' => 'boolean',
@@ -67,6 +72,14 @@ class Product extends Model
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
+    }
+
+    /**
+     * @return HasMany<Variant, $this>
+     */
+    public function variants(): HasMany
+    {
+        return $this->hasMany(Variant::class);
     }
 
     /**

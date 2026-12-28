@@ -79,7 +79,7 @@ class ProductManagementTest extends TestCase
             $this->post(route('products.store'), $this->data([
                 'name' => $name,
                 'category_id' => Category::query()->where('name', $category)->firstOrFail()->id,
-            ]))->assertSessionHasNoErrors()->assertRedirect(route('products.index'));
+            ]))->assertSessionHasNoErrors()->assertRedirect(route('products.variants.edit', Product::query()->where('name', $name)->firstOrFail()));
         }
 
         $shoe = Product::query()->where('name', 'Runner X')->firstOrFail();

@@ -4,6 +4,7 @@ import {
     House,
     LayoutGrid,
     Ruler,
+    ScanLine,
     Shirt,
     Tag,
     Users,
@@ -21,6 +22,7 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { dashboard, home, start } from '@/routes';
+import { index as articlesIndex } from '@/routes/articles';
 import { index as brandsIndex } from '@/routes/brands';
 import { index as categoriesIndex } from '@/routes/categories';
 import { index as productsIndex } from '@/routes/products';
@@ -41,6 +43,12 @@ const managementItems: (NavItem & { permission: Permission })[] = [
         href: dashboard(),
         icon: LayoutGrid,
         permission: 'reports.all',
+    },
+    {
+        title: 'Cerca articolo',
+        href: articlesIndex(),
+        icon: ScanLine,
+        permission: 'stock.view',
     },
     {
         title: 'Prodotti',
