@@ -23,6 +23,7 @@ class ProductSupplierController extends Controller
                 'id' => $product->id,
                 'name' => $product->name,
                 'brand' => $product->brand->name,
+                'vat_rate' => $product->vat_rate,
             ],
             'offers' => $this->offers($product),
             'suppliers' => Supplier::query()->selectableFor($product)->orderBy('name')->get(['id', 'name']),

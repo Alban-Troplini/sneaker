@@ -97,7 +97,8 @@ I primi cinque si vedono con dati di esempio su `/componenti`, solo in sviluppo.
 - `/fornitori`: anagrafica. Solo il nome è obbligatorio, ed è unico. I fornitori non si eliminano: si disattivano.
 - `/prodotti/{id}/fornitori`: confronto dei costi e, sotto, i fornitori del prodotto con codice, ultimo costo, giorni di consegna e quantità minima. Togliere una riga scollega il fornitore dal prodotto.
 - Tutto sta dietro `costs.view`, nelle rotte e nei pulsanti. Nessun'altra pagina riceve costi o fornitori: chi usa `Product::suppliers()` deve controllare quel permesso.
-- I costi sono per pezzo e IVA esclusa, a differenza dei prezzi di vendita. Valgono per il modello, non per la singola variante.
+- I costi sono per pezzo e valgono per il modello, non per la singola variante. Si scrivono senza IVA o con IVA: l'altro campo si calcola nel browser (`resources/js/lib/vat.ts`) con l'aliquota del prodotto.
+- Si salva solo il costo senza IVA, `last_cost_cents`: confronto, carichi e costo medio usano quello. Riaprendo la pagina, il costo con IVA può differire di un centesimo da quello scritto, per l'arrotondamento.
 - Il confronto va dal costo più basso al più alto. Chi è disattivato o senza costo resta visibile, ma non conta per "Più basso" e per la differenza.
 - Un fornitore disattivato resta sui prodotti già collegati, ma non si può aggiungere ad altri.
 - La regola `Price` accetta il nome da usare nei messaggi: `new Price('costo')`.

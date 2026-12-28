@@ -18,14 +18,15 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { centsToInput, formatCents } from '@/lib/format';
+import { centsToInput, formatCents, inputToCents } from '@/lib/format';
+import { addVat, removeVat } from '@/lib/vat';
 import { index } from '@/routes/products';
 import { update } from '@/routes/products/suppliers';
 import { create as createSupplier } from '@/routes/suppliers';
 import type { SupplierOffer, SupplierOption } from '@/types';
 
 type Props = {
-    product: { id: number; name: string; brand: string };
+    product: { id: number; name: string; brand: string; vat_rate: number };
     offers: SupplierOffer[];
     suppliers: SupplierOption[];
 };
@@ -35,7 +36,10 @@ type OfferRow = {
     key: number;
     supplier_id: string;
     supplier_code: string;
+    /** Senza IVA: è l'unico costo che si salva. */
     last_cost: string;
+    /** Solo per scrivere e leggere il costo con IVA: si ricava dall'altro. */
+    cost_with_vat: string;
     lead_days: string;
     min_qty: string;
 };
@@ -44,11 +48,12 @@ const EMPTY_ROW = {
     supplier_id: '',
     supplier_code: '',
     last_cost: '',
+    cost_with_vat: '',
     lead_days: '',
     min_qty: '',
 };
 
-const columns: Column<SupplierOffer>[] = [
+const columnsFor = (vatRate: number): Column<SupplierOffer>[] => [
     {
         key: 'name',
         header: 'Fornitore',
@@ -68,7 +73,7 @@ const columns: Column<SupplierOffer>[] = [
     },
     {
         key: 'cost',
-        header: 'Ultimo costo',
+        header: 'Costo senza IVA',
         numeric: true,
         cell: (offer) =>
             offer.last_cost_cents === null ? (
@@ -76,6 +81,10 @@ const columns: Column<SupplierOffer>[] = [
             ) : (
                 <div className="flex flex-col items-end gap-1">
                     {formatCents(offer.last_cost_cents)}
+                    <span className="text-xs text-muted-foreground">
+                        {formatCents(addVat(offer.last_cost_cents, vatRate))}{' '}
+                        con IVA
+                    </span>
                     <Difference cents={offer.difference_cents} />
                 </div>
             ),
@@ -112,7 +121,7 @@ function Difference({ cents }: { cents: number | null }) {
         <Badge>Più basso</Badge>
     ) : (
         <span className="text-xs text-muted-foreground">
-            +{formatCents(cents)}
+            +{formatCents(cents)} sul più basso
         </span>
     );
 }
@@ -126,7 +135,7 @@ export default function ProductSuppliers(props: Props) {
             <div className="flex flex-col gap-6 p-4 md:p-6">
                 <PageHeader
                     title={product.name}
-                    description={`${product.brand} · Costi per pezzo, IVA esclusa`}
+                    description={`${product.brand} · Costi per pezzo, IVA ${product.vat_rate}%`}
                     actions={
                         <ProductLinks
                             productId={product.id}
@@ -140,7 +149,7 @@ export default function ProductSuppliers(props: Props) {
                             Confronto dei costi
                         </h2>
                         <DataTable
-                            columns={columns}
+                            columns={columnsFor(product.vat_rate)}
                             rows={offers}
                             rowKey={(offer) => offer.supplier_id}
                             caption="Confronto dei costi"
@@ -183,6 +192,15 @@ function Fields({ product, offers, suppliers }: Props) {
                           offer.last_cost_cents === null
                               ? ''
                               : centsToInput(offer.last_cost_cents),
+                      cost_with_vat:
+                          offer.last_cost_cents === null
+                              ? ''
+                              : centsToInput(
+                                    addVat(
+                                        offer.last_cost_cents,
+                                        product.vat_rate,
+                                    ),
+                                ),
                       lead_days: offer.lead_days?.toString() ?? '',
                       min_qty: offer.min_qty?.toString() ?? '',
                   }))
@@ -199,6 +217,31 @@ function Fields({ product, offers, suppliers }: Props) {
                 index === position ? { ...row, ...changes } : row,
             ),
         );
+    };
+
+    const changeCost = (position: number, value: string) => {
+        const cents = inputToCents(value);
+
+        change(position, {
+            last_cost: value,
+            cost_with_vat:
+                cents === null
+                    ? ''
+                    : centsToInput(addVat(cents, product.vat_rate)),
+        });
+    };
+
+    // Un testo non valido passa così com'è: l'errore arriva dal server come per l'altro campo.
+    const changeCostWithVat = (position: number, value: string) => {
+        const cents = inputToCents(value);
+
+        change(position, {
+            cost_with_vat: value,
+            last_cost:
+                cents === null
+                    ? value
+                    : centsToInput(removeVat(cents, product.vat_rate)),
+        });
     };
 
     const add = () => {
@@ -220,9 +263,10 @@ function Fields({ product, offers, suppliers }: Props) {
 
     const textField = (
         position: number,
-        field: 'supplier_code' | 'last_cost' | 'lead_days' | 'min_qty',
+        field: Exclude<keyof OfferRow, 'key' | 'supplier_id'>,
         label: string,
         inputMode: 'text' | 'decimal' | 'numeric',
+        onChange = (value: string) => change(position, { [field]: value }),
     ) => {
         const id = `${field}-${position}`;
 
@@ -237,9 +281,7 @@ function Fields({ product, offers, suppliers }: Props) {
                     inputMode={inputMode}
                     autoComplete="off"
                     value={data.suppliers[position]?.[field] ?? ''}
-                    onChange={(event) =>
-                        change(position, { [field]: event.target.value })
-                    }
+                    onChange={(event) => onChange(event.target.value)}
                 />
             </FormField>
         );
@@ -253,7 +295,8 @@ function Fields({ product, offers, suppliers }: Props) {
                 </h2>
                 <p className="text-sm text-muted-foreground">
                     Solo il fornitore è obbligatorio: gli altri dati si possono
-                    aggiungere dopo.
+                    aggiungere dopo. Scrivi il costo con o senza IVA: l'altro si
+                    calcola da solo.
                 </p>
             </div>
             {data.suppliers.map((row, position) => {
@@ -327,18 +370,28 @@ function Fields({ product, offers, suppliers }: Props) {
                                 <X />
                             </Button>
                         </div>
-                        <div className="grid grid-cols-2 items-start gap-4 lg:grid-cols-4">
-                            {textField(
-                                position,
-                                'supplier_code',
-                                'Codice fornitore',
-                                'text',
-                            )}
+                        <div className="grid grid-cols-2 items-start gap-4 lg:grid-cols-5">
+                            <div className="col-span-2 lg:col-span-1">
+                                {textField(
+                                    position,
+                                    'supplier_code',
+                                    'Codice fornitore',
+                                    'text',
+                                )}
+                            </div>
                             {textField(
                                 position,
                                 'last_cost',
-                                'Ultimo costo in euro',
+                                'Costo senza IVA',
                                 'decimal',
+                                (value) => changeCost(position, value),
+                            )}
+                            {textField(
+                                position,
+                                'cost_with_vat',
+                                'Costo con IVA',
+                                'decimal',
+                                (value) => changeCostWithVat(position, value),
                             )}
                             {textField(
                                 position,

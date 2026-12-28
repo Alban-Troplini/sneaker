@@ -101,7 +101,7 @@ return [
         'terms' => 'condizioni',
         'suppliers.*.supplier_id' => 'fornitore',
         'suppliers.*.supplier_code' => 'codice fornitore',
-        'suppliers.*.last_cost' => 'ultimo costo',
+        'suppliers.*.last_cost' => 'costo senza IVA',
         'suppliers.*.lead_days' => 'giorni di consegna',
         'suppliers.*.min_qty' => 'quantità minima',
     ],

@@ -48,6 +48,7 @@ class ProductSuppliersTest extends TestCase
 
         $this->get(route('products.suppliers.edit', $this->product))->assertInertia(fn (Assert $page) => $page
             ->component('products/suppliers')
+            ->where('product.vat_rate', 22)
             ->has('offers', 2)
             ->where('offers.0', [
                 'supplier_id' => $this->rossi->id,
