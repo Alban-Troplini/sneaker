@@ -1,4 +1,4 @@
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, useForm } from '@inertiajs/react';
 import { Plus, X } from 'lucide-react';
 import type { FormEvent } from 'react';
 import type { Column } from '@/components/data-table';
@@ -7,14 +7,14 @@ import { FormActions } from '@/components/form-actions';
 import { FormField } from '@/components/form-field';
 import InputError from '@/components/input-error';
 import { PageHeader } from '@/components/page-header';
+import { ProductLinks } from '@/components/product-links';
 import { RowLink } from '@/components/row-link';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { show } from '@/routes/articles';
-import { edit, index } from '@/routes/products';
-import { edit as editPrices } from '@/routes/products/prices';
+import { index } from '@/routes/products';
 import { update } from '@/routes/products/variants';
 import type { ColorRow, SizeOption, VariantSummary } from '@/types';
 
@@ -62,18 +62,10 @@ export default function ProductVariants(props: Props) {
                     title={product.name}
                     description={`${product.brand} · ${active === 1 ? '1 variante attiva' : `${active} varianti attive`}`}
                     actions={
-                        <>
-                            <Button variant="outline" asChild>
-                                <Link href={edit(product.id)}>
-                                    Scheda prodotto
-                                </Link>
-                            </Button>
-                            <Button variant="outline" asChild>
-                                <Link href={editPrices(product.id)}>
-                                    Prezzi e storico
-                                </Link>
-                            </Button>
-                        </>
+                        <ProductLinks
+                            productId={product.id}
+                            current="variants"
+                        />
                     }
                 />
                 {/* La chiave fa ripartire la griglia dai dati appena salvati. */}

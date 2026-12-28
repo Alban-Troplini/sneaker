@@ -1,5 +1,5 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { Euro, Palette, Shirt } from 'lucide-react';
+import { Shirt } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { EmptyState } from '@/components/empty-state';
 import { FormActions } from '@/components/form-actions';
@@ -7,6 +7,7 @@ import { FormField } from '@/components/form-field';
 import InputError from '@/components/input-error';
 import { PageHeader } from '@/components/page-header';
 import { PhotoField } from '@/components/photo-field';
+import { ProductLinks } from '@/components/product-links';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -23,8 +24,6 @@ import { centsToInput } from '@/lib/format';
 import { create as createBrand } from '@/routes/brands';
 import { create as createCategory } from '@/routes/categories';
 import { index, store, update } from '@/routes/products';
-import { edit as editPrices } from '@/routes/products/prices';
-import { edit as editVariants } from '@/routes/products/variants';
 import type { Brand, CategoryOption, EditedProduct } from '@/types';
 
 type Props = {
@@ -66,20 +65,10 @@ export default function ProductForm(props: Props) {
                     }
                     actions={
                         product && (
-                            <div className="flex flex-col gap-2 sm:flex-row md:flex-col lg:flex-row">
-                                <Button variant="outline" asChild>
-                                    <Link href={editVariants(product.id)}>
-                                        <Palette />
-                                        Colori e taglie
-                                    </Link>
-                                </Button>
-                                <Button variant="outline" asChild>
-                                    <Link href={editPrices(product.id)}>
-                                        <Euro />
-                                        Prezzi e storico
-                                    </Link>
-                                </Button>
-                            </div>
+                            <ProductLinks
+                                productId={product.id}
+                                current="form"
+                            />
                         )
                     }
                 />

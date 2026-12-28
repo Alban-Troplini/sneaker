@@ -96,5 +96,13 @@ return [
         'variants.*.price' => 'prezzo',
         'vat_rate' => 'IVA',
         'photo' => 'foto',
+        'vat_number' => 'partita IVA',
+        'phone' => 'telefono',
+        'terms' => 'condizioni',
+        'suppliers.*.supplier_id' => 'fornitore',
+        'suppliers.*.supplier_code' => 'codice fornitore',
+        'suppliers.*.last_cost' => 'ultimo costo',
+        'suppliers.*.lead_days' => 'giorni di consegna',
+        'suppliers.*.min_qty' => 'quantità minima',
     ],
 ];

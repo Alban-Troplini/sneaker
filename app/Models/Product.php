@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
@@ -30,6 +31,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property-read Category $category
  * @property-read Collection<int, Variant> $variants
  * @property-read Collection<int, PriceHistory> $priceHistory
+ * @property-read Collection<int, Supplier> $suppliers
  */
 #[Fillable([
     'name', 'brand_id', 'category_id', 'season', 'materials', 'description',
@@ -90,6 +92,19 @@ class Product extends Model
     public function priceHistory(): HasMany
     {
         return $this->hasMany(PriceHistory::class);
+    }
+
+    /**
+     * I costi stanno in `pivot`: vanno mostrati solo a chi ha `costs.view`.
+     *
+     * @return BelongsToMany<Supplier, $this, ProductSupplier>
+     */
+    public function suppliers(): BelongsToMany
+    {
+        return $this->belongsToMany(Supplier::class)
+            ->using(ProductSupplier::class)
+            ->withPivot(ProductSupplier::FIELDS)
+            ->withTimestamps();
     }
 
     /**

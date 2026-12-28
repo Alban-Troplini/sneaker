@@ -1,4 +1,4 @@
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import type { Column } from '@/components/data-table';
 import { DataTable } from '@/components/data-table';
@@ -6,13 +6,12 @@ import { FormActions } from '@/components/form-actions';
 import { FormField } from '@/components/form-field';
 import { PageHeader } from '@/components/page-header';
 import { Pagination } from '@/components/pagination';
+import { ProductLinks } from '@/components/product-links';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { centsToInput, formatCents, formatDateTime } from '@/lib/format';
-import { edit, index } from '@/routes/products';
+import { index } from '@/routes/products';
 import { update } from '@/routes/products/prices';
-import { edit as editVariants } from '@/routes/products/variants';
 import type { PaginationData, PriceChange, VariantPrice } from '@/types';
 
 type Props = {
@@ -72,18 +71,7 @@ export default function ProductPrices(props: Props) {
                     title={product.name}
                     description={`${product.brand} · Prezzi IVA inclusa`}
                     actions={
-                        <>
-                            <Button variant="outline" asChild>
-                                <Link href={edit(product.id)}>
-                                    Scheda prodotto
-                                </Link>
-                            </Button>
-                            <Button variant="outline" asChild>
-                                <Link href={editVariants(product.id)}>
-                                    Colori e taglie
-                                </Link>
-                            </Button>
-                        </>
+                        <ProductLinks productId={product.id} current="prices" />
                     }
                 />
                 {/* La chiave fa ripartire i campi dai prezzi appena salvati. */}

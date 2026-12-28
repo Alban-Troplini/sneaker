@@ -7,6 +7,7 @@ import {
     ScanLine,
     Shirt,
     Tag,
+    Truck,
     Users,
 } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
@@ -27,6 +28,7 @@ import { index as brandsIndex } from '@/routes/brands';
 import { index as categoriesIndex } from '@/routes/categories';
 import { index as productsIndex } from '@/routes/products';
 import { index as sizeSystemsIndex } from '@/routes/size-systems';
+import { index as suppliersIndex } from '@/routes/suppliers';
 import { index as usersIndex } from '@/routes/users';
 import type { NavItem, Permission } from '@/types';
 
@@ -73,6 +75,12 @@ const managementItems: (NavItem & { permission: Permission })[] = [
         href: sizeSystemsIndex(),
         icon: Ruler,
         permission: 'catalog.manage',
+    },
+    {
+        title: 'Fornitori',
+        href: suppliersIndex(),
+        icon: Truck,
+        permission: 'costs.view',
     },
     {
         title: 'Utenti',

@@ -2,7 +2,7 @@
 
 Specifiche: https://claude.ai/artifact/9fXsTV5FzrHeThonPA5Z31
 
-**Prossimo passo: tappa 5, Fornitori**
+**Prossimo passo: tappa 6, Carichi**
 
 ## Tappe
 
@@ -11,7 +11,7 @@ Specifiche: https://claude.ai/artifact/9fXsTV5FzrHeThonPA5Z31
 - [x] 2. Catalogo
 - [x] 3. Varianti e QR
 - [x] 4. Prezzi
-- [ ] 5. Fornitori
+- [x] 5. Fornitori
 - [ ] 6. Carichi
 - [ ] 7. Sedi
 - [ ] 8. Stampa
@@ -92,8 +92,21 @@ I primi cinque si vedono con dati di esempio su `/componenti`, solo in sviluppo.
 - La regola `Price` controlla ogni prezzo di vendita scritto a mano; `PageLinks` prepara i dati per `Pagination`.
 - Test e schermate provati anche su MySQL 8.0.
 
+## Fornitori (tappa 5)
+
+- `/fornitori`: anagrafica. Solo il nome è obbligatorio, ed è unico. I fornitori non si eliminano: si disattivano.
+- `/prodotti/{id}/fornitori`: confronto dei costi e, sotto, i fornitori del prodotto con codice, ultimo costo, giorni di consegna e quantità minima. Togliere una riga scollega il fornitore dal prodotto.
+- Tutto sta dietro `costs.view`, nelle rotte e nei pulsanti. Nessun'altra pagina riceve costi o fornitori: chi usa `Product::suppliers()` deve controllare quel permesso.
+- I costi sono per pezzo e IVA esclusa, a differenza dei prezzi di vendita. Valgono per il modello, non per la singola variante.
+- Il confronto va dal costo più basso al più alto. Chi è disattivato o senza costo resta visibile, ma non conta per "Più basso" e per la differenza.
+- Un fornitore disattivato resta sui prodotti già collegati, ma non si può aggiungere ad altri.
+- La regola `Price` accetta il nome da usare nei messaggi: `new Price('costo')`.
+- `ProductLinks` contiene i pulsanti tra le pagine dello stesso prodotto: una pagina nuova si aggiunge lì.
+- Test e schermate provati anche su MySQL 8.0.
+
 ## Rimandato
 
+- Tappa 6: alla conferma di un carico aggiornare `last_cost_cents` in `product_supplier`, collegando il fornitore al prodotto se manca. Per ora l'ultimo costo si scrive a mano.
 - Tappa 7: in `/articoli` aggiungere giacenze per sede e ricerca per testo.
 - Tappa 9 o 16: scansione con la fotocamera del telefono. Il browser la permette solo in HTTPS, quindi si prova davvero alla tappa 16.
 

@@ -11,6 +11,8 @@ use App\Http\Controllers\Catalog\ProductPhotoController;
 use App\Http\Controllers\Catalog\SizeSystemController;
 use App\Http\Controllers\Catalog\VariantGridController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\Suppliers\ProductSupplierController;
+use App\Http\Controllers\Suppliers\SupplierController;
 use App\Http\Controllers\UserController;
 use App\Http\Middleware\RequirePasswordAfterPin;
 use Illuminate\Support\Facades\Route;
@@ -72,6 +74,17 @@ Route::middleware(['auth', RequirePasswordAfterPin::class])->group(function () {
         Route::get('taglie/{sizeSystem}', [SizeSystemController::class, 'edit'])->name('size-systems.edit');
         Route::put('taglie/{sizeSystem}', [SizeSystemController::class, 'update'])->name('size-systems.update');
         Route::delete('taglie/{sizeSystem}', [SizeSystemController::class, 'destroy'])->name('size-systems.destroy');
+    });
+
+    Route::middleware('can:'.Permission::ViewCosts->value)->group(function () {
+        Route::get('fornitori', [SupplierController::class, 'index'])->name('suppliers.index');
+        Route::get('fornitori/nuovo', [SupplierController::class, 'create'])->name('suppliers.create');
+        Route::post('fornitori', [SupplierController::class, 'store'])->name('suppliers.store');
+        Route::get('fornitori/{supplier}', [SupplierController::class, 'edit'])->name('suppliers.edit');
+        Route::put('fornitori/{supplier}', [SupplierController::class, 'update'])->name('suppliers.update');
+
+        Route::get('prodotti/{product}/fornitori', [ProductSupplierController::class, 'edit'])->name('products.suppliers.edit');
+        Route::put('prodotti/{product}/fornitori', [ProductSupplierController::class, 'update'])->name('products.suppliers.update');
     });
 
     Route::middleware('can:'.Permission::ManageSettings->value)->group(function () {
