@@ -63,7 +63,7 @@ I primi cinque si vedono con dati di esempio su `/componenti`, solo in sviluppo.
 ## Catalogo (tappa 2)
 
 - Pagine `/prodotti`, `/categorie`, `/marche`, `/taglie`, con il permesso `catalog.manage`. Per ogni sezione una sola pagina `form.tsx`, per creare e modificare.
-- La migrazione crea sei elenchi di taglie: Scarpe EU, US e UK, XS-XXL, Numeriche, Taglia unica. Si modificano da `/taglie`, una taglia per riga; quelle che restano tengono il loro `id`. Marche e categorie partono vuote.
+- Le migrazioni creano sette elenchi di taglie: Scarpe EU (16-50), Scarpe bambino EU (16-38, aggiunto dopo la tappa 4), Scarpe US e UK, XS-XXL, Numeriche, Taglia unica. Si modificano da `/taglie`, una taglia per riga; quelle che restano tengono il loro `id`. Marche e categorie partono vuote.
 - La categoria decide le taglie. Può avere sottocategorie a più livelli, ognuna con le proprie taglie; `CategoryTree` dà percorsi e discendenti.
 - Marche, categorie ed elenchi di taglie si eliminano solo se non usati. I prodotti si disattivano.
 - Il prezzo si scrive in euro e `Money::toCents` lo converte in centesimi lavorando sul testo. L'IVA è un intero tra quelli di `Product::VAT_RATES` (22, 10, 5, 4).

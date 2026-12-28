@@ -24,7 +24,7 @@ class SizeSystemManagementTest extends TestCase
     public function test_size_systems_of_the_specifications_are_ready()
     {
         $this->assertEqualsCanonicalizing(
-            ['Scarpe EU', 'Scarpe US', 'Scarpe UK', 'XS-XXL', 'Numeriche', 'Taglia unica'],
+            ['Scarpe EU', 'Scarpe US', 'Scarpe bambino EU', 'Scarpe UK', 'XS-XXL', 'Numeriche', 'Taglia unica'],
             SizeSystem::query()->pluck('name')->all(),
         );
         $this->assertSame(
@@ -34,7 +34,7 @@ class SizeSystemManagementTest extends TestCase
 
         $this->get(route('size-systems.index'))->assertInertia(fn (Assert $page) => $page
             ->component('size-systems/index')
-            ->has('sizeSystems', 6),
+            ->has('sizeSystems', 7),
         );
         $this->get(route('size-systems.create'))->assertOk();
     }
@@ -58,7 +58,7 @@ class SizeSystemManagementTest extends TestCase
         $this->post(route('size-systems.store'), ['name' => 'Lungo', 'sizes' => str_repeat('X', 21)])->assertSessionHasErrors();
         $this->post(route('size-systems.store'), ['name' => 'XS-XXL', 'sizes' => 'S'])->assertSessionHasErrors('name');
 
-        $this->assertDatabaseCount('size_systems', 6);
+        $this->assertDatabaseCount('size_systems', 7);
     }
 
     public function test_sizes_kept_on_update_keep_their_id()
@@ -92,5 +92,12 @@ class SizeSystemManagementTest extends TestCase
         $this->delete(route('size-systems.destroy', $system))->assertRedirect(route('size-systems.index'));
         $this->assertModelMissing($system);
         $this->assertDatabaseMissing('sizes', ['size_system_id' => $system->id]);
+    }
+
+    public function test_kids_shoes_have_their_own_list_up_to_38()
+    {
+        $kids = SizeSystem::query()->where('name', 'Scarpe bambino EU')->firstOrFail();
+
+        $this->assertSame(array_map(strval(...), range(16, 38)), $kids->sizes->pluck('value')->all());
     }
 }
