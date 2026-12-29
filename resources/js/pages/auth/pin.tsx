@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { login } from '@/routes';
 import { store } from '@/routes/pin';
+import type { RegisterOption } from '@/types';
 
 type Person = {
     id: number;
@@ -20,17 +21,34 @@ const MIN_LENGTH = 4;
 const MAX_LENGTH = 6;
 const digits = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
 
-export default function Pin({ users }: { users: Person[] }) {
+type Props = {
+    users: Person[];
+    registers: RegisterOption[];
+    /** La cassa ricordata da questo dispositivo, se c'è. */
+    register_id: number | null;
+};
+
+export default function Pin({ users, registers, register_id }: Props) {
     const [person, setPerson] = useState<Person | null>(null);
+    const [registerId, setRegisterId] = useState(register_id);
 
     return (
         <>
             <Head title="Entra con il PIN" />
 
+            {users.length > 0 && registers.length > 0 && (
+                <RegisterChoice
+                    registers={registers}
+                    value={registerId}
+                    onChange={setRegisterId}
+                />
+            )}
+
             {person ? (
                 <PinPad
                     key={person.id}
                     person={person}
+                    registerId={registerId}
                     onBack={() => setPerson(null)}
                 />
             ) : (
@@ -41,6 +59,41 @@ export default function Pin({ users }: { users: Person[] }) {
                 <TextLink href={login()}>Entra con email e password</TextLink>
             </div>
         </>
+    );
+}
+
+/** Quale cassa è questo dispositivo. Si può scegliere anche dopo, in cassa. */
+function RegisterChoice({
+    registers,
+    value,
+    onChange,
+}: {
+    registers: RegisterOption[];
+    value: number | null;
+    onChange: (id: number) => void;
+}) {
+    return (
+        <div className="grid gap-2">
+            <Label id="register">Cassa</Label>
+            <div
+                role="group"
+                aria-labelledby="register"
+                className="grid grid-cols-2 gap-2"
+            >
+                {registers.map(({ id, name }) => (
+                    <Button
+                        key={id}
+                        type="button"
+                        variant={id === value ? 'default' : 'outline'}
+                        className="h-11 min-w-0"
+                        aria-pressed={id === value}
+                        onClick={() => onChange(id)}
+                    >
+                        <span className="truncate">{name}</span>
+                    </Button>
+                ))}
+            </div>
+        </div>
     );
 }
 
@@ -77,9 +130,18 @@ function PeopleList({
     );
 }
 
-function PinPad({ person, onBack }: { person: Person; onBack: () => void }) {
+function PinPad({
+    person,
+    registerId,
+    onBack,
+}: {
+    person: Person;
+    registerId: number | null;
+    onBack: () => void;
+}) {
     const form = useForm({ user_id: person.id, pin: '' });
     const { pin } = form.data;
+    const registerError = (form.errors as Record<string, string>).register_id;
 
     const setPin = (value: string) => {
         form.clearErrors();
@@ -88,6 +150,7 @@ function PinPad({ person, onBack }: { person: Person; onBack: () => void }) {
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
+        form.transform((data) => ({ ...data, register_id: registerId }));
         form.submit(store(), { onError: () => form.setData('pin', '') });
     };
 
@@ -120,7 +183,7 @@ function PinPad({ person, onBack }: { person: Person; onBack: () => void }) {
                     onChange={(event) => setPin(event.target.value)}
                     aria-invalid={form.errors.pin ? true : undefined}
                 />
-                <InputError message={form.errors.pin} />
+                <InputError message={form.errors.pin ?? registerError} />
             </div>
 
             <div className="grid grid-cols-3 gap-2">

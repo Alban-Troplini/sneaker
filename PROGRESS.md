@@ -2,7 +2,7 @@
 
 Specifiche: https://claude.ai/artifact/9fXsTV5FzrHeThonPA5Z31
 
-**Prossimo passo: tappa 10, Vendita**
+**Prossimo passo: tappa 11, Fatture**
 
 ## Tappe
 
@@ -16,7 +16,7 @@ Specifiche: https://claude.ai/artifact/9fXsTV5FzrHeThonPA5Z31
 - [x] 7. Sedi
 - [x] 8. Stampa
 - [x] 9. Carrello
-- [ ] 10. Vendita
+- [x] 10. Vendita
 - [ ] 11. Fatture
 - [ ] 12. Resi e cambi
 - [ ] 13. Promozioni
@@ -153,7 +153,7 @@ I primi cinque si vedono con dati di esempio su `/componenti`, solo in sviluppo.
 - `php artisan app:clean-prints` elimina i file in `stampati` più vecchi di 30 giorni. Lo avvia ogni giorno l'Utilità di pianificazione di Windows. I file in `errori` non si eliminano.
 - Etichette e stampe richiedono `labels.print`, stampanti e impostazioni `settings.manage`: oggi li ha solo l'amministratore.
 - Nei test, `UsesPrintFolder` crea una cartella vera e legge pagine e testi dei PDF.
-- Un documento nuovo da stampare va aggiunto a `PrintedDocument` e a `PrintService::pdf()`. `/stampe` oggi descrive solo etichette.
+- Un documento nuovo da stampare va aggiunto a `PrintedDocument` e a `PrintService::pdf()`. `/stampe` descrive etichette e ricevute.
 - Provato su MySQL 8.0 e nel browser. QR letti da ZBar e ZXing sul PDF a 203 dpi; manca la prova su carta.
 
 ## Carrello (tappa 9)
@@ -173,6 +173,27 @@ I primi cinque si vedono con dati di esempio su `/componenti`, solo in sviluppo.
 - Su tablet, in cassa il menu si riduce alle icone e uscendo torna com'era.
 - Provato su MySQL 8.0 con processi separati: letture insieme sulla stessa cassa, quindici riprese doppie dello stesso carrello, sospensioni e letture insieme. Mancano le prove con un lettore vero e su un tablet e un telefono veri.
 
+## Vendita (tappa 10)
+
+- `SaleService` è l'unico punto che scrive `sales`, `sale_lines` e `payments`; `RegisterSessionService` apre e chiude le casse. Tutti e due bloccano prima la riga della cassa: una vendita sta tutta prima o tutta dopo la chiusura.
+- Ordine dei blocchi: cassa, apertura, varianti in ordine di `id`, prodotti. Prezzi, IVA e costo medio si leggono dopo, con un blocco: altrimenti MySQL darebbe quelli di prima della fila.
+- La pagina manda totale e carrello che ha mostrato. Se non sono quelli di adesso il server non incassa e risponde con `changed`: la finestra mostra cosa è cambiato e chiede conferma.
+- `client_uuid` è uno per carrello e nasce nel browser con `createUuid`, perché `crypto.randomUUID` esiste solo in HTTPS. La stessa richiesta ripetuta dà la stessa vendita e non stampa di nuovo.
+- In `sales` c'è in più `cash_received_cents`, i contanti dati dal cliente: serve per il resto in ristampa. Nei pagamenti c'è solo l'incassato.
+- In `sale_lines` c'è in più `inactive`: un articolo disattivato già nel carrello si vende, e la riga lo registra. `return_id` e `promotion_id` arrivano con le loro tappe.
+- Vendite, righe, pagamenti e chiusure non si modificano: i modelli rifiutano.
+- Il venditore vede i contanti attesi prima di contare (scelta di Alban). Se durante la conta arriva una vendita, la chiusura si ferma e mostra i nuovi attesi.
+- Il carrello resta anche dopo la chiusura. Una cassa aperta da un giorno prima si segnala ma vende. Una cassa aperta non si può disattivare.
+- `/vendite`: ognuno le proprie, l'amministratore (`reports.all`) quelle di tutti. Se è entrato con il PIN vede le sue finché non conferma la password (`RequirePasswordAfterPin::isUnlocked`). `/chiusure`: solo amministratore.
+- `SaleOverview` prepara le vendite per le pagine. Lo vedono i venditori: non aggiungere costi o margini. `unit_cost` è nascosto nel modello.
+- La ricevuta è `ReceiptPdf`, disegnata come le etichette: `DrawnPdf` contiene le parti comuni. L'altezza segue gli articoli. Prezzi e importi sono quelli della vendita, i nomi quelli di adesso nel catalogo.
+- `PrintService::printReceipt` stampa e ristampa. Una ricevuta non uscita riparte sulla stessa riga, così non ne escono due; se è già stampata ne nasce un'altra. Da `/vendite` si stampa sulla cassa del dispositivo o, se non è scelta, su quella della vendita.
+- Nell'accesso con PIN si sceglie anche la cassa, facoltativa: usa lo stesso cookie `cassa`.
+- `TillDialog` è la finestra della cassa, a tutto schermo su telefono; `MoneyField` è il campo per un importo. Con l'incasso aperto una lettura non entra nel carrello, e la finestra lo dice.
+- Nei test, `UsesTill` apre la cassa, riempie il carrello e incassa.
+- Provato su MySQL 8.0 con processi separati: ultimo pezzo su due casse, stessa richiesta quattro volte insieme, due dispositivi sullo stesso carrello, chiusura durante una vendita, quattro aperture e quattro ristampe insieme, 120 vendite su due casse con cambi di prezzo e trasferimenti. Giacenze, pagamenti, totali e attesi coincidono sempre.
+- Mancano la prova su carta della ricevuta e quella con un lettore, un tablet e un telefono veri.
+
 ## Rimandato
 
 - Appena si conoscono: modelli e formati veri delle stampanti, da scrivere in `/stampanti`, e chi sviluppa il servizio di stampa.
@@ -181,10 +202,12 @@ I primi cinque si vedono con dati di esempio su `/componenti`, solo in sviluppo.
 - Tappa 13: aggiungere il tipo `promozione` a `PriceKind` e il minimo degli ultimi 30 giorni a `PricingService`.
 - Tappa 16: nel backup va anche `storage/app/private/products`, non solo il database.
 - Tappa 16: utente MySQL dedicato con password al posto di `root`.
-- Tappa 11: dati dell'azienda in `/impostazioni`. Tappa 12: giorni di reso.
+- Tappa 11: dati dell'azienda in `/impostazioni`, da mettere anche in cima alla ricevuta (`ReceiptPdf`). Tappa 12: giorni di reso.
 - Tappa 16: attività pianificata per `app:clean-prints` e cartella di stampa sul server definitivo.
-- Tappa 10: scelta della cassa nell'accesso con PIN. La cassa scelta sta nel cookie `cassa` (`TillController::COOKIE`), che resta quando cambia il venditore.
-- Tappa 10: decidere se si può vendere un articolo disattivato quando era già nel carrello. Oggi la riga resta, con un avviso.
 - Tappa 12: togliere da `CartController::scan` il messaggio sui codici di vendita e aprire il reso.
+- Tappa 12: in `payments` aggiungere `return_id`. I rimborsi in contanti, negativi, entrano già da soli negli attesi.
+- Tappa 13: in `sale_lines` aggiungere `promotion_id` e scrivere in `unit_price_cents` il prezzo scontato; `list_price_cents` resta il listino.
+- Tappa 15: una variante mai caricata ha `unit_cost` zero: nei margini va segnalata, non contata come guadagno pieno. Le anomalie sono le righe con `stock_anomaly` o `inactive`.
+- Da decidere: prelievi e versamenti durante il giorno. Oggi chi toglie contanti dal cassetto trova una differenza alla chiusura.
 - Tappa 13: `PricingService::pricesAt` legge solo il listino; con le promozioni deve dare il prezzo che valeva davvero.
 - Tappa 11: con la casella email configurata, provare il recupero password. Per ora l'email finisce in `storage/logs`.

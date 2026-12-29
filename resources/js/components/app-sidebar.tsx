@@ -9,6 +9,7 @@ import {
     MonitorSmartphone,
     PackagePlus,
     Printer,
+    ReceiptText,
     Ruler,
     ScanLine,
     Settings,
@@ -18,6 +19,7 @@ import {
     Tags,
     Truck,
     Users,
+    Wallet,
 } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
@@ -36,12 +38,14 @@ import { index as adjustmentsIndex } from '@/routes/adjustments';
 import { index as articlesIndex } from '@/routes/articles';
 import { index as brandsIndex } from '@/routes/brands';
 import { index as categoriesIndex } from '@/routes/categories';
+import { index as closingsIndex } from '@/routes/closings';
 import { create as labelsCreate } from '@/routes/labels';
 import { index as printersIndex } from '@/routes/printers';
 import { index as printsIndex } from '@/routes/prints';
 import { index as productsIndex } from '@/routes/products';
 import { index as receiptsIndex } from '@/routes/receipts';
 import { index as registersIndex } from '@/routes/registers';
+import { index as salesIndex } from '@/routes/sales';
 import { edit as shopSettingsEdit } from '@/routes/shop-settings';
 import { index as sizeSystemsIndex } from '@/routes/size-systems';
 import { index as stockCountsIndex } from '@/routes/stock-counts';
@@ -64,6 +68,18 @@ const managementItems: (NavItem & { permission: Permission })[] = [
         href: tillShow(),
         icon: ShoppingBag,
         permission: 'sales.create',
+    },
+    {
+        title: 'Vendite',
+        href: salesIndex(),
+        icon: ReceiptText,
+        permission: 'sales.create',
+    },
+    {
+        title: 'Chiusure',
+        href: closingsIndex(),
+        icon: Wallet,
+        permission: 'reports.all',
     },
     {
         title: 'Cerca articolo',

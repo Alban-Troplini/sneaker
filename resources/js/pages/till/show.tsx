@@ -7,13 +7,21 @@ import { EmptyState } from '@/components/empty-state';
 import { ProductPicker } from '@/components/product-picker';
 import { ScanField } from '@/components/scan-field';
 import { TillCartLine } from '@/components/till-cart-line';
+import { TillPaymentDialog } from '@/components/till-payment-dialog';
+import { TillSaleDialog } from '@/components/till-sale-dialog';
+import {
+    CloseRegisterDialog,
+    OpenRegisterDialog,
+} from '@/components/till-session-dialogs';
 import { TillSuspendedDialog } from '@/components/till-suspended-dialog';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
     DropdownMenuContent,
+    DropdownMenuItem,
     DropdownMenuRadioGroup,
     DropdownMenuRadioItem,
+    DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Spinner } from '@/components/ui/spinner';
@@ -21,13 +29,17 @@ import { useSidebar } from '@/components/ui/sidebar';
 import { Warning } from '@/components/warning';
 import { useScanner } from '@/hooks/use-scanner';
 import { useTill } from '@/hooks/use-till';
-import { formatCents, formatPieces } from '@/lib/format';
+import { formatCents, formatDateTime, formatPieces } from '@/lib/format';
+import { createUuid } from '@/lib/payments';
 import { scanCode } from '@/lib/scan';
 import { byColor } from '@/lib/stock';
 import { cn } from '@/lib/utils';
 import { choose, products } from '@/routes/till';
 import type {
+    Cart,
     RegisterOption,
+    SalePayment,
+    SaleResult,
     StockLocation,
     StockProduct,
     TillState,
@@ -117,12 +129,51 @@ function Till({ registers, register, initial, shopId }: TillProps) {
     const till = useTill(register.id, initial, setSearch);
     const { cart, added, errors } = till;
 
+    const [panel, setPanel] = useState<'open' | 'close' | null>(null);
+    /** Il carrello com'era quando si è premuto Incassa. */
+    const [paying, setPaying] = useState<Cart | null>(null);
+    const [notice, setNotice] = useState<string | null>(null);
+    const [sold, setSold] = useState<SaleResult | null>(null);
+    /** Un carrello si vende una volta sola: riprovando si manda lo stesso codice. */
+    const request = useRef({ cart: 0, uuid: '' });
+
     useCompactSidebar();
 
     const read = (code: string) => {
+        // Mentre si incassa il totale non deve cambiare; dopo, la cassa è pronta.
+        if (paying) {
+            setNotice(
+                'Articolo non aggiunto: annulla l’incasso e scansionalo di nuovo.',
+            );
+
+            return;
+        }
+
+        setSold(null);
         setSearch('');
         void till.scan(code);
     };
+
+    const pay = async (payment: Omit<SalePayment, 'client_uuid'>) => {
+        if (request.current.cart !== payment.cart_id) {
+            request.current = { cart: payment.cart_id, uuid: createUuid() };
+        }
+
+        const answer = await till.sell({
+            ...payment,
+            client_uuid: request.current.uuid,
+        });
+
+        if (answer.ok && answer.data.sale && answer.data.receipt) {
+            setPaying(null);
+            setSearch('');
+            setSold({ sale: answer.data.sale, receipt: answer.data.receipt });
+        }
+
+        return answer;
+    };
+
+    const focusField = () => field.current?.focus({ preventScroll: true });
 
     useScanner(field, read);
 
@@ -153,8 +204,20 @@ function Till({ registers, register, initial, shopId }: TillProps) {
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                         <Button variant="outline" className="h-11 min-w-0">
+                            <span
+                                aria-hidden="true"
+                                className={cn(
+                                    'size-2 shrink-0 rounded-full',
+                                    till.session
+                                        ? 'bg-success-foreground'
+                                        : 'bg-muted-foreground/50',
+                                )}
+                            />
                             <span className="max-w-24 truncate sm:max-w-48">
                                 {register.name}
+                            </span>
+                            <span className="text-muted-foreground max-sm:sr-only">
+                                {till.session ? 'aperta' : 'chiusa'}
                             </span>
                             <ChevronDown />
                         </Button>
@@ -174,6 +237,16 @@ function Till({ registers, register, initial, shopId }: TillProps) {
                                 </DropdownMenuRadioItem>
                             ))}
                         </DropdownMenuRadioGroup>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem
+                            className="min-h-11"
+                            onSelect={() => {
+                                till.refresh();
+                                setPanel(till.session ? 'close' : 'open');
+                            }}
+                        >
+                            {till.session ? 'Chiudi' : 'Apri'} {register.name}
+                        </DropdownMenuItem>
                     </DropdownMenuContent>
                 </DropdownMenu>
                 <TillSuspendedDialog
@@ -184,6 +257,13 @@ function Till({ registers, register, initial, shopId }: TillProps) {
                     onResume={till.resume}
                 />
             </header>
+            {till.session?.old && (
+                <p className="rounded-lg bg-warning px-3 py-2 text-sm text-warning-foreground">
+                    {register.name} è aperta dal{' '}
+                    {formatDateTime(till.session.opened_at)}: conviene contare i
+                    contanti e chiuderla, poi riaprirla. Puoi comunque vendere.
+                </p>
+            )}
             <div className="grid items-start gap-4 md:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_26rem] lg:gap-6">
                 <section
                     aria-label="Aggiungi articoli"
@@ -335,17 +415,71 @@ function Till({ registers, register, initial, shopId }: TillProps) {
                             >
                                 Sospendi
                             </Button>
-                            <Button
-                                className="h-11"
-                                disabled
-                                title="I pagamenti non sono ancora disponibili"
-                            >
-                                Incassa
-                            </Button>
+                            {till.session ? (
+                                <Button
+                                    className="h-11"
+                                    disabled={!cart || till.busy}
+                                    onClick={() => {
+                                        setNotice(null);
+                                        setPaying(cart);
+                                    }}
+                                >
+                                    Incassa
+                                </Button>
+                            ) : (
+                                <Button
+                                    className="h-11"
+                                    disabled={till.busy}
+                                    onClick={() => setPanel('open')}
+                                >
+                                    Apri cassa
+                                </Button>
+                            )}
                         </div>
+                        {!till.session && (
+                            <p className="text-xs text-muted-foreground">
+                                La cassa è chiusa: puoi preparare il carrello,
+                                ma per incassare va aperta.
+                            </p>
+                        )}
                     </div>
                 </section>
             </div>
+            {panel === 'open' && (
+                <OpenRegisterDialog
+                    register={register.name}
+                    onOpen={till.open}
+                    onClose={() => setPanel(null)}
+                    onClosed={focusField}
+                />
+            )}
+            {panel === 'close' && (
+                <CloseRegisterDialog
+                    register={register.name}
+                    session={till.session}
+                    onCloseSession={till.close}
+                    onClose={() => setPanel(null)}
+                    onClosed={focusField}
+                />
+            )}
+            {paying && (
+                <TillPaymentDialog
+                    cart={paying}
+                    notice={notice}
+                    onPay={pay}
+                    onClose={() => setPaying(null)}
+                    onClosed={focusField}
+                />
+            )}
+            {sold && (
+                <TillSaleDialog
+                    key={sold.sale.id}
+                    result={sold}
+                    onReprint={till.reprint}
+                    onClose={() => setSold(null)}
+                    onClosed={focusField}
+                />
+            )}
         </div>
     );
 }

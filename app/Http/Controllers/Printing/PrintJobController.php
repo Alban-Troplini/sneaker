@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers\Printing;
 
+use App\Enums\PrintedDocument;
 use App\Enums\PrintStatus;
 use App\Http\Controllers\Controller;
 use App\Models\PrintJob;
+use App\Models\Sale;
 use App\Services\PrintService;
 use App\Support\PageLinks;
 use Illuminate\Http\RedirectResponse;
@@ -35,11 +37,16 @@ class PrintJobController extends Controller
         // Anche quelle in errore: qualcuno può aver rimesso il file nella cartella.
         $this->prints->sync($jobs->items());
 
+        $codes = Sale::query()
+            ->whereKey(collect($jobs->items())->where('document_type', PrintedDocument::Receipt)->pluck('document_id'))
+            ->pluck('code', 'id');
+
         return Inertia::render('prints/index', [
             'jobs' => array_map(fn (PrintJob $job) => [
                 'id' => $job->id,
                 'document' => $job->document_type->value,
-                'receipt_id' => $job->document_id,
+                'document_id' => $job->document_id,
+                'sale_code' => $job->document_type === PrintedDocument::Receipt ? $codes->get($job->document_id) : null,
                 'pages' => $job->pages(),
                 'printer' => $job->printer->name,
                 'user' => $job->user->name,

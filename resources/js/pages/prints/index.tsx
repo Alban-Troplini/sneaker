@@ -14,6 +14,7 @@ import { formatDateTime, formatLabels } from '@/lib/format';
 import { create as createLabels } from '@/routes/labels';
 import { index, repeat } from '@/routes/prints';
 import { show as showReceipt } from '@/routes/receipts';
+import { show as showSale } from '@/routes/sales';
 import { edit as editSettings } from '@/routes/shop-settings';
 import type { PaginationData, PrintJob, PrintStatus } from '@/types';
 
@@ -155,7 +156,7 @@ export default function PrintsIndex({
                     <EmptyState
                         icon={Printer}
                         title="Nessuna stampa"
-                        description="Le etichette si stampano dal riepilogo di un carico confermato, o scegliendo gli articoli a mano."
+                        description="Qui compaiono le etichette e le ricevute mandate in stampa."
                     />
                 )}
                 <Pagination pagination={pagination} />
@@ -186,6 +187,10 @@ function FolderWarning({ problem }: { problem: string }) {
     );
 }
 
+function contentOf(job: PrintJob): string {
+    return job.document === 'ricevuta' ? 'Ricevuta' : formatLabels(job.pages);
+}
+
 function PrintName({ job }: { job: PrintJob }) {
     const { auth } = usePage().props;
     const canOpenReceipt =
@@ -194,18 +199,26 @@ function PrintName({ job }: { job: PrintJob }) {
 
     return (
         <span className="block min-w-28">
-            <span className="block font-medium">{formatLabels(job.pages)}</span>
-            {job.receipt_id !== null && (
+            <span className="block font-medium">{contentOf(job)}</span>
+            {job.document === 'ricevuta' && job.document_id !== null && (
+                <Link
+                    href={showSale(job.document_id)}
+                    className="flex min-h-11 items-center text-sm font-normal text-primary underline underline-offset-4"
+                >
+                    Vendita {job.sale_code}
+                </Link>
+            )}
+            {job.document === 'etichette' && job.document_id !== null && (
                 <span className="block text-sm font-normal">
                     {canOpenReceipt ? (
                         <Link
-                            href={showReceipt(job.receipt_id)}
+                            href={showReceipt(job.document_id)}
                             className="text-primary underline underline-offset-4"
                         >
-                            Carico {job.receipt_id}
+                            Carico {job.document_id}
                         </Link>
                     ) : (
-                        `Carico ${job.receipt_id}`
+                        `Carico ${job.document_id}`
                     )}
                 </span>
             )}
@@ -225,7 +238,7 @@ function RepeatButton({ job }: { job: PrintJob }) {
                 <Button
                     variant="outline"
                     size="icon"
-                    aria-label={`Ripeti la stampa di ${formatLabels(job.pages)}`}
+                    aria-label={`Ripeti la stampa di ${contentOf(job)} ${job.sale_code ?? ''}`}
                     disabled={
                         processing || (job.status === 'in_attesa' && !job.late)
                     }
@@ -234,7 +247,11 @@ function RepeatButton({ job }: { job: PrintJob }) {
                 </Button>
             }
             title="Ripetere la stampa?"
-            description={`${formatLabels(job.pages)} su ${job.printer}, con i prezzi di adesso.`}
+            description={
+                job.document === 'ricevuta'
+                    ? `Ricevuta ${job.sale_code} su ${job.printer}, con i prezzi della vendita.`
+                    : `${formatLabels(job.pages)} su ${job.printer}, con i prezzi di adesso.`
+            }
             confirmLabel="Ripeti"
             onConfirm={() =>
                 router.post(

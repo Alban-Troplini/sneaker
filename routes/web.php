@@ -15,6 +15,7 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\Printing\LabelController;
 use App\Http\Controllers\Printing\PrinterController;
 use App\Http\Controllers\Printing\PrintJobController;
+use App\Http\Controllers\SaleController;
 use App\Http\Controllers\ShopSettingsController;
 use App\Http\Controllers\Stock\AdjustmentController;
 use App\Http\Controllers\Stock\GoodsReceiptController;
@@ -24,6 +25,8 @@ use App\Http\Controllers\Stock\TransferController;
 use App\Http\Controllers\Suppliers\ProductSupplierController;
 use App\Http\Controllers\Suppliers\SupplierController;
 use App\Http\Controllers\Till\CartController;
+use App\Http\Controllers\Till\CheckoutController;
+use App\Http\Controllers\Till\ClosingController;
 use App\Http\Controllers\Till\RegisterController;
 use App\Http\Controllers\Till\TillController;
 use App\Http\Controllers\UserController;
@@ -58,6 +61,20 @@ Route::middleware('auth')->group(function () {
         Route::delete('cassa/{register}/righe/{variant}', [CartController::class, 'remove'])->name('till.cart.remove');
         Route::post('cassa/{register}/sospesi', [CartController::class, 'suspend'])->name('till.cart.suspend');
         Route::post('cassa/{register}/sospesi/{cart}', [CartController::class, 'resume'])->name('till.cart.resume');
+
+        Route::post('cassa/{register}/apertura', [CheckoutController::class, 'open'])->name('till.open');
+        Route::post('aperture/{session}/chiusura', [CheckoutController::class, 'close'])->name('till.close');
+        Route::post('cassa/{register}/vendite', [CheckoutController::class, 'sell'])->name('till.sell');
+        Route::post('cassa/{register}/vendite/{sale}/ricevuta', [CheckoutController::class, 'reprint'])
+            ->can(Permission::IssueDocuments)
+            ->name('till.reprint');
+
+        // Ognuno le proprie; l'amministratore quelle di tutti.
+        Route::get('vendite', [SaleController::class, 'index'])->name('sales.index');
+        Route::get('vendite/{sale}', [SaleController::class, 'show'])->whereNumber('sale')->name('sales.show');
+        Route::post('vendite/{sale}/ricevuta', [SaleController::class, 'reprint'])
+            ->can(Permission::IssueDocuments)
+            ->name('sales.reprint');
     });
 
     Route::middleware('can:'.Permission::ViewStock->value)->group(function () {
@@ -81,6 +98,11 @@ Route::middleware(['auth', RequirePasswordAfterPin::class])->group(function () {
     Route::get('dashboard', DashboardController::class)
         ->can(Permission::ViewAllReports)
         ->name('dashboard');
+
+    Route::middleware('can:'.Permission::ViewAllReports->value)->group(function () {
+        Route::get('chiusure', ClosingController::class)->name('closings.index');
+        Route::get('vendite/tutte', [SaleController::class, 'unlock'])->name('sales.unlock');
+    });
 
     Route::middleware('can:'.Permission::ManageCatalog->value)->group(function () {
         Route::get('prodotti', [ProductController::class, 'index'])->name('products.index');

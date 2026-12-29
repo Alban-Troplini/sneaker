@@ -31,7 +31,21 @@ export type SuspendedCart = {
     total_cents: number;
 };
 
+/** L'apertura in corso di una cassa. */
+export type TillSession = {
+    id: number;
+    opened_at: string;
+    user: string;
+    opening_cents: number;
+    /** Fondo più contanti incassati fin qui. */
+    expected_cents: number;
+    /** Aperta un altro giorno. */
+    old: boolean;
+};
+
 export type TillState = {
+    /** Vuota se la cassa è chiusa. */
+    session: TillSession | null;
     /** Vuoto se la cassa non ha articoli nel carrello. */
     cart: Cart | null;
     suspended: SuspendedCart[];
@@ -50,4 +64,43 @@ export type RegisterPrinter = { name: string; active: boolean };
 export type RegisterListItem = Register & {
     receipt_printer: RegisterPrinter | null;
     invoice_printer: RegisterPrinter | null;
+};
+
+/** I valori di App\Enums\PaymentMethod. */
+export type PaymentMethod = 'contanti' | 'carta';
+
+/** Come paga il cliente. La somma è uguale al totale mostrato. */
+export type SalePayment = {
+    client_uuid: string;
+    cart_id: number;
+    total_cents: number;
+    cash_cents: number;
+    card_cents: number;
+    /** Quanto dà il cliente, resto compreso. */
+    cash_received_cents: number | null;
+};
+
+export type ReceiptResult = {
+    printer: string | null;
+    /** Perché non è stampata; vuoto se il file è nella cartella. */
+    problem: string | null;
+};
+
+export type ClosedSale = {
+    id: number;
+    code: string;
+    total_cents: number;
+    has_cash: boolean;
+    has_card: boolean;
+    change_cents: number;
+};
+
+export type SaleResult = { sale: ClosedSale; receipt: ReceiptResult };
+
+export type ClosingResult = {
+    opening_cents: number;
+    expected_cents: number;
+    counted_cents: number;
+    closed_at: string;
+    user: string;
 };

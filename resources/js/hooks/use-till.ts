@@ -1,6 +1,6 @@
 import { http, router } from '@inertiajs/react';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { show } from '@/routes/till';
+import { close, open, reprint, sell, show } from '@/routes/till';
 import {
     add,
     clear,
@@ -11,7 +11,14 @@ import {
     suspend,
     update,
 } from '@/routes/till/cart';
-import type { AddedVariant, TillState } from '@/types';
+import type {
+    AddedVariant,
+    ClosingResult,
+    SalePayment,
+    SaleResult,
+    TillSession,
+    TillState,
+} from '@/types';
 
 type Request = { url: string; method: string };
 
@@ -20,7 +27,22 @@ type Answer = {
     added?: AddedVariant;
     /** Il testo non è un codice: va cercato tra i nomi. */
     search?: string;
+    sale?: SaleResult['sale'];
+    receipt?: SaleResult['receipt'];
+    closing?: ClosingResult;
 };
+
+/** Com'è andato un incasso, un'apertura, una chiusura o una ristampa. */
+export type TillAnswer =
+    | { ok: true; data: Answer }
+    | {
+          ok: false;
+          message: string;
+          /** Gli importi mostrati non valgono più: vanno riletti e confermati. */
+          changed: boolean;
+          /** La cassa di adesso, se si è riusciti a rileggerla. */
+          state?: TillState;
+      };
 
 /** La risposta del server a una richiesta non riuscita; senza rete non c'è. */
 function refusal(error: unknown): { status: number; data: string } | null {
@@ -28,6 +50,9 @@ function refusal(error: unknown): { status: number; data: string } | null {
         ? (error.response as { status: number; data: string })
         : null;
 }
+
+/** Accesso scaduto, permesso tolto o cassa disattivata. */
+const gone = [401, 403, 409, 419];
 
 export type TillError = { id: number; message: string };
 
@@ -72,6 +97,15 @@ export function useTill(
             { id: ++errorId.current, message },
         ]);
 
+    /** Accesso scaduto o cassa disattivata: si riparte dalla pagina. */
+    const leave = (status: number) => {
+        if (status === 409) {
+            router.visit(show());
+        } else {
+            window.location.assign(show.url());
+        }
+    };
+
     /** Restituisce vero se l'operazione è riuscita. */
     const attempt = async (
         request: Request,
@@ -94,13 +128,8 @@ export function useTill(
             const response = refusal(error);
             const status = response?.status ?? 0;
 
-            // Accesso scaduto o cassa disattivata: si riparte dalla pagina.
-            if ([401, 403, 409, 419].includes(status)) {
-                if (status === 409) {
-                    router.visit(show());
-                } else {
-                    window.location.assign(show.url());
-                }
+            if (gone.includes(status)) {
+                leave(status);
 
                 return false;
             }
@@ -119,6 +148,50 @@ export function useTill(
 
             return false;
         }
+    };
+
+    /**
+     * Come `run`, ma l'esito va a chi l'ha chiesto, che lo mostra nella sua
+     * finestra.
+     */
+    const ask = (
+        request: Request,
+        data: Record<string, unknown>,
+        lost: string,
+    ): Promise<TillAnswer> => {
+        setWaiting((count) => count + 1);
+
+        const result = queue.current.then(async (): Promise<TillAnswer> => {
+            try {
+                return { ok: true, data: await send(request, data) };
+            } catch (error) {
+                const response = refusal(error);
+                const status = response?.status ?? 0;
+
+                if (gone.includes(status)) {
+                    leave(status);
+                }
+
+                const refused =
+                    response && status === 422
+                        ? (JSON.parse(response.data) as {
+                              message: string;
+                              changed?: boolean;
+                          })
+                        : null;
+                const now = await send(showCart(registerId)).catch(() => null);
+
+                return {
+                    ok: false,
+                    message: refused?.message ?? lost,
+                    changed: refused?.changed ?? false,
+                    state: now?.state,
+                };
+            }
+        });
+        queue.current = result.then(() => setWaiting((count) => count - 1));
+
+        return result;
     };
 
     const run = (
@@ -215,5 +288,35 @@ export function useTill(
                 'Carrello non ripreso',
             );
         },
+        open: (openingCents: number) =>
+            ask(
+                open(registerId),
+                { opening_cents: openingCents },
+                'Non si sa se la cassa è stata aperta: controlla la connessione e riprova.',
+            ),
+        close: (session: TillSession, countedCents: number) =>
+            ask(
+                close(session.id),
+                {
+                    counted_cents: countedCents,
+                    expected_cents: session.expected_cents,
+                },
+                'Non si sa se la cassa è stata chiusa: controlla la connessione e riprova.',
+            ),
+        sell: (payment: SalePayment) => {
+            setAdded(null);
+
+            return ask(
+                sell(registerId),
+                payment,
+                'La connessione è caduta e non si sa se la vendita è registrata. Premi di nuovo Incassa: se c’è già, non viene registrata due volte.',
+            );
+        },
+        reprint: (saleId: number) =>
+            ask(
+                reprint({ register: registerId, sale: saleId }),
+                {},
+                'Ristampa non riuscita: controlla la connessione e riprova.',
+            ),
     };
 }

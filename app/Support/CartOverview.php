@@ -12,23 +12,29 @@ use App\Models\StockLevel;
 use App\Models\Variant;
 use App\Services\CartService;
 use App\Services\PricingService;
+use App\Services\RegisterSessionService;
 
 /**
- * Il carrello di una cassa e quelli in sospeso, con prezzi e totali di adesso.
+ * Una cassa: l'apertura, il carrello e quelli in sospeso, con prezzi e totali di adesso.
  * Lo vedono i venditori: niente costi e fornitori.
  */
 class CartOverview
 {
     private const RELATIONS = ['lines.variant.product.brand', 'lines.variant.size'];
 
-    public function __construct(private CartService $carts, private PricingService $pricing) {}
+    public function __construct(
+        private CartService $carts,
+        private PricingService $pricing,
+        private RegisterSessionService $sessions,
+    ) {}
 
     /**
-     * @return array{cart: array<string, mixed>|null, suspended: list<array<string, mixed>>}
+     * @return array{session: array<string, mixed>|null, cart: array<string, mixed>|null, suspended: list<array<string, mixed>>}
      */
     public function state(Register $register): array
     {
         return [
+            'session' => $this->session($register),
             'cart' => $this->cart($register),
             'suspended' => array_values(Cart::query()
                 ->where('status', CartStatus::Suspended)
@@ -44,6 +50,26 @@ class CartOverview
                     ...$this->totals($cart),
                 ])
                 ->all()),
+        ];
+    }
+
+    /**
+     * L'apertura in corso, null se la cassa è chiusa.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function session(Register $register): ?array
+    {
+        $session = $this->sessions->current($register);
+
+        return $session === null ? null : [
+            'id' => $session->id,
+            'opened_at' => $session->opened_at->toIso8601String(),
+            'user' => $session->opener->name,
+            'opening_cents' => $session->opening_cents,
+            'expected_cents' => $this->sessions->expectedCents($session),
+            // Aperta un altro giorno: probabilmente nessuno l'ha chiusa.
+            'old' => ! $session->opened_at->isToday(),
         ];
     }
 

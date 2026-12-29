@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Http\Controllers\Till\TillController;
+use App\Models\Register;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -111,6 +113,32 @@ class PinLoginTest extends TestCase
             ->post(route('pin.change'))
             ->assertRedirect(route('pin.show'));
 
+        $this->assertGuest();
+    }
+
+    public function test_the_register_is_chosen_with_the_pin()
+    {
+        $seller = User::factory()->pinOnly('4821')->create();
+        [$one, $two] = Register::query()->orderBy('id')->get()->all();
+        $data = ['user_id' => $seller->id, 'pin' => '4821'];
+
+        $this->get(route('pin.show'))->assertInertia(fn (Assert $page) => $page
+            ->where('registers', [['id' => $one->id, 'name' => 'Cassa 1'], ['id' => $two->id, 'name' => 'Cassa 2']])
+            ->where('register_id', null));
+        $this->post(route('pin.store'), [...$data, 'register_id' => $two->id])
+            ->assertRedirect(route('home'))
+            ->assertCookie(TillController::COOKIE, (string) $two->id);
+
+        $this->withCookie(TillController::COOKIE, (string) $two->id);
+        $this->get(route('till.show'))->assertInertia(fn (Assert $page) => $page->where('register.name', 'Cassa 2'));
+        $this->post(route('pin.change'));
+        $this->get(route('pin.show'))->assertInertia(fn (Assert $page) => $page->where('register_id', $two->id));
+
+        // Senza scelta si entra lo stesso; una cassa disattivata va cambiata.
+        $this->post(route('pin.store'), [...$data, 'register_id' => null])->assertRedirect(route('home'));
+        $this->post(route('pin.change'));
+        $two->update(['active' => false]);
+        $this->post(route('pin.store'), [...$data, 'register_id' => $two->id])->assertSessionHasErrors('register_id');
         $this->assertGuest();
     }
 }

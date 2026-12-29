@@ -8,10 +8,12 @@ use App\Exceptions\RegisterUnavailable;
 use App\Models\Cart;
 use App\Models\CartLine;
 use App\Models\Register;
+use App\Models\RegisterSession;
 use App\Models\User;
 use App\Models\Variant;
 use Closure;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Unico punto che scrive carrelli e righe. Non muove e non prenota la merce.
@@ -121,7 +123,7 @@ class CartService
 
     /**
      * Salva i dati della cassa. Se viene disattivata, il suo carrello va in
-     * sospeso, così si riprende da un'altra.
+     * sospeso, così si riprende da un'altra. Una cassa aperta va prima chiusa.
      *
      * @param  array<string, mixed>  $data
      */
@@ -129,6 +131,11 @@ class CartService
     {
         DB::transaction(function () use ($register, $data): void {
             $current = Register::query()->lockForUpdate()->findOrFail($register->id);
+
+            if (! ($data['active'] ?? true) && RegisterSession::query()->open()->where('register_id', $current->id)->exists()) {
+                throw ValidationException::withMessages(['active' => "{$current->name} è aperta: prima di disattivarla va chiusa con la conta dei contanti."]);
+            }
+
             $current->update($data);
 
             $cart = $current->active ? null : $this->activeCart($current);
@@ -137,6 +144,15 @@ class CartService
                 $this->park($cart, $cart->user);
             }
         }, self::ATTEMPTS);
+    }
+
+    /**
+     * Elimina il carrello appena venduto. La cassa è già bloccata da SaleService.
+     */
+    public function discard(Cart $cart): void
+    {
+        $cart->lines()->delete();
+        $cart->delete();
     }
 
     public function activeCart(Register $register): ?Cart

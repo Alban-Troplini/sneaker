@@ -93,7 +93,8 @@ export function TillCartLine({ line, onChange, onSetQty, onRemove }: Props) {
             </div>
             {!line.active && (
                 <Note>
-                    Articolo disattivato: non si possono aggiungere pezzi.
+                    Articolo disattivato: puoi venderlo, ma non aggiungere
+                    pezzi. La vendita lo segnala.
                 </Note>
             )}
             {line.old_price_cents !== null && (

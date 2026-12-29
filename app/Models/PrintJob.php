@@ -56,6 +56,10 @@ class PrintJob extends Model
 
     public function pages(): int
     {
+        if ($this->document_type === PrintedDocument::Receipt) {
+            return 1;
+        }
+
         return array_sum(array_column($this->labels ?? [], 'qty'));
     }
 

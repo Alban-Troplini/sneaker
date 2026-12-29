@@ -2,11 +2,13 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Models\Register;
 use App\Models\User;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class PinLoginRequest extends FormRequest
@@ -23,7 +25,17 @@ class PinLoginRequest extends FormRequest
         return [
             'user_id' => ['required', 'integer'],
             'pin' => ['required', 'string', 'digits_between:4,6'],
+            // Facoltativa: si può scegliere anche dopo, dalla cassa.
+            'register_id' => ['bail', 'nullable', 'integer', Rule::exists(Register::class, 'id')->where('active', true)],
         ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return ['register_id.*' => 'Questa cassa non è più attiva: scegline un\'altra.'];
     }
 
     /**
