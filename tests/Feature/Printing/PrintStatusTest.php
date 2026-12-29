@@ -165,6 +165,70 @@ class PrintStatusTest extends TestCase
         $this->assertCount(1, $this->waitingFiles());
     }
 
+    public function test_a_waiting_print_is_cancelled_and_its_file_disappears()
+    {
+        $job = $this->job();
+        $this->assertCount(1, $this->waitingFiles());
+
+        $this->post(route('prints.cancel', $job))->assertRedirect(route('prints.index'))->assertInertiaFlash('toast.type', 'success');
+        $this->assertSame(PrintStatus::Cancelled, $job->refresh()->status);
+        $this->assertSame([], $this->waitingFiles());
+
+        // Non è più un problema da segnalare, e annullarla due volte non cambia niente.
+        $this->travel(5)->minutes();
+        $this->post(route('prints.cancel', $job))->assertInertiaFlash('toast.type', 'success');
+        $this->get(route('prints.index'))->assertInertia(fn (Assert $page) => $page
+            ->where('late', 0)->where('pending', false)->where('jobs.0.status', 'annullata'));
+
+        // Se serve ancora ne nasce un'altra.
+        $this->post(route('prints.repeat', $job));
+        $this->assertSame(PrintStatus::Cancelled, $job->refresh()->status);
+        $this->assertCount(1, $this->waitingFiles());
+        $this->assertDatabaseCount('print_jobs', 2);
+    }
+
+    public function test_a_failed_print_is_cancelled_too_but_a_finished_one_is_not()
+    {
+        $failed = $this->job();
+        $this->moveTo(PrintService::FAILED, $failed);
+        $this->post(route('prints.cancel', $failed))->assertInertiaFlash('toast.type', 'success');
+        $this->assertSame(PrintStatus::Cancelled, $failed->refresh()->status);
+
+        // Uscita un attimo prima di premere Annulla.
+        $printed = $this->job();
+        $this->moveTo(PrintService::PRINTED, $printed);
+        $this->post(route('prints.cancel', $printed))->assertInertiaFlash('toast.type', 'error');
+        $this->assertSame(PrintStatus::Printed, $printed->refresh()->status);
+    }
+
+    public function test_a_print_cancelled_while_the_service_was_printing_it_says_the_truth()
+    {
+        $job = $this->job();
+        $file = File::get($this->printPath($job));
+        File::delete($this->printPath($job));
+        $this->post(route('prints.cancel', $job));
+        File::put($this->printPath($job, PrintService::PRINTED), $file);
+
+        $this->get(route('prints.index'))->assertInertia(fn (Assert $page) => $page->where('jobs.0.status', 'stampata'));
+    }
+
+    public function test_without_the_folder_a_waiting_print_is_not_cancelled()
+    {
+        $job = $this->job();
+        File::moveDirectory($this->folder, $this->folder.'-spenta');
+        $this->post(route('prints.cancel', $job))->assertInertiaFlash('toast.type', 'error');
+        File::moveDirectory($this->folder.'-spenta', $this->folder);
+
+        $this->assertSame(PrintStatus::Pending, $job->refresh()->status);
+    }
+
+    public function test_sellers_cannot_cancel_prints()
+    {
+        $job = $this->job();
+        $this->actingAs(User::factory()->create())->post(route('prints.cancel', $job))->assertForbidden();
+        $this->assertSame(PrintStatus::Pending, $job->refresh()->status);
+    }
+
     public function test_a_disabled_printer_does_not_repeat()
     {
         $job = $this->job();

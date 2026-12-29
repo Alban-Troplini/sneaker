@@ -15,6 +15,8 @@ type Props = {
     title: string;
     description: string;
     confirmLabel: string;
+    /** Da cambiare quando anche l'azione si chiama "Annulla". */
+    cancelLabel?: string;
     destructive?: boolean;
     onConfirm: () => void;
 };
@@ -24,6 +26,7 @@ export function ConfirmDialog({
     title,
     description,
     confirmLabel,
+    cancelLabel = 'Annulla',
     destructive = false,
     onConfirm,
 }: Props) {
@@ -35,7 +38,7 @@ export function ConfirmDialog({
                 <DialogDescription>{description}</DialogDescription>
                 <DialogFooter className="gap-2">
                     <DialogClose asChild>
-                        <Button variant="secondary">Annulla</Button>
+                        <Button variant="secondary">{cancelLabel}</Button>
                     </DialogClose>
                     <DialogClose asChild>
                         <Button

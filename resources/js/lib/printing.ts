@@ -33,6 +33,10 @@ export function describePrint(print: PrintOutcome | null): string {
         return `Non stampata. ${print.error ?? 'Il servizio di stampa non è riuscito a stamparla.'}`;
     }
 
+    if (print.status === 'annullata') {
+        return `Stampa annullata, ${when}.`;
+    }
+
     return print.late
         ? `In attesa dalle ${when} su ${print.printer}: controlla la stampante.`
         : `In attesa su ${print.printer}.`;

@@ -1,5 +1,5 @@
 import { Head, Link, router, usePage, usePoll } from '@inertiajs/react';
-import { Printer, RotateCw, Tags } from 'lucide-react';
+import { Printer, RotateCw, Tags, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import type { Column } from '@/components/data-table';
@@ -14,7 +14,7 @@ import { formatDateTime, formatLabels } from '@/lib/format';
 import { invoiceTitle } from '@/lib/invoices';
 import { create as createLabels } from '@/routes/labels';
 import { show as showInvoice } from '@/routes/invoices';
-import { index, repeat } from '@/routes/prints';
+import { cancel, index, repeat } from '@/routes/prints';
 import { show as showReceipt } from '@/routes/receipts';
 import { show as showReturn } from '@/routes/returns';
 import { show as showSale } from '@/routes/sales';
@@ -26,11 +26,15 @@ const REFRESH_MS = 5000;
 
 const statuses: Record<
     PrintStatus,
-    { label: string; variant: 'default' | 'secondary' | 'destructive' }
+    {
+        label: string;
+        variant: 'default' | 'secondary' | 'destructive' | 'outline';
+    }
 > = {
     in_attesa: { label: 'In attesa', variant: 'secondary' },
     stampata: { label: 'Stampata', variant: 'default' },
     errore: { label: 'In errore', variant: 'destructive' },
+    annullata: { label: 'Annullata', variant: 'outline' },
 };
 
 function problemOf(job: PrintJob): string | null {
@@ -78,9 +82,16 @@ const columns: Column<PrintJob>[] = [
         ),
     },
     {
-        key: 'repeat',
-        header: 'Ripeti',
-        cell: (job) => <RepeatButton job={job} />,
+        key: 'actions',
+        header: 'Azioni',
+        cell: (job) => (
+            <div className="flex gap-2 md:max-lg:flex-col">
+                <RepeatButton job={job} />
+                {(job.status === 'in_attesa' || job.status === 'errore') && (
+                    <CancelButton job={job} />
+                )}
+            </div>
+        ),
     },
 ];
 
@@ -144,7 +155,8 @@ export default function PrintsIndex({
                     >
                         <p>
                             Controlla che la stampante e il servizio di stampa
-                            siano accesi, poi ripeti la stampa.
+                            siano accesi, poi ripeti la stampa. Se non serve
+                            più, annullala.
                         </p>
                     </Warning>
                 )}
@@ -269,6 +281,7 @@ function RepeatButton({ job }: { job: PrintJob }) {
                 <Button
                     variant="outline"
                     size="icon"
+                    className="size-11"
                     aria-label={`Ripeti la stampa di ${contentOf(job)} ${job.sale_code ?? job.return_code ?? ''}`}
                     disabled={
                         processing || (job.status === 'in_attesa' && !job.late)
@@ -287,6 +300,44 @@ function RepeatButton({ job }: { job: PrintJob }) {
             onConfirm={() =>
                 router.post(
                     repeat(job.id),
+                    {},
+                    {
+                        preserveScroll: true,
+                        onStart: () => setProcessing(true),
+                        onFinish: () => setProcessing(false),
+                    },
+                )
+            }
+        />
+    );
+}
+
+function CancelButton({ job }: { job: PrintJob }) {
+    const [processing, setProcessing] = useState(false);
+    const name =
+        `${contentOf(job)} ${job.sale_code ?? job.return_code ?? ''}`.trim();
+
+    return (
+        <ConfirmDialog
+            trigger={
+                <Button
+                    variant="outline"
+                    size="icon"
+                    className="size-11"
+                    aria-label={`Annulla la stampa di ${name}`}
+                    disabled={processing}
+                >
+                    <X />
+                </Button>
+            }
+            title="Annullare la stampa?"
+            description={`${name}, su ${job.printer}: il file si toglie dalla cartella di stampa. ${job.document === 'etichette' ? 'Se servono, si possono ripetere.' : 'Il documento resta valido e si può ristampare.'}`}
+            confirmLabel="Annulla la stampa"
+            cancelLabel="Lascia in elenco"
+            destructive
+            onConfirm={() =>
+                router.post(
+                    cancel(job.id),
                     {},
                     {
                         preserveScroll: true,

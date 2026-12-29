@@ -87,4 +87,13 @@ class PrintJobController extends Controller
 
         return to_route('prints.index');
     }
+
+    public function cancel(PrintJob $job): RedirectResponse
+    {
+        $this->prints->cancel($job);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Stampa annullata.']);
+
+        return to_route('prints.index');
+    }
 }

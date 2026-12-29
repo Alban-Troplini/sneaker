@@ -160,7 +160,7 @@ class PrintService
 
     /**
      * Se l'ultima stampa non è uscita riparte quella, così la carta non ne trova
-     * due; se è già uscita ne nasce un'altra.
+     * due; se è già uscita, o è stata annullata, ne nasce un'altra.
      */
     private function printOnce(PrintedDocument $type, Sale|SaleReturn|Invoice $document, Printer $printer, User $user, string $name): PrintJob
     {
@@ -176,7 +176,7 @@ class PrintService
                 throw new PrintRefused("{$name} è già in attesa di stampa: aspetta qualche secondo.");
             }
 
-            if ($job === null || $job->status === PrintStatus::Printed) {
+            if ($job === null || in_array($job->status, [PrintStatus::Printed, PrintStatus::Cancelled], true)) {
                 $job = (new PrintJob)->forceFill(['document_type' => $type, 'document_id' => $document->id]);
             } else {
                 $this->withdraw($job);
@@ -203,7 +203,7 @@ class PrintService
 
     /**
      * Rifà il PDF con i dati e i prezzi di adesso. Una stampa non riuscita
-     * riparte; una già riuscita resta nell'elenco e ne nasce un'altra.
+     * riparte; una già riuscita o annullata resta nell'elenco e ne nasce un'altra.
      */
     public function repeat(PrintJob $job, User $user): PrintJob
     {
@@ -211,7 +211,7 @@ class PrintService
             throw new PrintRefused("La stampante {$job->printer->name} è disattivata: riattivala o stampa di nuovo scegliendone un'altra.");
         }
 
-        if ($job->status === PrintStatus::Printed) {
+        if (in_array($job->status, [PrintStatus::Printed, PrintStatus::Cancelled], true)) {
             return $this->send($job->replicate()->forceFill(['user_id' => $user->id]));
         }
 
@@ -229,6 +229,10 @@ class PrintService
                 throw new PrintRefused('Questa stampa è già in attesa: aspetta qualche secondo.');
             }
 
+            if ($current->status === PrintStatus::Cancelled) {
+                throw new PrintRefused('Nel frattempo è stata annullata: se serve ancora, ripetila di nuovo.');
+            }
+
             $this->withdraw($current);
             $this->start($current);
 
@@ -236,6 +240,36 @@ class PrintService
         });
 
         return $this->write($job);
+    }
+
+    /**
+     * Rinuncia a una stampa in attesa o non riuscita e toglie il suo file dalla
+     * cartella. Il documento resta com'è e si può stampare di nuovo.
+     */
+    public function cancel(PrintJob $job): void
+    {
+        $this->sync([$job]);
+
+        // Con la riga bloccata, nessuno la ripete mentre si annulla.
+        DB::transaction(function () use ($job): void {
+            $current = PrintJob::query()->lockForUpdate()->findOrFail($job->id);
+
+            if ($current->status === PrintStatus::Cancelled) {
+                return;
+            }
+
+            if ($current->status === PrintStatus::Printed) {
+                throw new PrintRefused('È già stata stampata: non si può più annullare.');
+            }
+
+            // Senza la cartella il file resterebbe lì, e uscirebbe quando torna.
+            if ($current->status === PrintStatus::Pending && ! is_dir($this->settings->printFolder())) {
+                throw new PrintRefused($this->missingFolder($this->settings->printFolder()).' Senza, la stampa non si può annullare.');
+            }
+
+            $this->withdraw($current);
+            $current->forceFill(['status' => PrintStatus::Cancelled, 'error' => null])->save();
+        });
     }
 
     /**
@@ -267,6 +301,11 @@ class PrintService
                 is_file($this->path($folder, $job->file_name)) => PrintStatus::Pending,
                 default => $job->status,
             };
+
+            // Annullata quando il servizio aveva già preso il file: cambia solo se è uscita davvero.
+            if ($job->status === PrintStatus::Cancelled && $status !== PrintStatus::Printed) {
+                continue;
+            }
 
             if ($status === $job->status) {
                 continue;
@@ -376,6 +415,12 @@ class PrintService
     {
         try {
             $this->put($job->file_name, $this->pdf($job));
+
+            // Annullata mentre si creava il PDF: il file appena scritto non deve uscire.
+            if (PrintJob::query()->whereKey($job->id)->where('status', PrintStatus::Cancelled)->exists()) {
+                $this->withdraw($job);
+                $job->refresh();
+            }
         } catch (PrintRefused $refused) {
             $this->fail($job, $refused->getMessage());
         } catch (Throwable $exception) {

@@ -219,6 +219,7 @@ Route::middleware(['auth', RequirePasswordAfterPin::class])->group(function () {
         Route::post('etichette', [LabelController::class, 'store'])->name('labels.store');
         Route::get('stampe', [PrintJobController::class, 'index'])->name('prints.index');
         Route::post('stampe/{job}/ripeti', [PrintJobController::class, 'repeat'])->name('prints.repeat');
+        Route::post('stampe/{job}/annulla', [PrintJobController::class, 'cancel'])->name('prints.cancel');
     });
 
     Route::middleware('can:'.Permission::ManageSettings->value)->group(function () {

@@ -26,7 +26,7 @@ export type LabelPrinter = {
 };
 
 /** Gli stessi valori di App\Enums\PrintStatus. */
-export type PrintStatus = 'in_attesa' | 'stampata' | 'errore';
+export type PrintStatus = 'in_attesa' | 'stampata' | 'errore' | 'annullata';
 
 /** Com'è andata l'ultima stampa di un documento. */
 export type PrintOutcome = {

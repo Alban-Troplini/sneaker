@@ -7,6 +7,7 @@ const printStatuses: Record<PrintStatus, string> = {
     in_attesa: 'In attesa',
     stampata: 'Stampata',
     errore: 'Non stampata',
+    annullata: 'Annullata',
 };
 
 const promotionStatuses: Record<
@@ -61,7 +62,9 @@ export function PrintStatusBadge({ status }: { status: PrintStatus | null }) {
                     ? 'success'
                     : status === 'errore'
                       ? 'problem'
-                      : 'warning'
+                      : status === 'annullata'
+                        ? 'neutral'
+                        : 'warning'
             }
         />
     );
