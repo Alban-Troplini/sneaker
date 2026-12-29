@@ -118,7 +118,7 @@ class UserManagementTest extends TestCase
         ]))->assertSessionHasNoErrors();
 
         $this->actingAs($seller->refresh())
-            ->get(route('start'))
+            ->get(route('till.show'))
             ->assertRedirect(route('login'));
         $this->assertGuest();
 

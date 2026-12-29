@@ -23,6 +23,9 @@ use App\Http\Controllers\Stock\StockCountController;
 use App\Http\Controllers\Stock\TransferController;
 use App\Http\Controllers\Suppliers\ProductSupplierController;
 use App\Http\Controllers\Suppliers\SupplierController;
+use App\Http\Controllers\Till\CartController;
+use App\Http\Controllers\Till\RegisterController;
+use App\Http\Controllers\Till\TillController;
 use App\Http\Controllers\UserController;
 use App\Http\Middleware\RequirePasswordAfterPin;
 use Illuminate\Support\Facades\Route;
@@ -34,11 +37,28 @@ Route::middleware('guest')->group(function () {
 
 Route::middleware('auth')->group(function () {
     Route::get('/', HomeController::class)->name('home');
-    Route::inertia('inizio', 'start')->name('start');
+    // La pagina provvisoria di prima: chi l'ha tra i preferiti arriva alla cassa.
+    Route::redirect('inizio', '/cassa');
     Route::post('pin/cambia', [PinLoginController::class, 'change'])->name('pin.change');
 
     // Senza permesso: le foto servono anche al venditore, in cassa e nelle giacenze.
     Route::get('prodotti/{product}/foto', ProductPhotoController::class)->name('products.photo');
+
+    Route::middleware('can:'.Permission::Sell->value)->group(function () {
+        Route::get('cassa', [TillController::class, 'show'])->name('till.show');
+        Route::post('cassa/scelta', [TillController::class, 'choose'])->name('till.choose');
+        Route::get('cassa/articoli', [TillController::class, 'products'])->name('till.products');
+
+        // La cassa sta nell'indirizzo: una scheda rimasta aperta non scrive nel carrello di un'altra.
+        Route::get('cassa/{register}/carrello', [CartController::class, 'show'])->name('till.cart.show');
+        Route::delete('cassa/{register}/carrello', [CartController::class, 'clear'])->name('till.cart.clear');
+        Route::post('cassa/{register}/letture', [CartController::class, 'scan'])->name('till.cart.scan');
+        Route::post('cassa/{register}/righe/{variant}', [CartController::class, 'add'])->name('till.cart.add');
+        Route::put('cassa/{register}/righe/{variant}', [CartController::class, 'update'])->name('till.cart.update');
+        Route::delete('cassa/{register}/righe/{variant}', [CartController::class, 'remove'])->name('till.cart.remove');
+        Route::post('cassa/{register}/sospesi', [CartController::class, 'suspend'])->name('till.cart.suspend');
+        Route::post('cassa/{register}/sospesi/{cart}', [CartController::class, 'resume'])->name('till.cart.resume');
+    });
 
     Route::middleware('can:'.Permission::ViewStock->value)->group(function () {
         Route::get('articoli', [ArticleController::class, 'index'])->name('articles.index');
@@ -148,6 +168,12 @@ Route::middleware(['auth', RequirePasswordAfterPin::class])->group(function () {
         Route::post('stampanti', [PrinterController::class, 'store'])->name('printers.store');
         Route::get('stampanti/{printer}', [PrinterController::class, 'edit'])->name('printers.edit');
         Route::put('stampanti/{printer}', [PrinterController::class, 'update'])->name('printers.update');
+
+        Route::get('casse', [RegisterController::class, 'index'])->name('registers.index');
+        Route::get('casse/nuova', [RegisterController::class, 'create'])->name('registers.create');
+        Route::post('casse', [RegisterController::class, 'store'])->name('registers.store');
+        Route::get('casse/{register}', [RegisterController::class, 'edit'])->name('registers.edit');
+        Route::put('casse/{register}', [RegisterController::class, 'update'])->name('registers.update');
 
         Route::get('impostazioni', [ShopSettingsController::class, 'edit'])->name('shop-settings.edit');
         Route::put('impostazioni', [ShopSettingsController::class, 'update'])->name('shop-settings.update');

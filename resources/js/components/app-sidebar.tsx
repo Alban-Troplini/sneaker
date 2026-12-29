@@ -5,14 +5,15 @@ import {
     Diff,
     FileCheck,
     FolderTree,
-    House,
     LayoutGrid,
+    MonitorSmartphone,
     PackagePlus,
     Printer,
     Ruler,
     ScanLine,
     Settings,
     Shirt,
+    ShoppingBag,
     Tag,
     Tags,
     Truck,
@@ -30,7 +31,7 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
-import { dashboard, home, start } from '@/routes';
+import { dashboard, home } from '@/routes';
 import { index as adjustmentsIndex } from '@/routes/adjustments';
 import { index as articlesIndex } from '@/routes/articles';
 import { index as brandsIndex } from '@/routes/brands';
@@ -40,19 +41,15 @@ import { index as printersIndex } from '@/routes/printers';
 import { index as printsIndex } from '@/routes/prints';
 import { index as productsIndex } from '@/routes/products';
 import { index as receiptsIndex } from '@/routes/receipts';
+import { index as registersIndex } from '@/routes/registers';
 import { edit as shopSettingsEdit } from '@/routes/shop-settings';
 import { index as sizeSystemsIndex } from '@/routes/size-systems';
 import { index as stockCountsIndex } from '@/routes/stock-counts';
 import { index as suppliersIndex } from '@/routes/suppliers';
+import { show as tillShow } from '@/routes/till';
 import { index as transfersIndex } from '@/routes/transfers';
 import { index as usersIndex } from '@/routes/users';
 import type { NavItem, Permission } from '@/types';
-
-const startItem: NavItem = {
-    title: 'Inizio',
-    href: start(),
-    icon: House,
-};
 
 /** Nasconde le voci non permesse; il blocco vero sta nelle rotte. */
 const managementItems: (NavItem & { permission: Permission })[] = [
@@ -61,6 +58,12 @@ const managementItems: (NavItem & { permission: Permission })[] = [
         href: dashboard(),
         icon: LayoutGrid,
         permission: 'reports.all',
+    },
+    {
+        title: 'Cassa',
+        href: tillShow(),
+        icon: ShoppingBag,
+        permission: 'sales.create',
     },
     {
         title: 'Cerca articolo',
@@ -141,6 +144,12 @@ const managementItems: (NavItem & { permission: Permission })[] = [
         permission: 'settings.manage',
     },
     {
+        title: 'Casse',
+        href: registersIndex(),
+        icon: MonitorSmartphone,
+        permission: 'settings.manage',
+    },
+    {
         title: 'Utenti',
         href: usersIndex(),
         icon: Users,
@@ -157,12 +166,9 @@ const managementItems: (NavItem & { permission: Permission })[] = [
 export function AppSidebar() {
     const { auth } = usePage().props;
     const permissions = auth.user.permissions;
-    const allowed = managementItems.filter((item) =>
+    const items = managementItems.filter((item) =>
         permissions.includes(item.permission),
     );
-    const items = permissions.includes('reports.all')
-        ? allowed
-        : [startItem, ...allowed];
 
     return (
         <Sidebar collapsible="icon" variant="inset">

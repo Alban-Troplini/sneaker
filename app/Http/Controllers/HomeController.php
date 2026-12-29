@@ -13,8 +13,10 @@ class HomeController extends Controller
      */
     public function __invoke(Request $request): RedirectResponse
     {
-        return $request->user()->hasPermission(Permission::ViewAllReports)
-            ? to_route('dashboard')
-            : to_route('start');
+        return match (true) {
+            $request->user()->hasPermission(Permission::ViewAllReports) => to_route('dashboard'),
+            $request->user()->hasPermission(Permission::Sell) => to_route('till.show'),
+            default => to_route('articles.index'),
+        };
     }
 }

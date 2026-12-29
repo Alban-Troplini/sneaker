@@ -22,10 +22,15 @@ class HomeTest extends TestCase
             ->assertRedirect(route('dashboard'));
     }
 
-    public function test_seller_starts_from_their_own_page()
+    public function test_seller_starts_from_the_till()
     {
         $this->actingAs(User::factory()->create())
             ->get(route('home'))
-            ->assertRedirect(route('start'));
+            ->assertRedirect(route('till.show'));
+    }
+
+    public function test_the_old_start_page_leads_to_the_till()
+    {
+        $this->actingAs(User::factory()->create())->get('/inizio')->assertRedirect(route('till.show'));
     }
 }

@@ -33,8 +33,8 @@ class PinLoginTest extends TestCase
             ->assertRedirect(route('home'));
 
         $this->assertAuthenticatedAs($seller);
-        $this->get(route('home'))->assertRedirect(route('start'));
-        $this->get(route('start'))->assertOk();
+        $this->get(route('home'))->assertRedirect(route('till.show'));
+        $this->get(route('till.show'))->assertOk();
     }
 
     public function test_wrong_pin_or_another_users_pin_is_rejected()

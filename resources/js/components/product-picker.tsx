@@ -1,10 +1,12 @@
 import { useHttp } from '@inertiajs/react';
-import { Plus, Search } from 'lucide-react';
+import { ChevronDown, ChevronRight, Plus, Search } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import { cn } from '@/lib/utils';
 
 type Item = { id: number; name: string; brand: string };
 
@@ -18,12 +20,21 @@ type Page<Product> = {
 type Props<Product> = {
     /** L'indirizzo dell'elenco, con `cerca` e `pagina`. */
     url: (options: { query: { cerca: string; pagina: number } }) => string;
-    onSelect: (product: Product) => void;
+    onSelect?: (product: Product) => void;
     /** Se c'è, un codice letto dal lettore non passa dall'elenco. */
     onScan?: (product: Product, variantId: number) => void;
     /** Gli articoli già nel modulo, segnati nell'elenco. */
-    selectedIds: number[];
+    selectedIds?: number[];
     emptyText: string;
+    /**
+     * Il testo cercato, quando il campo sta fuori da qui: allora questo
+     * componente mostra solo l'elenco.
+     */
+    search?: string;
+    /** Cosa si apre sotto un articolo toccato, al posto di `onSelect`. */
+    details?: (product: Product) => ReactNode;
+    /** In fondo alla riga, per esempio il prezzo. */
+    aside?: (product: Product) => ReactNode;
 };
 
 /**
@@ -34,8 +45,11 @@ export function ProductPicker<Product extends Item>({
     url,
     onSelect,
     onScan,
-    selectedIds,
+    selectedIds = [],
     emptyText,
+    search,
+    details,
+    aside,
 }: Props<Product>) {
     const [text, setText] = useState('');
     /** Il testo a cui corrisponde l'elenco, che può essere diverso dal campo. */
@@ -44,14 +58,23 @@ export function ProductPicker<Product extends Item>({
     const [page, setPage] = useState(1);
     const [more, setMore] = useState(false);
     const [failed, setFailed] = useState(false);
-    const started = useRef(false);
+    const [openId, setOpenId] = useState<number | null>(null);
+    /** L'ultima ricerca partita: se le risposte si incrociano vale quella. */
+    const latest = useRef(0);
+    const started = useRef<string | null>(null);
     const http = useHttp<Record<string, never>, Page<Product>>({});
 
     const load = async (cerca: string, pagina: number) => {
+        const request = ++latest.current;
         setFailed(false);
 
         try {
             const result = await http.get(url({ query: { cerca, pagina } }));
+
+            if (request !== latest.current) {
+                return;
+            }
+
             const scanned = result.products[0];
 
             if (onScan && scanned && result.variant_id) {
@@ -69,60 +92,83 @@ export function ProductPicker<Product extends Item>({
             setSearched(cerca);
             setPage(pagina);
             setMore(result.more);
+
+            if (pagina === 1) {
+                // Un solo articolo trovato: si apre da solo.
+                setOpenId(
+                    cerca !== '' && result.products.length === 1 && scanned
+                        ? scanned.id
+                        : null,
+                );
+            }
         } catch {
-            setFailed(true);
+            if (request === latest.current) {
+                setFailed(true);
+            }
         }
     };
 
     useEffect(() => {
-        if (!started.current) {
-            started.current = true;
-            void load('', 1);
+        const wanted = search ?? '';
+
+        if (started.current !== wanted) {
+            started.current = wanted;
+            void load(wanted, 1);
         }
     });
 
     return (
         <div role="search" className="flex flex-col gap-2">
-            <Label htmlFor="product-search">Aggiungi un articolo</Label>
-            <div className="flex max-w-xl gap-2">
-                <Input
-                    id="product-search"
-                    type="search"
-                    placeholder="Nome, marca o codice"
-                    autoComplete="off"
-                    value={text}
-                    onChange={(event) => {
-                        setText(event.target.value);
+            {search === undefined && (
+                <>
+                    <Label htmlFor="product-search">Aggiungi un articolo</Label>
+                    <div className="flex max-w-xl gap-2">
+                        <Input
+                            id="product-search"
+                            type="search"
+                            placeholder="Nome, marca o codice"
+                            autoComplete="off"
+                            value={text}
+                            onChange={(event) => {
+                                setText(event.target.value);
 
-                        // Campo svuotato: torna l'elenco completo.
-                        if (event.target.value === '' && searched !== '') {
-                            void load('', 1);
-                        }
-                    }}
-                    onKeyDown={(event) => {
-                        // Sta dentro un modulo: Invio cerca, non salva.
-                        if (event.key === 'Enter') {
-                            event.preventDefault();
-                            void load(text.trim(), 1);
-                        }
-                    }}
-                />
-                <Button
-                    type="button"
-                    variant="outline"
-                    size="icon"
-                    className="shrink-0"
-                    aria-label="Cerca articolo"
-                    disabled={http.processing}
-                    onClick={() => void load(text.trim(), 1)}
-                >
-                    <Search />
-                </Button>
-            </div>
+                                // Campo svuotato: torna l'elenco completo.
+                                if (
+                                    event.target.value === '' &&
+                                    searched !== ''
+                                ) {
+                                    void load('', 1);
+                                }
+                            }}
+                            onKeyDown={(event) => {
+                                // Sta dentro un modulo: Invio cerca, non salva.
+                                if (event.key === 'Enter') {
+                                    event.preventDefault();
+                                    void load(text.trim(), 1);
+                                }
+                            }}
+                        />
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="icon"
+                            className="shrink-0"
+                            aria-label="Cerca articolo"
+                            disabled={http.processing}
+                            onClick={() => void load(text.trim(), 1)}
+                        >
+                            <Search />
+                        </Button>
+                    </div>
+                </>
+            )}
             <div role="status" className="max-w-xl text-sm">
                 {failed && (
                     <p className="text-destructive">
-                        Elenco non caricato. Riprova con il pulsante Cerca.
+                        Elenco non caricato.{' '}
+                        {search === undefined
+                            ? 'Riprova con il pulsante Cerca.'
+                            : 'Controlla la connessione e cerca di nuovo.'}
                     </p>
                 )}
                 {!failed && products === null && <Spinner />}
@@ -137,18 +183,31 @@ export function ProductPicker<Product extends Item>({
             {products !== null && products.length > 0 && (
                 <ul
                     aria-label="Articoli disponibili"
-                    className="max-h-80 max-w-xl divide-y overflow-y-auto rounded-xl border bg-card"
+                    className={cn(
+                        'max-w-xl divide-y rounded-xl border bg-card',
+                        !details && 'max-h-80 overflow-y-auto',
+                    )}
                 >
                     {products.map((product) => (
                         <li key={product.id}>
                             <button
                                 type="button"
                                 className="flex min-h-11 w-full items-center gap-3 px-4 py-2 text-left outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset"
-                                onClick={() => onSelect(product)}
+                                aria-expanded={
+                                    details ? openId === product.id : undefined
+                                }
+                                onClick={() => {
+                                    onSelect?.(product);
+                                    setOpenId(
+                                        openId === product.id
+                                            ? null
+                                            : product.id,
+                                    );
+                                }}
                             >
-                                <Plus
-                                    className="size-4 shrink-0 text-muted-foreground"
-                                    aria-hidden="true"
+                                <Icon
+                                    open={openId === product.id}
+                                    expandable={details !== undefined}
                                 />
                                 <span className="min-w-0 flex-1">
                                     <span className="block font-medium wrap-anywhere">
@@ -163,7 +222,13 @@ export function ProductPicker<Product extends Item>({
                                         Aggiunto
                                     </span>
                                 )}
+                                {aside && (
+                                    <span className="shrink-0 text-sm tabular-nums">
+                                        {aside(product)}
+                                    </span>
+                                )}
                             </button>
+                            {openId === product.id && details?.(product)}
                         </li>
                     ))}
                 </ul>
@@ -181,5 +246,16 @@ export function ProductPicker<Product extends Item>({
                 </div>
             )}
         </div>
+    );
+}
+
+function Icon({ open, expandable }: { open: boolean; expandable: boolean }) {
+    const Shape = !expandable ? Plus : open ? ChevronDown : ChevronRight;
+
+    return (
+        <Shape
+            className="size-4 shrink-0 text-muted-foreground"
+            aria-hidden="true"
+        />
     );
 }

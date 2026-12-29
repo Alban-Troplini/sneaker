@@ -5,5 +5,6 @@ export type * from './printing';
 export type * from './receipts';
 export type * from './stock';
 export type * from './suppliers';
+export type * from './till';
 export type * from './ui';
 export type * from './users';

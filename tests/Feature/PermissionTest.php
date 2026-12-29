@@ -74,7 +74,7 @@ class PermissionTest extends TestCase
     public function test_secrets_are_not_sent_to_the_browser()
     {
         $this->actingAs(User::factory()->withPin()->create())
-            ->get(route('start'))
+            ->get(route('till.show'))
             ->assertInertia(fn (Assert $page) => $page
                 ->has('auth.user.permissions', 5)
                 ->missing('auth.user.password')

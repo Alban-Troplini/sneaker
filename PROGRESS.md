@@ -2,7 +2,7 @@
 
 Specifiche: https://claude.ai/artifact/9fXsTV5FzrHeThonPA5Z31
 
-**Prossimo passo: tappa 9, Carrello**
+**Prossimo passo: tappa 10, Vendita**
 
 ## Tappe
 
@@ -15,7 +15,7 @@ Specifiche: https://claude.ai/artifact/9fXsTV5FzrHeThonPA5Z31
 - [x] 6. Carichi
 - [x] 7. Sedi
 - [x] 8. Stampa
-- [ ] 9. Carrello
+- [x] 9. Carrello
 - [ ] 10. Vendita
 - [ ] 11. Fatture
 - [ ] 12. Resi e cambi
@@ -59,7 +59,7 @@ I primi cinque si vedono con dati di esempio su `/componenti`, solo in sviluppo.
 - L'amministratore ha sempre email e password, il PIN è facoltativo. Il venditore ha sempre un PIN da 4 a 6 cifre; email e password sono facoltative.
 - PIN: 5 tentativi al minuto per persona, da qualunque dispositivo. La pagina `/pin` mostra i nomi degli utenti attivi con PIN a chi è nella rete del negozio.
 - Un utente disattivato viene scollegato alla richiesta successiva. Nessuno può disattivare sé stesso o cambiarsi ruolo.
-- `/` porta l'amministratore alla dashboard e il venditore a `/inizio`, pagina provvisoria.
+- `/` porta l'amministratore alla dashboard e il venditore alla cassa (tappa 9).
 
 ## Catalogo (tappa 2)
 
@@ -156,17 +156,35 @@ I primi cinque si vedono con dati di esempio su `/componenti`, solo in sviluppo.
 - Un documento nuovo da stampare va aggiunto a `PrintedDocument` e a `PrintService::pdf()`. `/stampe` oggi descrive solo etichette.
 - Provato su MySQL 8.0 e nel browser. QR letti da ZBar e ZXing sul PDF a 203 dpi; manca la prova su carta.
 
+## Carrello (tappa 9)
+
+- `/cassa`: per chi ha `sales.create`; `/inizio` ora porta qui. La prima volta chiede quale cassa è il dispositivo e la ricorda in un cookie.
+- `/casse`: solo amministratore (`settings.manage`). La migrazione crea Cassa 1 e Cassa 2 con le prime stampanti di ricevute e fatture. Disattivando una cassa, il suo carrello va tra i sospesi.
+- `CartService` è l'unico punto che scrive `carts` e `cart_lines`. Ogni operazione blocca prima la riga della cassa: il carrello attivo resta uno solo anche con due dispositivi sulla stessa cassa, che vedono lo stesso carrello.
+- Un carrello ha sempre almeno una riga: svuotandolo si elimina. Non contiene prezzi, non muove e non prenota la merce.
+- Riprendendo un sospeso, il carrello aperto va in sospeso da solo. I sospesi restano finché qualcuno li riprende, anche nei giorni dopo.
+- `user_id` del carrello è chi l'ha iniziato e poi chi l'ha sospeso.
+- `suspended_at`, in più rispetto alle specifiche, resta anche dopo la ripresa: il prezzo di allora si legge dallo storico con `PricingService::pricesAt` e, se è diverso, la riga lo segnala.
+- `CartOverview` prepara carrello, sospesi e totali per la pagina. Lo vedono i venditori: non aggiungere costi o fornitori.
+- Le operazioni rispondono in JSON con il carrello aggiornato. `useTill` le manda una alla volta, in ordine: le letture veloci non si perdono. Se la rete manca, un avviso resta finché non si preme "Ho capito" e si ricarica il carrello vero.
+- `useScanner` raccoglie le letture anche con una finestra aperta o con il cursore nella quantità. Su tablet e telefono il campo è attivo senza tastiera, che si apre toccandolo.
+- Un codice con la lettera aggiunge un pezzo; un numero o un testo apre l'elenco. Un codice breve come "V8" vale prima come nome, se quel nome c'è.
+- `ScanField` accetta `onSearch`; `ProductPicker` accetta `search`, `details` e `aside`, per usare un campo solo. Colori nuovi nel tema: `success` e `warning`.
+- Su tablet, in cassa il menu si riduce alle icone e uscendo torna com'era.
+- Provato su MySQL 8.0 con processi separati: letture insieme sulla stessa cassa, quindici riprese doppie dello stesso carrello, sospensioni e letture insieme. Mancano le prove con un lettore vero e su un tablet e un telefono veri.
+
 ## Rimandato
 
 - Appena si conoscono: modelli e formati veri delle stampanti, da scrivere in `/stampanti`, e chi sviluppa il servizio di stampa.
-- Tappa 9: `registers` collega ogni cassa alle sue stampanti di ricevute e fatture.
-- Tappa 9 o 16: scansione con la fotocamera del telefono. Il browser la permette solo in HTTPS, quindi si prova davvero alla tappa 16.
+- Tappa 16: scansione con la fotocamera del telefono. Il browser la permette solo in HTTPS, quindi si prova davvero alla tappa 16.
 
 - Tappa 13: aggiungere il tipo `promozione` a `PriceKind` e il minimo degli ultimi 30 giorni a `PricingService`.
 - Tappa 16: nel backup va anche `storage/app/private/products`, non solo il database.
 - Tappa 16: utente MySQL dedicato con password al posto di `root`.
 - Tappa 11: dati dell'azienda in `/impostazioni`. Tappa 12: giorni di reso.
 - Tappa 16: attività pianificata per `app:clean-prints` e cartella di stampa sul server definitivo.
-- Tappa 9: la cassa prende il posto di `/inizio` per il venditore.
-- Tappa 10: scelta della cassa nell'accesso con PIN, quando esisterà la tabella `registers`.
+- Tappa 10: scelta della cassa nell'accesso con PIN. La cassa scelta sta nel cookie `cassa` (`TillController::COOKIE`), che resta quando cambia il venditore.
+- Tappa 10: decidere se si può vendere un articolo disattivato quando era già nel carrello. Oggi la riga resta, con un avviso.
+- Tappa 12: togliere da `CartController::scan` il messaggio sui codici di vendita e aprire il reso.
+- Tappa 13: `PricingService::pricesAt` legge solo il listino; con le promozioni deve dare il prezzo che valeva davvero.
 - Tappa 11: con la casella email configurata, provare il recupero password. Per ora l'email finisce in `storage/logs`.

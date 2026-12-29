@@ -30,6 +30,24 @@ export function formatDateTime(value: string | Date): string {
     return dateTime.format(new Date(value));
 }
 
+const time = new Intl.DateTimeFormat('it-IT', { timeStyle: 'short' });
+
+/** "Oggi, 10:42", "Ieri, 18:55", oppure la data per i giorni prima. */
+export function formatDayAndTime(value: string): string {
+    const moment = new Date(value);
+    const day = new Date();
+
+    if (moment.toDateString() === day.toDateString()) {
+        return `Oggi, ${time.format(moment)}`;
+    }
+
+    day.setDate(day.getDate() - 1);
+
+    return moment.toDateString() === day.toDateString()
+        ? `Ieri, ${time.format(moment)}`
+        : formatDateTime(moment);
+}
+
 /** Un giorno senza ora: "2026-12-30" → 30/12/26. */
 export function formatDate(day: string): string {
     return date.format(new Date(day));

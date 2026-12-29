@@ -22,7 +22,8 @@ class ProductFactory extends Factory
             'name' => fake()->unique()->words(2, true),
             'brand_id' => Brand::factory(),
             'category_id' => Category::factory(),
-            'base_price_cents' => fake()->numberBetween(1000, 20000),
+            // Sempre a decine: i test cercano nelle pagine costi come 4321, che non devono somigliare a un prezzo.
+            'base_price_cents' => fake()->numberBetween(100, 2000) * 10,
             'vat_rate' => 22,
             'active' => true,
         ];

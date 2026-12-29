@@ -159,6 +159,18 @@ class Product extends Model
     }
 
     /**
+     * Gli articoli che si possono vendere, cioè attivi e con almeno una taglia attiva.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function sellable(Builder $query): void
+    {
+        $query->where('active', true)
+            ->whereHas('variants', fn (Builder $variants) => $variants->where('active', true));
+    }
+
+    /**
      * L'indirizzo cambia con la foto, così il browser può tenerla in memoria.
      */
     public function photoUrl(): ?string
