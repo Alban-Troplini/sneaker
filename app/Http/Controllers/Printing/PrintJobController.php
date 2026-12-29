@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Printing;
 use App\Enums\PrintedDocument;
 use App\Enums\PrintStatus;
 use App\Http\Controllers\Controller;
+use App\Models\Invoice;
 use App\Models\PrintJob;
 use App\Models\Sale;
 use App\Services\PrintService;
@@ -41,12 +42,18 @@ class PrintJobController extends Controller
             ->whereKey(collect($jobs->items())->where('document_type', PrintedDocument::Receipt)->pluck('document_id'))
             ->pluck('code', 'id');
 
+        $invoices = Invoice::query()
+            ->whereKey(collect($jobs->items())->where('document_type', PrintedDocument::Invoice)->pluck('document_id'))
+            ->get(['id', 'number', 'year'])
+            ->keyBy('id');
+
         return Inertia::render('prints/index', [
             'jobs' => array_map(fn (PrintJob $job) => [
                 'id' => $job->id,
                 'document' => $job->document_type->value,
                 'document_id' => $job->document_id,
                 'sale_code' => $job->document_type === PrintedDocument::Receipt ? $codes->get($job->document_id) : null,
+                'invoice' => $job->document_type === PrintedDocument::Invoice ? $invoices->get($job->document_id)?->label() : null,
                 'pages' => $job->pages(),
                 'printer' => $job->printer->name,
                 'user' => $job->user->name,

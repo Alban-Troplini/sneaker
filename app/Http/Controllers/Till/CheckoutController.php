@@ -2,13 +2,18 @@
 
 namespace App\Http\Controllers\Till;
 
+use App\Exceptions\InvoiceRefused;
 use App\Exceptions\PrintRefused;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Invoices\CustomerRequest;
+use App\Http\Requests\Invoices\RecipientRequest;
 use App\Http\Requests\Till\SaleRequest;
+use App\Models\Invoice;
 use App\Models\Register;
 use App\Models\RegisterSession;
 use App\Models\Sale;
 use App\Models\User;
+use App\Services\InvoiceMailService;
 use App\Services\PrintService;
 use App\Services\RegisterSessionService;
 use App\Services\SaleService;
@@ -29,6 +34,7 @@ class CheckoutController extends Controller
         private SaleOverview $sales,
         private RegisterSessionService $sessions,
         private PrintService $prints,
+        private InvoiceMailService $emails,
     ) {}
 
     public function open(Request $request, Register $register): JsonResponse
@@ -57,16 +63,34 @@ class CheckoutController extends Controller
 
     public function sell(SaleRequest $request, Register $register, SaleService $service): JsonResponse
     {
-        $sale = $service->sell($register, $request->payment(), $request->user());
+        $user = $request->user();
+        $sale = $service->sell($register, $request->payment(), $user, $request->customer());
+        $invoice = $sale->invoice()->first();
 
-        // Una richiesta ripetuta non stampa di nuovo: ci ha già pensato la prima.
-        $problem = $sale->wasRecentlyCreated ? $this->print($sale, $register, $request->user()) : null;
+        // Una richiesta ripetuta non stampa e non invia di nuovo: ci ha già pensato la prima.
+        $new = $sale->wasRecentlyCreated;
+        $withReceipt = $invoice === null || $request->boolean('print_receipt');
+        $receiptProblem = $new && $withReceipt ? $this->print($sale, $register, $user) : null;
 
         return response()->json([
             'state' => $this->overview->state($register),
             'sale' => $this->sales->closed($sale),
-            'receipt' => $this->receipt($sale, $problem),
+            'receipt' => $withReceipt ? $this->receipt($sale, $receiptProblem) : null,
+            'invoice' => $invoice === null ? null : $this->invoice(
+                $invoice,
+                $new && $request->boolean('print_invoice') ? $this->print($invoice, $register, $user) : null,
+                $new && $request->boolean('email_invoice') ? $this->email($invoice, $user) : null,
+            ),
         ]);
+    }
+
+    /**
+     * Controlla i dati del cliente prima di tornare al pagamento, e li
+     * restituisce in ordine. Non salva niente.
+     */
+    public function customer(CustomerRequest $request): JsonResponse
+    {
+        return response()->json(['customer' => $request->customer()->toArray(), 'customer_name' => $request->customer()->fullName()]);
     }
 
     /**
@@ -81,19 +105,64 @@ class CheckoutController extends Controller
         ]);
     }
 
+    public function reprintInvoice(Request $request, Register $register, Sale $sale): JsonResponse
+    {
+        abort_unless($sale->user_id === $request->user()->id, 403);
+        $invoice = $sale->invoice()->firstOrFail();
+
+        return response()->json([
+            'invoice' => $this->invoice($invoice, $this->print($invoice, $register, $request->user()), null),
+        ]);
+    }
+
+    public function sendInvoice(RecipientRequest $request, Register $register, Sale $sale): JsonResponse
+    {
+        abort_unless($sale->user_id === $request->user()->id, 403);
+        $invoice = $sale->invoice()->firstOrFail();
+
+        return response()->json([
+            'invoice' => $this->invoice($invoice, null, $this->email($invoice, $request->user(), $request->recipient())),
+        ]);
+    }
+
     /**
      * La vendita è già salva: qualunque cosa succeda alla stampa, si dice e basta.
      */
-    private function print(Sale $sale, Register $register, User $user): ?string
+    private function print(Sale|Invoice $document, Register $register, User $user): ?string
     {
         try {
-            $this->prints->printReceipt($sale, $register, $user);
+            if ($document instanceof Invoice) {
+                $this->prints->printInvoice($document, $register, $user);
+            } else {
+                $this->prints->printReceipt($document, $register, $user);
+            }
         } catch (PrintRefused $refused) {
             return $refused->getMessage();
         } catch (Throwable $exception) {
             report($exception);
 
-            return 'La ricevuta non è stata creata per un errore dell\'app.';
+            return 'Il documento non è stato mandato in stampa per un errore dell\'app.';
+        }
+
+        return null;
+    }
+
+    private function email(Invoice $invoice, User $user, ?string $recipient = null): ?string
+    {
+        $recipient ??= $invoice->customer()->email;
+
+        if ($recipient === null) {
+            return 'Manca l\'indirizzo email del cliente.';
+        }
+
+        try {
+            $this->emails->send($invoice, $recipient, $user);
+        } catch (InvoiceRefused $refused) {
+            return $refused->getMessage();
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return 'L\'email non è stata messa in coda per un errore dell\'app.';
         }
 
         return null;
@@ -109,6 +178,33 @@ class CheckoutController extends Controller
         return [
             'printer' => $job?->printer->name,
             'problem' => $problem ?? ($job === null ? 'La ricevuta non risulta mandata in stampa.' : $job->error),
+        ];
+    }
+
+    /**
+     * Stampa ed email valgono null se non sono state chieste.
+     *
+     * @return array<string, mixed>
+     */
+    private function invoice(Invoice $invoice, ?string $printProblem, ?string $emailProblem): array
+    {
+        $job = $this->prints->lastInvoice($invoice);
+        $email = $invoice->emails()->first();
+
+        return [
+            'id' => $invoice->id,
+            'label' => $invoice->label(),
+            'customer' => $invoice->customer_name,
+            'email' => $invoice->customer()->email,
+            'print' => $job === null && $printProblem === null ? null : [
+                'printer' => $job?->printer->name,
+                'problem' => $printProblem ?? $job->error,
+            ],
+            'sending' => $email === null && $emailProblem === null ? null : [
+                'recipient' => $email?->recipient,
+                'status' => $email?->status->value,
+                'problem' => $emailProblem ?? $email->error,
+            ],
         ];
     }
 

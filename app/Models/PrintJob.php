@@ -56,7 +56,7 @@ class PrintJob extends Model
 
     public function pages(): int
     {
-        if ($this->document_type === PrintedDocument::Receipt) {
+        if ($this->document_type !== PrintedDocument::Labels) {
             return 1;
         }
 

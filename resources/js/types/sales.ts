@@ -12,7 +12,11 @@ export type SaleSummary = {
     payments: { method: PaymentMethod; amount_cents: number }[];
 };
 
-export type SaleListItem = SaleSummary & { pieces: number };
+export type SaleListItem = SaleSummary & {
+    pieces: number;
+    /** Il numero della fattura, se c'è. */
+    invoice: string | null;
+};
 
 /** Prezzi e importi sono quelli del momento della vendita. */
 export type SaleLine = VariantLabel & {

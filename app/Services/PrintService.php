@@ -6,16 +6,19 @@ use App\Enums\PrintedDocument;
 use App\Enums\PrintStatus;
 use App\Exceptions\PrintRefused;
 use App\Models\GoodsReceipt;
+use App\Models\Invoice;
 use App\Models\Printer;
 use App\Models\PrintJob;
 use App\Models\Register;
 use App\Models\Sale;
 use App\Models\User;
 use App\Models\Variant;
+use App\Support\InvoicePdf;
 use App\Support\LabelPdf;
 use App\Support\ReceiptPdf;
 use App\Support\ShopSettings;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -69,36 +72,88 @@ class PrintService
 
     /**
      * La ricevuta di una vendita, sulla stampante della cassa indicata. Serve
-     * anche per ristampare: se l'ultima non è uscita riparte quella, così la
-     * carta non ne trova due; se è già uscita ne nasce un'altra.
+     * anche per ristampare.
      */
     public function printReceipt(Sale $sale, Register $register, User $user): PrintJob
     {
-        $printer = $register->receiptPrinter;
+        $printer = $this->usable($register->receiptPrinter, $register, 'le ricevute');
 
-        if ($printer === null || ! $printer->active) {
-            throw new PrintRefused($printer === null
-                ? "{$register->name} non ha una stampante per le ricevute."
-                : "La stampante {$printer->name} di {$register->name} è disattivata.");
-        }
+        return $this->printOnce(PrintedDocument::Receipt, $sale, $printer, $user, 'La ricevuta');
+    }
 
-        $last = $this->lastReceipt($sale);
+    /**
+     * La fattura in A4, sulla stampante delle fatture della cassa indicata.
+     */
+    public function printInvoice(Invoice $invoice, Register $register, User $user): PrintJob
+    {
+        $printer = $this->usable($register->invoicePrinter, $register, 'le fatture');
+
+        return $this->printOnce(PrintedDocument::Invoice, $invoice, $printer, $user, 'La fattura');
+    }
+
+    /**
+     * Il PDF di una fattura, uguale per la stampa e per l'email: contiene solo
+     * i dati salvati all'emissione.
+     */
+    public function invoicePdf(Invoice $invoice): string
+    {
+        return (new InvoicePdf($invoice))->output();
+    }
+
+    /**
+     * L'ultima stampa della ricevuta, se c'è.
+     */
+    public function lastReceipt(Sale $sale): ?PrintJob
+    {
+        return $this->printsOf(PrintedDocument::Receipt, $sale->id)->first();
+    }
+
+    /**
+     * L'ultima stampa della fattura, se c'è.
+     */
+    public function lastInvoice(Invoice $invoice): ?PrintJob
+    {
+        return $this->printsOf(PrintedDocument::Invoice, $invoice->id)->first();
+    }
+
+    /**
+     * L'ultima stampa di ogni fattura, per id della fattura.
+     *
+     * @param  array<int, int>  $ids
+     * @return Collection<int, PrintJob>
+     */
+    public function lastInvoices(array $ids): Collection
+    {
+        return PrintJob::query()
+            ->whereIn('id', PrintJob::query()
+                ->selectRaw('max(id)')
+                ->where('document_type', PrintedDocument::Invoice)
+                ->whereIn('document_id', $ids)
+                ->groupBy('document_id'))
+            ->get()
+            ->keyBy('document_id');
+    }
+
+    /**
+     * Se l'ultima stampa non è uscita riparte quella, così la carta non ne trova
+     * due; se è già uscita ne nasce un'altra.
+     */
+    private function printOnce(PrintedDocument $type, Sale|Invoice $document, Printer $printer, User $user, string $name): PrintJob
+    {
+        $last = $this->printsOf($type, $document->id)->first();
         $this->sync($last === null ? [] : [$last]);
 
-        $job = DB::transaction(function () use ($sale, $printer, $user): PrintJob {
-            // Con la vendita bloccata, due ristampe insieme non creano due file.
-            Sale::query()->lockForUpdate()->findOrFail($sale->id);
-            $job = $this->receipts($sale)->lockForUpdate()->first();
+        $job = DB::transaction(function () use ($type, $document, $printer, $user, $name): PrintJob {
+            // Con il documento bloccato, due ristampe insieme non creano due file.
+            $document->newQuery()->lockForUpdate()->findOrFail($document->id);
+            $job = $this->printsOf($type, $document->id)->lockForUpdate()->first();
 
             if ($job?->status === PrintStatus::Pending && ! $job->isLate()) {
-                throw new PrintRefused('La ricevuta è già in attesa di stampa: aspetta qualche secondo.');
+                throw new PrintRefused("{$name} è già in attesa di stampa: aspetta qualche secondo.");
             }
 
             if ($job === null || $job->status === PrintStatus::Printed) {
-                $job = (new PrintJob)->forceFill([
-                    'document_type' => PrintedDocument::Receipt,
-                    'document_id' => $sale->id,
-                ]);
+                $job = (new PrintJob)->forceFill(['document_type' => $type, 'document_id' => $document->id]);
             } else {
                 $this->withdraw($job);
             }
@@ -111,12 +166,15 @@ class PrintService
         return $this->write($job);
     }
 
-    /**
-     * L'ultima stampa della ricevuta, se c'è.
-     */
-    public function lastReceipt(Sale $sale): ?PrintJob
+    private function usable(?Printer $printer, Register $register, string $documents): Printer
     {
-        return $this->receipts($sale)->first();
+        if ($printer === null || ! $printer->active) {
+            throw new PrintRefused($printer === null
+                ? "{$register->name} non ha una stampante per {$documents}."
+                : "La stampante {$printer->name} di {$register->name} è disattivata.");
+        }
+
+        return $printer;
     }
 
     /**
@@ -314,6 +372,7 @@ class PrintService
         return match ($job->document_type) {
             PrintedDocument::Labels => $this->labels($job),
             PrintedDocument::Receipt => $this->receipt($job),
+            PrintedDocument::Invoice => $this->invoicePdf(Invoice::query()->findOrFail($job->document_id)),
         };
     }
 
@@ -323,17 +382,17 @@ class PrintService
             ->with(['session.register', 'user', 'payments', 'lines.variant.size', 'lines.variant.product.brand'])
             ->findOrFail($job->document_id);
 
-        return (new ReceiptPdf($job->printer()->firstOrFail(), $sale))->output();
+        return (new ReceiptPdf($job->printer()->firstOrFail(), $sale, $this->settings->company()))->output();
     }
 
     /**
-     * @return Builder<PrintJob>
+     * @return Builder<PrintJob> dalla più recente
      */
-    private function receipts(Sale $sale): Builder
+    private function printsOf(PrintedDocument $type, int $id): Builder
     {
         return PrintJob::query()
-            ->where('document_type', PrintedDocument::Receipt)
-            ->where('document_id', $sale->id)
+            ->where('document_type', $type)
+            ->where('document_id', $id)
             ->orderByDesc('id');
     }
 

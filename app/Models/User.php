@@ -3,7 +3,9 @@
 namespace App\Models;
 
 use App\Enums\Permission;
+use App\Services\ShopMailService;
 use Database\Factories\UserFactory;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -11,6 +13,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Validation\ValidationException;
+use SensitiveParameter;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 /**
  * Gli utenti non si eliminano: si disattivano con `active`.
@@ -57,5 +62,22 @@ class User extends Authenticatable
     public function hasPermission(Permission $permission): bool
     {
         return $this->active && $this->role->allows($permission);
+    }
+
+    /**
+     * Anche questa email parte dalla casella del negozio, quando c'è.
+     *
+     * @param  string  $token
+     */
+    public function sendPasswordResetNotification(#[SensitiveParameter] $token): void
+    {
+        $mail = app(ShopMailService::class);
+        $mail->use();
+
+        try {
+            $this->notify(new ResetPassword($token));
+        } catch (TransportExceptionInterface $exception) {
+            throw ValidationException::withMessages(['email' => 'L\'email non è partita. '.$mail->explain($exception).' Riprova tra un minuto.']);
+        }
     }
 }

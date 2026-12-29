@@ -3,7 +3,7 @@
 namespace App\Enums;
 
 /**
- * Cosa c'è in un PDF. Le fatture si aggiungono con i loro documenti.
+ * Cosa c'è in un PDF.
  */
 enum PrintedDocument: string
 {
@@ -11,4 +11,6 @@ enum PrintedDocument: string
     case Labels = 'etichette';
     /** `document_id` è la vendita. */
     case Receipt = 'ricevuta';
+    /** `document_id` è la fattura. */
+    case Invoice = 'fattura';
 }

@@ -17,6 +17,7 @@ use App\Models\Sale;
 use App\Models\SaleLine;
 use App\Models\User;
 use App\Models\Variant;
+use App\Support\InvoiceCustomer;
 use App\Support\Money;
 use App\Support\SalePayment;
 use Illuminate\Database\Eloquent\Collection;
@@ -26,8 +27,9 @@ use Illuminate\Support\Facades\DB;
  * Unico punto che scrive vendite, righe e pagamenti.
  *
  * L'ordine dei blocchi è sempre lo stesso: cassa, apertura, carrello, varianti
- * in ordine di id, prodotti. Così due casse che vendono gli stessi articoli si
- * aspettano, senza bloccarsi a vicenda.
+ * in ordine di id, prodotti e, per ultima, la numerazione delle fatture. Così
+ * due casse che vendono gli stessi articoli si aspettano, senza bloccarsi a
+ * vicenda.
  */
 class SaleService
 {
@@ -39,16 +41,19 @@ class SaleService
         private CartService $carts,
         private StockService $stock,
         private PricingService $pricing,
+        private InvoiceService $invoices,
     ) {}
 
     /**
      * Incassa il carrello della cassa: vendita, righe, pagamenti e movimenti,
      * tutto insieme o niente. Una richiesta già registrata dà la stessa vendita,
-     * con `wasRecentlyCreated` falso. La ricevuta si stampa dopo, con PrintService.
+     * con `wasRecentlyCreated` falso. Se c'è un cliente si emette anche la
+     * fattura: se non riesce, non resta neppure la vendita. Ricevuta e fattura si
+     * stampano dopo, con PrintService.
      */
-    public function sell(Register $register, SalePayment $payment, User $user): Sale
+    public function sell(Register $register, SalePayment $payment, User $user, ?InvoiceCustomer $customer = null): Sale
     {
-        return DB::transaction(function () use ($register, $payment, $user): Sale {
+        return DB::transaction(function () use ($register, $payment, $user, $customer): Sale {
             // Il blocco è la prima lettura: chi era in fila vede già il lavoro di chi è passato prima.
             $register = Register::query()->lockForUpdate()->findOrFail($register->id);
             $done = Sale::query()->where('client_uuid', $payment->clientUuid)->first();
@@ -121,6 +126,11 @@ class SaleService
             }
 
             $this->carts->discard($cart);
+
+            if ($customer !== null) {
+                // Per ultima: la riga della numerazione resta bloccata il meno possibile.
+                $this->invoices->issue($sale, $customer, $user);
+            }
 
             return $sale;
         }, self::ATTEMPTS);

@@ -4,6 +4,7 @@ import {
     ClipboardList,
     Diff,
     FileCheck,
+    FileText,
     FolderTree,
     LayoutGrid,
     MonitorSmartphone,
@@ -40,6 +41,7 @@ import { index as articlesIndex } from '@/routes/articles';
 import { index as brandsIndex } from '@/routes/brands';
 import { index as categoriesIndex } from '@/routes/categories';
 import { index as closingsIndex } from '@/routes/closings';
+import { index as invoicesIndex } from '@/routes/invoices';
 import { create as labelsCreate } from '@/routes/labels';
 import { index as printersIndex } from '@/routes/printers';
 import { index as printsIndex } from '@/routes/prints';
@@ -85,6 +87,12 @@ const menu: AppNavEntry[] = [
                 href: salesIndex(),
                 icon: ReceiptText,
                 permission: 'sales.create',
+            },
+            {
+                title: 'Fatture',
+                href: invoicesIndex(),
+                icon: FileText,
+                permission: 'reports.all',
             },
             {
                 title: 'Chiusure',

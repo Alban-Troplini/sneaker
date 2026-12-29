@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Enums\Permission;
 use App\Models\GoodsReceipt;
+use App\Models\Invoice;
 use App\Models\Sale;
 use App\Models\StockCount;
 use App\Models\Transfer;
@@ -48,6 +49,7 @@ class AppServiceProvider extends ServiceProvider
             'transfer' => Transfer::class,
             'stock_count' => StockCount::class,
             'sale' => Sale::class,
+            'invoice' => Invoice::class,
         ]);
 
         DB::prohibitDestructiveCommands(

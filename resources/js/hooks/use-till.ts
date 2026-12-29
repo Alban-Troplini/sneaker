@@ -1,6 +1,6 @@
 import { http, router } from '@inertiajs/react';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { close, open, reprint, sell, show } from '@/routes/till';
+import { close, customer, open, reprint, sell, show } from '@/routes/till';
 import {
     add,
     clear,
@@ -11,9 +11,13 @@ import {
     suspend,
     update,
 } from '@/routes/till/cart';
+import { email, print } from '@/routes/till/invoice';
 import type {
     AddedVariant,
     ClosingResult,
+    CustomerData,
+    CustomerForm,
+    InvoiceDelivery,
     SalePayment,
     SaleResult,
     TillSession,
@@ -29,6 +33,10 @@ type Answer = {
     search?: string;
     sale?: SaleResult['sale'];
     receipt?: SaleResult['receipt'];
+    invoice?: SaleResult['invoice'];
+    /** I dati del cliente controllati e messi in ordine. */
+    customer?: CustomerData;
+    customer_name?: string;
     closing?: ClosingResult;
 };
 
@@ -40,6 +48,8 @@ export type TillAnswer =
           message: string;
           /** Gli importi mostrati non valgono più: vanno riletti e confermati. */
           changed: boolean;
+          /** Cosa correggere, campo per campo. */
+          errors: Record<string, string>;
           /** La cassa di adesso, se si è riusciti a rileggerla. */
           state?: TillState;
       };
@@ -177,6 +187,7 @@ export function useTill(
                         ? (JSON.parse(response.data) as {
                               message: string;
                               changed?: boolean;
+                              errors?: Record<string, string[]>;
                           })
                         : null;
                 const now = await send(showCart(registerId)).catch(() => null);
@@ -185,6 +196,11 @@ export function useTill(
                     ok: false,
                     message: refused?.message ?? lost,
                     changed: refused?.changed ?? false,
+                    errors: Object.fromEntries(
+                        Object.entries(refused?.errors ?? {}).map(
+                            ([field, messages]) => [field, messages[0] ?? ''],
+                        ),
+                    ),
                     state: now?.state,
                 };
             }
@@ -303,7 +319,10 @@ export function useTill(
                 },
                 'Non si sa se la cassa è stata chiusa: controlla la connessione e riprova.',
             ),
-        sell: (payment: SalePayment) => {
+        sell: (
+            payment: SalePayment &
+                Partial<InvoiceDelivery> & { customer?: CustomerData },
+        ) => {
             setAdded(null);
 
             return ask(
@@ -317,6 +336,24 @@ export function useTill(
                 reprint({ register: registerId, sale: saleId }),
                 {},
                 'Ristampa non riuscita: controlla la connessione e riprova.',
+            ),
+        checkCustomer: (form: CustomerForm) =>
+            ask(
+                customer(),
+                form,
+                'Dati non controllati: controlla la connessione e riprova.',
+            ),
+        reprintInvoice: (saleId: number) =>
+            ask(
+                print({ register: registerId, sale: saleId }),
+                {},
+                'Ristampa non riuscita: controlla la connessione e riprova.',
+            ),
+        sendInvoice: (saleId: number, recipient: string) =>
+            ask(
+                email({ register: registerId, sale: saleId }),
+                { email: recipient },
+                'Invio non riuscito: controlla la connessione e riprova.',
             ),
     };
 }

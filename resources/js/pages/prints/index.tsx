@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Warning } from '@/components/warning';
 import { formatDateTime, formatLabels } from '@/lib/format';
 import { create as createLabels } from '@/routes/labels';
+import { show as showInvoice } from '@/routes/invoices';
 import { index, repeat } from '@/routes/prints';
 import { show as showReceipt } from '@/routes/receipts';
 import { show as showSale } from '@/routes/sales';
@@ -156,7 +157,7 @@ export default function PrintsIndex({
                     <EmptyState
                         icon={Printer}
                         title="Nessuna stampa"
-                        description="Qui compaiono le etichette e le ricevute mandate in stampa."
+                        description="Qui compaiono etichette, ricevute e fatture mandate in stampa."
                     />
                 )}
                 <Pagination pagination={pagination} />
@@ -188,7 +189,14 @@ function FolderWarning({ problem }: { problem: string }) {
 }
 
 function contentOf(job: PrintJob): string {
-    return job.document === 'ricevuta' ? 'Ricevuta' : formatLabels(job.pages);
+    switch (job.document) {
+        case 'ricevuta':
+            return 'Ricevuta';
+        case 'fattura':
+            return `Fattura ${job.invoice}`;
+        default:
+            return formatLabels(job.pages);
+    }
 }
 
 function PrintName({ job }: { job: PrintJob }) {
@@ -206,6 +214,14 @@ function PrintName({ job }: { job: PrintJob }) {
                     className="flex min-h-11 items-center text-sm font-normal text-primary underline underline-offset-4"
                 >
                     Vendita {job.sale_code}
+                </Link>
+            )}
+            {job.document === 'fattura' && job.document_id !== null && (
+                <Link
+                    href={showInvoice(job.document_id)}
+                    className="flex min-h-11 items-center text-sm font-normal text-primary underline underline-offset-4"
+                >
+                    Apri la fattura
                 </Link>
             )}
             {job.document === 'etichette' && job.document_id !== null && (
@@ -248,9 +264,9 @@ function RepeatButton({ job }: { job: PrintJob }) {
             }
             title="Ripetere la stampa?"
             description={
-                job.document === 'ricevuta'
-                    ? `Ricevuta ${job.sale_code} su ${job.printer}, con i prezzi della vendita.`
-                    : `${formatLabels(job.pages)} su ${job.printer}, con i prezzi di adesso.`
+                job.document === 'etichette'
+                    ? `${formatLabels(job.pages)} su ${job.printer}, con i prezzi di adesso.`
+                    : `${contentOf(job)} ${job.sale_code ?? ''} su ${job.printer}, con i prezzi della vendita.`
             }
             confirmLabel="Ripeti"
             onConfirm={() =>

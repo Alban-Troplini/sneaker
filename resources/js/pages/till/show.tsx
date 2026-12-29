@@ -1,4 +1,4 @@
-import { Head, router } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import { Check, ChevronDown, ShoppingBag } from 'lucide-react';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { MouseEvent } from 'react';
@@ -7,6 +7,7 @@ import { EmptyState } from '@/components/empty-state';
 import { ProductPicker } from '@/components/product-picker';
 import { ScanField } from '@/components/scan-field';
 import { TillCartLine } from '@/components/till-cart-line';
+import type { TillPayment } from '@/components/till-payment-dialog';
 import { TillPaymentDialog } from '@/components/till-payment-dialog';
 import { TillSaleDialog } from '@/components/till-sale-dialog';
 import {
@@ -37,8 +38,8 @@ import { cn } from '@/lib/utils';
 import { choose, products } from '@/routes/till';
 import type {
     Cart,
+    Invoicing,
     RegisterOption,
-    SalePayment,
     SaleResult,
     StockLocation,
     StockProduct,
@@ -51,6 +52,7 @@ type Props = {
     register: RegisterOption | null;
     state: TillState | null;
     shop_id: StockLocation['id'];
+    invoicing: Invoicing;
 };
 
 export default function TillShow({
@@ -58,6 +60,7 @@ export default function TillShow({
     register,
     state,
     shop_id: shopId,
+    invoicing,
 }: Props) {
     return (
         <>
@@ -70,6 +73,7 @@ export default function TillShow({
                     register={register}
                     initial={state}
                     shopId={shopId}
+                    invoicing={invoicing}
                 />
             ) : (
                 <ChooseRegister registers={registers} />
@@ -121,9 +125,11 @@ type TillProps = {
     register: RegisterOption;
     initial: TillState;
     shopId: number;
+    invoicing: Invoicing;
 };
 
-function Till({ registers, register, initial, shopId }: TillProps) {
+function Till({ registers, register, initial, shopId, invoicing }: TillProps) {
+    const { auth } = usePage().props;
     const field = useRef<HTMLInputElement>(null);
     const [search, setSearch] = useState('');
     const till = useTill(register.id, initial, setSearch);
@@ -133,7 +139,9 @@ function Till({ registers, register, initial, shopId }: TillProps) {
     /** Il carrello com'era quando si è premuto Incassa. */
     const [paying, setPaying] = useState<Cart | null>(null);
     const [notice, setNotice] = useState<string | null>(null);
-    const [sold, setSold] = useState<SaleResult | null>(null);
+    const [sold, setSold] = useState<
+        (SaleResult & { wantedInvoice: boolean }) | null
+    >(null);
     /** Un carrello si vende una volta sola: riprovando si manda lo stesso codice. */
     const request = useRef({ cart: 0, uuid: '' });
 
@@ -154,7 +162,7 @@ function Till({ registers, register, initial, shopId }: TillProps) {
         void till.scan(code);
     };
 
-    const pay = async (payment: Omit<SalePayment, 'client_uuid'>) => {
+    const pay = async (payment: TillPayment) => {
         if (request.current.cart !== payment.cart_id) {
             request.current = { cart: payment.cart_id, uuid: createUuid() };
         }
@@ -164,10 +172,15 @@ function Till({ registers, register, initial, shopId }: TillProps) {
             client_uuid: request.current.uuid,
         });
 
-        if (answer.ok && answer.data.sale && answer.data.receipt) {
+        if (answer.ok && answer.data.sale) {
             setPaying(null);
             setSearch('');
-            setSold({ sale: answer.data.sale, receipt: answer.data.receipt });
+            setSold({
+                sale: answer.data.sale,
+                receipt: answer.data.receipt ?? null,
+                invoice: answer.data.invoice ?? null,
+                wantedInvoice: payment.customer !== undefined,
+            });
         }
 
         return answer;
@@ -466,7 +479,13 @@ function Till({ registers, register, initial, shopId }: TillProps) {
                 <TillPaymentDialog
                     cart={paying}
                     notice={notice}
+                    invoicing={
+                        auth.user.permissions.includes('documents.issue')
+                            ? invoicing
+                            : null
+                    }
                     onPay={pay}
+                    onCheckCustomer={till.checkCustomer}
                     onClose={() => setPaying(null)}
                     onClosed={focusField}
                 />
@@ -475,7 +494,11 @@ function Till({ registers, register, initial, shopId }: TillProps) {
                 <TillSaleDialog
                     key={sold.sale.id}
                     result={sold}
+                    wantedInvoice={sold.wantedInvoice}
+                    mailReady={invoicing.mail_ready}
                     onReprint={till.reprint}
+                    onReprintInvoice={till.reprintInvoice}
+                    onSendInvoice={till.sendInvoice}
                     onClose={() => setSold(null)}
                     onClosed={focusField}
                 />

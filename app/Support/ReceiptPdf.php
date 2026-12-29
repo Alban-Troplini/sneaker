@@ -36,10 +36,11 @@ class ReceiptPdf extends DrawnPdf
      * Servono già caricati `session.register`, `user`, `payments` e, per le
      * righe, `variant.size` e `variant.product.brand`.
      */
-    public function __construct(Printer $printer, Sale $sale)
+    public function __construct(Printer $printer, Sale $sale, InvoiceCompany $company)
     {
         parent::__construct();
         $this->width = $printer->paper_width_mm;
+        $this->heading($company);
 
         $this->center('RICEVUTA DI VENDITA', $this->bold, 11);
         $this->center('Documento non fiscale', $this->bold, 9);
@@ -83,6 +84,43 @@ class ReceiptPdf extends DrawnPdf
         array_walk($this->draw, fn (Closure $step) => $step());
 
         return $this->canvas->output();
+    }
+
+    /**
+     * Chi vende, con i dati che ci sono: la ricevuta si stampa anche senza.
+     */
+    private function heading(InvoiceCompany $company): void
+    {
+        $rows = array_filter([
+            $company->address,
+            $company->place(),
+            $company->vat_number ? "P. IVA {$company->vat_number}" : null,
+            $company->tax_code && $company->tax_code !== $company->vat_number ? "C.F. {$company->tax_code}" : null,
+            $company->phone ? "Tel. {$company->phone}" : null,
+            $company->email,
+        ]);
+
+        if ($company->name !== null) {
+            $this->middle($company->name, $this->bold, 11);
+        }
+
+        foreach ($rows as $row) {
+            $this->middle($row, $this->regular, 8);
+        }
+
+        if ($rows !== [] || $company->name !== null) {
+            $this->rule();
+        }
+    }
+
+    /**
+     * Come `center`, ma va a capo se serve.
+     */
+    private function middle(string $text, string $font, float $size): void
+    {
+        foreach ($this->rows($text, $font, $size, $this->width - 2 * self::MARGIN) as $row) {
+            $this->center($row, $font, $size);
+        }
     }
 
     private function center(string $text, string $font, float $size): void

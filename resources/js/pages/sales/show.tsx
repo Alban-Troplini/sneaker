@@ -1,9 +1,15 @@
-import { Head, router, usePage } from '@inertiajs/react';
-import { Printer } from 'lucide-react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
+import { FileText, Printer } from 'lucide-react';
 import { useState } from 'react';
 import type { Column } from '@/components/data-table';
 import { DataTable } from '@/components/data-table';
+import {
+    InvoiceEmailsPanel,
+    InvoicePrintPanel,
+    ReprintInvoiceButton,
+} from '@/components/invoice-panels';
 import { PageHeader } from '@/components/page-header';
+import { SendInvoiceDialog } from '@/components/send-invoice-dialog';
 import { AmountRow } from '@/components/till-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -12,7 +18,8 @@ import { VariantName } from '@/components/variant-name';
 import { formatCents, formatDateTime } from '@/lib/format';
 import { paymentNames } from '@/lib/payments';
 import { index, reprint } from '@/routes/sales';
-import type { SaleDetail, SaleLine } from '@/types';
+import { create as createInvoice } from '@/routes/sales/invoice';
+import type { InvoiceDetail, SaleDetail, SaleLine } from '@/types';
 
 const columns: Column<SaleLine>[] = [
     {
@@ -71,9 +78,23 @@ function describeReceipt({ receipt }: SaleDetail): string {
         : `In attesa su ${receipt.printer}.`;
 }
 
-export default function ShowSale({ sale }: { sale: SaleDetail }) {
+type Props = {
+    sale: SaleDetail;
+    invoice: InvoiceDetail | null;
+    /** Vero se la fattura si può ancora fare: solo nel giorno della vendita. */
+    can_invoice: boolean;
+    mail_ready: boolean;
+};
+
+export default function ShowSale({
+    sale,
+    invoice,
+    can_invoice: canInvoice,
+    mail_ready: mailReady,
+}: Props) {
     const { auth } = usePage().props;
     const [printing, setPrinting] = useState(false);
+    const canIssue = auth.user.permissions.includes('documents.issue');
 
     return (
         <>
@@ -83,25 +104,40 @@ export default function ShowSale({ sale }: { sale: SaleDetail }) {
                     title={sale.code}
                     description={`${formatDateTime(sale.sold_at)}, ${sale.register}, venduta da ${sale.user}.`}
                     actions={
-                        auth.user.permissions.includes('documents.issue') && (
-                            <Button
-                                size="lg"
-                                disabled={printing}
-                                onClick={() =>
-                                    router.post(
-                                        reprint(sale.id),
-                                        {},
-                                        {
-                                            preserveScroll: true,
-                                            onStart: () => setPrinting(true),
-                                            onFinish: () => setPrinting(false),
-                                        },
-                                    )
-                                }
-                            >
-                                {printing ? <Spinner /> : <Printer />}
-                                Ristampa ricevuta
-                            </Button>
+                        canIssue && (
+                            <>
+                                {canInvoice && (
+                                    <Button asChild size="lg" variant="outline">
+                                        <Link href={createInvoice(sale.id)}>
+                                            <FileText />
+                                            Fai la fattura
+                                        </Link>
+                                    </Button>
+                                )}
+                                <Button
+                                    size="lg"
+                                    variant={invoice ? 'outline' : 'default'}
+                                    disabled={printing}
+                                    onClick={() =>
+                                        router.post(
+                                            reprint(sale.id),
+                                            {},
+                                            {
+                                                preserveScroll: true,
+                                                onStart: () =>
+                                                    setPrinting(true),
+                                                onFinish: () =>
+                                                    setPrinting(false),
+                                            },
+                                        )
+                                    }
+                                >
+                                    {printing ? <Spinner /> : <Printer />}
+                                    {sale.receipt === null
+                                        ? 'Stampa ricevuta'
+                                        : 'Ristampa ricevuta'}
+                                </Button>
+                            </>
                         )
                     }
                 />
@@ -150,6 +186,37 @@ export default function ShowSale({ sale }: { sale: SaleDetail }) {
                         </p>
                     </section>
                 </div>
+                {invoice && (
+                    <section className="grid gap-4">
+                        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+                            <div className="min-w-0">
+                                <h2 className="text-lg font-semibold">
+                                    Fattura {invoice.label}
+                                </h2>
+                                <p className="text-sm wrap-anywhere text-muted-foreground">
+                                    {invoice.customer},{' '}
+                                    {formatDateTime(invoice.issued_at)}
+                                </p>
+                            </div>
+                            {canIssue && (
+                                <div className="flex flex-col gap-2 sm:flex-row md:shrink-0">
+                                    <SendInvoiceDialog
+                                        invoice={invoice}
+                                        mailReady={mailReady}
+                                    />
+                                    <ReprintInvoiceButton invoice={invoice} />
+                                </div>
+                            )}
+                        </div>
+                        <div className="grid items-start gap-4 md:grid-cols-2">
+                            <InvoicePrintPanel print={invoice.print} />
+                            <InvoiceEmailsPanel
+                                emails={invoice.emails}
+                                mailReady={mailReady}
+                            />
+                        </div>
+                    </section>
+                )}
                 <p className="text-sm text-muted-foreground">
                     Una vendita non si modifica e non si elimina.
                 </p>

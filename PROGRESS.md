@@ -2,7 +2,7 @@
 
 Specifiche: https://claude.ai/artifact/9fXsTV5FzrHeThonPA5Z31
 
-**Prossimo passo: tappa 11, Fatture**
+**Prossimo passo: tappa 12, Resi e cambi**
 
 ## Tappe
 
@@ -17,7 +17,7 @@ Specifiche: https://claude.ai/artifact/9fXsTV5FzrHeThonPA5Z31
 - [x] 8. Stampa
 - [x] 9. Carrello
 - [x] 10. Vendita
-- [ ] 11. Fatture
+- [x] 11. Fatture
 - [ ] 12. Resi e cambi
 - [ ] 13. Promozioni
 - [ ] 14. Rating
@@ -156,7 +156,7 @@ I primi cinque si vedono con dati di esempio su `/componenti`, solo in sviluppo.
 - Ripetere rifà il PDF con i prezzi di adesso. Una stampa in attesa o in errore riparte sulla stessa riga, e il vecchio file in attesa si elimina; una già stampata crea una riga nuova. Quattro ripetizioni insieme, provate su MySQL, creano un solo file.
 - In `print_jobs` ci sono in più, rispetto alle specifiche, `labels` (le etichette richieste, per rifare il PDF), `error` e `sent_at`. Per le etichette `document_id` è il carico.
 - `/stampanti`: la migrazione crea Etichette 50 × 30, Ricevute 80 e Fatture 210 × 297 mm, valori provvisori. Il tipo non cambia dopo la creazione. Non si eliminano: si disattivano.
-- `/impostazioni` e tabella `settings`: per ora solo la cartella di stampa, di partenza `C:\scontrini`. Si legge con `ShopSettings`, che contiene i valori di partenza. Il salvataggio prova a scrivere un file.
+- `/impostazioni` e tabella `settings`: la cartella di stampa è di partenza `C:\scontrini`. Si legge con `ShopSettings`, che contiene i valori di partenza. Il salvataggio prova a scrivere un file.
 - `php artisan app:clean-prints` elimina i file in `stampati` più vecchi di 30 giorni. Lo avvia ogni giorno l'Utilità di pianificazione di Windows. I file in `errori` non si eliminano.
 - Etichette e stampe richiedono `labels.print`, stampanti e impostazioni `settings.manage`: oggi li ha solo l'amministratore.
 - Nei test, `UsesPrintFolder` crea una cartella vera e legge pagine e testi dei PDF.
@@ -201,6 +201,32 @@ I primi cinque si vedono con dati di esempio su `/componenti`, solo in sviluppo.
 - Provato su MySQL 8.0 con processi separati: ultimo pezzo su due casse, stessa richiesta quattro volte insieme, due dispositivi sullo stesso carrello, chiusura durante una vendita, quattro aperture e quattro ristampe insieme, 120 vendite su due casse con cambi di prezzo e trasferimenti. Giacenze, pagamenti, totali e attesi coincidono sempre.
 - Mancano la prova su carta della ricevuta e quella con un lettore, un tablet e un telefono veri.
 
+## Fatture (tappa 11)
+
+- `InvoiceService` è l'unico punto che scrive `invoices` e `document_sequences`. `SaleService::sell` riceve il cliente e chiama `issue` per ultima cosa, nella stessa transazione: se la fattura non riesce non resta neppure la vendita.
+- Ordine dei blocchi: quelli di `SaleService`, poi la riga di `document_sequences`. Numero e riga nascono con un solo `INSERT ... ON DUPLICATE KEY UPDATE`: leggere e poi scrivere farebbe bloccare a vicenda le prime due fatture dell'anno.
+- Numero `5/2027`, da 1 ogni anno. L'ora si legge dopo la fila, così date e numeri hanno lo stesso ordine; chi aspetta oltre la mezzanotte di Capodanno resta nell'anno in cui ha chiesto.
+- Fattura dopo la ricevuta (scelta di Alban): da `/vendite`, solo nello stesso giorno della vendita. Con la fattura la ricevuta si stampa solo se si spunta la casella.
+- IVA in `VatSummary`: si sommano gli importi di ogni aliquota, si ricava l'IVA (totale × aliquota ÷ (100 + aliquota)) e si arrotonda una volta sola al centesimo; l'imponibile è la differenza. La somma è sempre il totale pagato.
+- In `invoices` ci sono in più, rispetto alle specifiche, `company_data`, `lines_data` e `customer_name` (per la ricerca). PDF ed email leggono solo la fattura, mai catalogo e impostazioni. Il modello rifiuta modifiche ed eliminazioni.
+- Cliente: `InvoiceFields` ha le regole, `TaxCode` le cifre di controllo. Solo clienti italiani; codice destinatario e PEC facoltativi, se mancano si salva `0000000`; niente Pubblica Amministrazione. Un'azienda può avere solo il codice fiscale, come le associazioni.
+- Regime fiscale "da definire": facoltativo, non blocca le fatture. L'IVA è calcolata come in regime ordinario.
+- `InvoicePdf` usa `resources/views/pdf/invoice.blade.php`, sempre in A4. `PrintService::invoicePdf` dà lo stesso PDF a stampa ed email.
+- `ShopMailService` è la casella del negozio: rilegge le impostazioni a ogni invio, spiega gli errori e serve anche al recupero password. Senza casella vale il file `.env`, che in sviluppo scrive nei log.
+- La password della casella è cifrata con `APP_KEY` e alla pagina arriva solo `has_password`. Cambiando server, protezione o utente va riscritta.
+- `InvoiceMailService` crea insieme la riga di `email_logs` e il lavoro in coda. `SendInvoiceEmail` riprova ogni minuto per 7 giorni se il server non si raggiunge; se il server rifiuta, l'invio va in errore. Due invii allo stesso indirizzo non aspettano insieme.
+- `/fatture`: solo amministratore. Avvisa se un'email aspetta da più di 10 minuti: di solito manca internet o la coda è spenta.
+- `SaleAccess` dice chi vede una vendita e su quale cassa ristampa: vale anche per le fatture.
+- Nei test, `IssuesInvoices` prepara azienda, casella e clienti.
+- Provato su MySQL 8.0 con processi separati: prime due fatture dell'anno insieme, 240 vendite su sei casse con un guasto ogni quattro, stessa richiesta e stessa vendita da sei processi, Capodanno con l'orologio che avanza, invii e ristampe insieme. Nessun numero saltato o doppio.
+- Provato nel browser con un server SMTP finto. Mancano la prova con una casella vera e quella su carta.
+
+### Coda
+
+- Senza coda accesa le email restano in attesa. Vendite, fatture e stampe funzionano lo stesso.
+- In sviluppo: `php artisan queue:work` in un terminale aperto. Dopo aver cambiato il codice va riavviata: `php artisan queue:restart`, poi di nuovo il comando.
+- Sul server definitivo, un'attività pianificata di Windows ogni minuto, da creare in un prompt come amministratore: `schtasks /create /tn "Sneaker coda" /sc minute /mo 1 /ru SYSTEM /tr "C:\percorso\php.exe C:\percorso\sneaker\artisan queue:work --max-time=3600"`. Se la coda è già accesa Windows non ne avvia un'altra; se si ferma, riparte entro un minuto, anche dopo un riavvio.
+
 ## Rimandato
 
 - Appena si conoscono: modelli e formati veri delle stampanti, da scrivere in `/stampanti`, e chi sviluppa il servizio di stampa.
@@ -209,7 +235,7 @@ I primi cinque si vedono con dati di esempio su `/componenti`, solo in sviluppo.
 - Tappa 13: aggiungere il tipo `promozione` a `PriceKind` e il minimo degli ultimi 30 giorni a `PricingService`.
 - Tappa 16: nel backup va anche `storage/app/private/products`, non solo il database.
 - Tappa 16: utente MySQL dedicato con password al posto di `root`.
-- Tappa 11: dati dell'azienda in `/impostazioni`, da mettere anche in cima alla ricevuta (`ReceiptPdf`). Tappa 12: giorni di reso.
+- Tappa 12: giorni di reso in `/impostazioni`, in un riquadro suo.
 - Tappa 16: attività pianificata per `app:clean-prints` e cartella di stampa sul server definitivo.
 - Tappa 12: togliere da `CartController::scan` il messaggio sui codici di vendita e aprire il reso.
 - Tappa 12: in `payments` aggiungere `return_id`. I rimborsi in contanti, negativi, entrano già da soli negli attesi.
@@ -217,4 +243,8 @@ I primi cinque si vedono con dati di esempio su `/componenti`, solo in sviluppo.
 - Tappa 15: una variante mai caricata ha `unit_cost` zero: nei margini va segnalata, non contata come guadagno pieno. Le anomalie sono le righe con `stock_anomaly` o `inactive`.
 - Da decidere: prelievi e versamenti durante il giorno. Oggi chi toglie contanti dal cassetto trova una differenza alla chiusura.
 - Tappa 13: `PricingService::pricesAt` legge solo il listino; con le promozioni deve dare il prezzo che valeva davvero.
-- Tappa 11: con la casella email configurata, provare il recupero password. Per ora l'email finisce in `storage/logs`.
+- Quando c'è la casella vera: scriverla in `/impostazioni`, inviare l'email di prova, provare una fattura e il recupero password.
+- Commercialista, prima dell'apertura: regime fiscale, dicitura di cortesia, fattura chiesta dopo la ricevuta. In regime forfettario la fattura va rifatta senza IVA.
+- Tappa 12, nota di credito: aggiungere un caso a `InvoiceType`, `return_id` e `related_invoice_id` in `invoices` (ci sono già, manca la chiave esterna verso `returns`). `sale_id` resta vuoto, perché di una vendita ci possono essere più note. La numerazione riparte da 1 in una serie sua. Una vendita con un reso non va più fatturata da `/vendite`: aggiungere il controllo in `InvoiceService::issueLater`.
+- Tappa 16: partire da un database senza vendite e fatture di prova, altrimenti la numerazione non comincia da 1.
+- Tappa 16: attività pianificata per la coda (comandi nella sezione Fatture). La `APP_KEY` va conservata con il backup: senza, la password della casella non si legge più e va riscritta.

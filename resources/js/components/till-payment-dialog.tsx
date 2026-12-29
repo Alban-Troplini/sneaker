@@ -1,6 +1,9 @@
+import { FileText, Mail, Pencil, Printer, ReceiptText } from 'lucide-react';
 import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
+import { CustomerFields, focusFirstError } from '@/components/customer-fields';
 import { MoneyField } from '@/components/money-field';
+import { emailDetail, OptionRow } from '@/components/option-row';
 import { AmountRow, BigAmount, TillDialog } from '@/components/till-dialog';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
@@ -13,10 +16,21 @@ import {
     formatPieces,
     inputToCents,
 } from '@/lib/format';
+import { emptyCustomer, invoicingProblem } from '@/lib/invoices';
 import { cartChanges, roundAmounts } from '@/lib/payments';
-import type { Cart, SalePayment } from '@/types';
+import type {
+    Cart,
+    CustomerData,
+    CustomerForm,
+    InvoiceDelivery,
+    Invoicing,
+    SalePayment,
+} from '@/types';
 
 type Method = 'contanti' | 'carta' | 'misto';
+
+const choice =
+    'h-12 text-base data-[state=on]:bg-primary data-[state=on]:text-primary-foreground';
 
 const methods: { value: Method; label: string }[] = [
     { value: 'contanti', label: 'Contanti' },
@@ -24,12 +38,22 @@ const methods: { value: Method; label: string }[] = [
     { value: 'misto', label: 'Misto' },
 ];
 
+/** Il cliente già controllato dal server. */
+type ReadyCustomer = { data: CustomerData; name: string };
+
+/** Cosa manda la finestra: con il cliente si fa la fattura. */
+export type TillPayment = Omit<SalePayment, 'client_uuid'> &
+    Partial<InvoiceDelivery> & { customer?: CustomerData };
+
 type Props = {
     /** Il carrello di quando si è premuto Incassa: il totale mostrato non cambia da solo. */
     cart: Cart;
     /** Un avviso di chi sta fuori, per esempio una lettura ignorata. */
     notice: string | null;
-    onPay: (payment: Omit<SalePayment, 'client_uuid'>) => Promise<TillAnswer>;
+    /** Vuota per chi non può emettere fatture. */
+    invoicing: Invoicing | null;
+    onPay: (payment: TillPayment) => Promise<TillAnswer>;
+    onCheckCustomer: (form: CustomerForm) => Promise<TillAnswer>;
     onClose: () => void;
     onClosed: () => void;
 };
@@ -37,7 +61,9 @@ type Props = {
 export function TillPaymentDialog({
     cart: initial,
     notice,
+    invoicing,
     onPay,
+    onCheckCustomer,
     onClose,
     onClosed,
 }: Props) {
@@ -50,6 +76,18 @@ export function TillPaymentDialog({
     const [error, setError] = useState<string | null>(null);
     const [sending, setSending] = useState(false);
     const locked = useRef(false);
+    const [customer, setCustomer] = useState<ReadyCustomer | null>(null);
+    /** Quello che si sta scrivendo; vuoto se si guarda il pagamento. */
+    const [editing, setEditing] = useState(false);
+    const [form, setForm] = useState(emptyCustomer);
+    const [invoice, setInvoice] = useState(false);
+    const [delivery, setDelivery] = useState<InvoiceDelivery>({
+        print_invoice: true,
+        print_receipt: false,
+        email_invoice: true,
+    });
+    const canEmail =
+        invoicing?.mail_ready === true && Boolean(customer?.data.email);
 
     /** Come si divide un totale con ciò che è scritto adesso; null se non basta. */
     const split = (total: number) => {
@@ -96,6 +134,13 @@ export function TillPaymentDialog({
             cash_cents: cash,
             card_cents: cardCents,
             cash_received_cents: cash > 0 ? given : null,
+            ...(invoice && customer
+                ? {
+                      ...delivery,
+                      email_invoice: delivery.email_invoice && canEmail,
+                      customer: customer.data,
+                  }
+                : {}),
         });
 
         locked.current = false;
@@ -112,6 +157,25 @@ export function TillPaymentDialog({
             setError(answer.message);
         }
     };
+
+    if (editing) {
+        return (
+            <CustomerDialog
+                form={form}
+                onChange={setForm}
+                onCheck={onCheckCustomer}
+                onReady={(ready) => {
+                    setCustomer(ready);
+                    setInvoice(true);
+                    setEditing(false);
+                }}
+                // Senza un cliente già controllato si torna alla ricevuta.
+                onBack={() => setEditing(false)}
+                onClose={onClose}
+                onClosed={onClosed}
+            />
+        );
+    }
 
     if (changed) {
         const parts = split(changed.total_cents);
@@ -212,6 +276,53 @@ export function TillPaymentDialog({
                     detail={`${formatPieces(cart.pieces)}, IVA inclusa`}
                     cents={cart.total_cents}
                 />
+                {invoicing && (
+                    <ToggleGroup
+                        type="single"
+                        variant="outline"
+                        aria-label="Documento"
+                        className="grid grid-cols-2"
+                        value={invoice ? 'fattura' : 'ricevuta'}
+                        onValueChange={(value) => {
+                            const problem = invoicingProblem(invoicing);
+
+                            if (value === 'ricevuta') {
+                                setInvoice(false);
+                                setError(null);
+                            } else if (value === 'fattura' && problem) {
+                                setError(problem);
+                            } else if (value === 'fattura') {
+                                setError(null);
+                                setInvoice(customer !== null);
+                                setEditing(customer === null);
+                            }
+                        }}
+                    >
+                        <ToggleGroupItem value="ricevuta" className={choice}>
+                            <ReceiptText aria-hidden="true" />
+                            Ricevuta
+                        </ToggleGroupItem>
+                        <ToggleGroupItem value="fattura" className={choice}>
+                            <FileText aria-hidden="true" />
+                            Fattura
+                        </ToggleGroupItem>
+                    </ToggleGroup>
+                )}
+                {invoicing && invoice && customer && (
+                    <InvoiceOptions
+                        customer={customer}
+                        delivery={delivery}
+                        canEmail={canEmail}
+                        mailReady={invoicing.mail_ready}
+                        onEdit={() => setEditing(true)}
+                        onChange={(change) =>
+                            setDelivery((current) => ({
+                                ...current,
+                                ...change,
+                            }))
+                        }
+                    />
+                )}
                 <ToggleGroup
                     type="single"
                     variant="outline"
@@ -229,7 +340,7 @@ export function TillPaymentDialog({
                         <ToggleGroupItem
                             key={value}
                             value={value}
-                            className="h-12 text-base data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
+                            className={choice}
                         >
                             {label}
                         </ToggleGroupItem>
@@ -319,6 +430,174 @@ export function TillPaymentDialog({
                 </div>
             </form>
         </TillDialog>
+    );
+}
+
+type CustomerDialogProps = {
+    form: CustomerForm;
+    onChange: (form: CustomerForm) => void;
+    onCheck: (form: CustomerForm) => Promise<TillAnswer>;
+    onReady: (customer: ReadyCustomer) => void;
+    onBack: () => void;
+    onClose: () => void;
+    onClosed: () => void;
+};
+
+/** I dati del cliente: si torna al pagamento solo quando il server li accetta. */
+function CustomerDialog({
+    form,
+    onChange,
+    onCheck,
+    onReady,
+    onBack,
+    onClose,
+    onClosed,
+}: CustomerDialogProps) {
+    const element = useRef<HTMLFormElement>(null);
+    const [errors, setErrors] = useState<Record<string, string>>({});
+    const [problem, setProblem] = useState<string | null>(null);
+    const [checking, setChecking] = useState(false);
+
+    const check = async (event: FormEvent) => {
+        event.preventDefault();
+        setChecking(true);
+        const answer = await onCheck(form);
+        setChecking(false);
+
+        if (answer.ok && answer.data.customer) {
+            onReady({
+                data: answer.data.customer,
+                name: answer.data.customer_name ?? '',
+            });
+        } else if (!answer.ok) {
+            const wrong = Object.keys(answer.errors).length > 0;
+            setErrors(answer.errors);
+            setProblem(wrong ? null : answer.message);
+            focusFirstError(element.current);
+        }
+    };
+
+    return (
+        <TillDialog
+            title="Dati del cliente"
+            description="Si salvano solo in questa fattura."
+            onClose={onClose}
+            onClosed={onClosed}
+        >
+            <form
+                ref={element}
+                onSubmit={(event) => void check(event)}
+                className="grid gap-4"
+                noValidate
+            >
+                <CustomerFields
+                    value={form}
+                    errors={errors}
+                    onChange={(field, value) => {
+                        onChange({ ...form, [field]: value });
+                        // Cambiando tipo di cliente cambiano anche le regole.
+                        setErrors(
+                            field === 'kind'
+                                ? {}
+                                : Object.fromEntries(
+                                      Object.entries(errors).filter(
+                                          ([name]) => name !== field,
+                                      ),
+                                  ),
+                        );
+                    }}
+                />
+                {problem && <Warning title={problem} />}
+                <div className="grid grid-cols-[1fr_2fr] gap-2">
+                    <Button
+                        type="button"
+                        variant="outline"
+                        className="h-12"
+                        disabled={checking}
+                        onClick={onBack}
+                    >
+                        Indietro
+                    </Button>
+                    <Button
+                        type="submit"
+                        className="h-12 text-base"
+                        disabled={checking}
+                    >
+                        {checking && <Spinner />}
+                        Continua
+                    </Button>
+                </div>
+            </form>
+        </TillDialog>
+    );
+}
+
+type InvoiceOptionsProps = {
+    customer: ReadyCustomer;
+    delivery: InvoiceDelivery;
+    canEmail: boolean;
+    mailReady: boolean;
+    onEdit: () => void;
+    onChange: (change: Partial<InvoiceDelivery>) => void;
+};
+
+/** A chi va la fattura e cosa farne appena incassato. */
+function InvoiceOptions({
+    customer: { data, name },
+    delivery,
+    canEmail,
+    mailReady,
+    onEdit,
+    onChange,
+}: InvoiceOptionsProps) {
+    return (
+        <>
+            <div className="flex items-center gap-3 rounded-lg border bg-muted/50 py-2 pr-2 pl-4">
+                <p className="min-w-0 flex-1 text-sm">
+                    <span className="block font-medium wrap-anywhere">
+                        {name}
+                    </span>
+                    <span className="block text-xs wrap-anywhere text-muted-foreground">
+                        {data.vat_number
+                            ? `P. IVA ${data.vat_number}`
+                            : `C.F. ${data.tax_code}`}{' '}
+                        · {data.city} ({data.province})
+                    </span>
+                </p>
+                <Button
+                    type="button"
+                    variant="outline"
+                    className="h-11"
+                    onClick={onEdit}
+                >
+                    <Pencil />
+                    Modifica
+                </Button>
+            </div>
+            <div className="grid gap-2 sm:grid-cols-2">
+                <OptionRow
+                    label="Stampa"
+                    detail="Fattura in A4"
+                    icon={<Printer />}
+                    checked={delivery.print_invoice}
+                    onChange={(checked) => onChange({ print_invoice: checked })}
+                />
+                <OptionRow
+                    label="Invia per email"
+                    detail={emailDetail(data.email, mailReady)}
+                    icon={<Mail />}
+                    checked={delivery.email_invoice && canEmail}
+                    disabled={!canEmail}
+                    onChange={(checked) => onChange({ email_invoice: checked })}
+                />
+            </div>
+            <OptionRow
+                label="Stampa anche la ricevuta"
+                icon={<ReceiptText />}
+                checked={delivery.print_receipt}
+                onChange={(checked) => onChange({ print_receipt: checked })}
+            />
+        </>
     );
 }
 

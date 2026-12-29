@@ -7,7 +7,9 @@ use App\Http\Controllers\Controller;
 use App\Models\Location;
 use App\Models\Product;
 use App\Models\Register;
+use App\Services\ShopMailService;
 use App\Support\CartOverview;
+use App\Support\ShopSettings;
 use App\Support\StockOverview;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
@@ -28,7 +30,7 @@ class TillController extends Controller
 
     private const PER_LIST = 20;
 
-    public function show(Request $request, CartOverview $overview): Response
+    public function show(Request $request, CartOverview $overview, ShopSettings $settings, ShopMailService $mail): Response
     {
         $registers = Register::query()->where('active', true)->orderBy('id')->get(['id', 'name']);
         $register = $registers->firstWhere('id', (int) $request->cookie(self::COOKIE));
@@ -38,6 +40,11 @@ class TillController extends Controller
             'register' => $register?->only(['id', 'name']),
             'state' => $register === null ? null : $overview->state($register),
             'shop_id' => Location::ofType(LocationType::Shop)->id,
+            'invoicing' => [
+                // Cosa manca tra i dati dell'azienda: senza, si dà solo la ricevuta.
+                'missing' => $settings->company()->missing(),
+                'mail_ready' => $mail->isReady(),
+            ],
         ]);
     }
 

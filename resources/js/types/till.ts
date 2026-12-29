@@ -1,3 +1,4 @@
+import type { InvoiceResult } from './invoices';
 import type { VariantLabel } from './stock';
 
 export type RegisterOption = { id: number; name: string };
@@ -95,7 +96,12 @@ export type ClosedSale = {
     change_cents: number;
 };
 
-export type SaleResult = { sale: ClosedSale; receipt: ReceiptResult };
+export type SaleResult = {
+    sale: ClosedSale;
+    /** Vuota se è stata chiesta solo la fattura. */
+    receipt: ReceiptResult | null;
+    invoice: InvoiceResult | null;
+};
 
 export type ClosingResult = {
     opening_cents: number;

@@ -6,6 +6,7 @@ import { EmptyState } from '@/components/empty-state';
 import { PageHeader } from '@/components/page-header';
 import { Pagination } from '@/components/pagination';
 import { RowLink } from '@/components/row-link';
+import { Badge } from '@/components/ui/badge';
 import { formatCents, formatDateTime, formatPieces } from '@/lib/format';
 import { describePayments } from '@/lib/payments';
 import { index, show, unlock } from '@/routes/sales';
@@ -54,6 +55,11 @@ const columns: Column<SaleListItem>[] = [
                 <span className="block text-xs text-muted-foreground">
                     {formatPieces(sale.pieces)}
                 </span>
+                {sale.invoice && (
+                    <Badge variant="outline" className="mt-1">
+                        Fattura {sale.invoice}
+                    </Badge>
+                )}
             </>
         ),
     },
@@ -88,7 +94,7 @@ export default function SalesIndex({ sales, pagination, all, locked }: Props) {
                     description={
                         all
                             ? 'Le vendite di tutti, dalla più recente.'
-                            : 'Le tue vendite, dalla più recente. Apri una vendita per ristampare la ricevuta.'
+                            : 'Le tue vendite, dalla più recente. Apri una vendita per ristampare ricevuta o fattura.'
                     }
                 />
                 {locked && (

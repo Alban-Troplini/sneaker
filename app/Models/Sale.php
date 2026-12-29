@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\InvoiceType;
 use App\Enums\PaymentMethod;
 use App\Support\ScanCode;
 use Carbon\CarbonImmutable;
@@ -9,6 +10,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Str;
 use LogicException;
 
@@ -28,6 +30,7 @@ use LogicException;
  * @property-read User $user
  * @property-read Collection<int, SaleLine> $lines
  * @property-read Collection<int, Payment> $payments
+ * @property-read Invoice|null $invoice la fattura, non le note di credito
  */
 class Sale extends Model
 {
@@ -108,5 +111,13 @@ class Sale extends Model
     public function payments(): HasMany
     {
         return $this->hasMany(Payment::class);
+    }
+
+    /**
+     * @return HasOne<Invoice, $this>
+     */
+    public function invoice(): HasOne
+    {
+        return $this->hasOne(Invoice::class)->where('type', InvoiceType::Invoice);
     }
 }

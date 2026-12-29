@@ -31,11 +31,13 @@ export type PrintStatus = 'in_attesa' | 'stampata' | 'errore';
 export type PrintJob = {
     id: number;
     /** Gli stessi valori di App\Enums\PrintedDocument. */
-    document: 'etichette' | 'ricevuta';
-    /** Il carico da cui nascono le etichette, se c'è, oppure la vendita. */
+    document: 'etichette' | 'ricevuta' | 'fattura';
+    /** Il carico da cui nascono le etichette, se c'è, la vendita o la fattura. */
     document_id: number | null;
     /** Il codice della vendita, solo per le ricevute. */
     sale_code: string | null;
+    /** Il numero della fattura, per esempio 5/2027. */
+    invoice: string | null;
     pages: number;
     printer: string;
     user: string;

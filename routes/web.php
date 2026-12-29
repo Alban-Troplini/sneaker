@@ -12,6 +12,8 @@ use App\Http\Controllers\Catalog\SizeSystemController;
 use App\Http\Controllers\Catalog\VariantGridController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\Invoices\InvoiceController;
+use App\Http\Controllers\Invoices\SaleInvoiceController;
 use App\Http\Controllers\Printing\LabelController;
 use App\Http\Controllers\Printing\PrinterController;
 use App\Http\Controllers\Printing\PrintJobController;
@@ -65,16 +67,25 @@ Route::middleware('auth')->group(function () {
         Route::post('cassa/{register}/apertura', [CheckoutController::class, 'open'])->name('till.open');
         Route::post('aperture/{session}/chiusura', [CheckoutController::class, 'close'])->name('till.close');
         Route::post('cassa/{register}/vendite', [CheckoutController::class, 'sell'])->name('till.sell');
-        Route::post('cassa/{register}/vendite/{sale}/ricevuta', [CheckoutController::class, 'reprint'])
-            ->can(Permission::IssueDocuments)
-            ->name('till.reprint');
+        Route::middleware('can:'.Permission::IssueDocuments->value)->group(function () {
+            Route::post('cassa/cliente', [CheckoutController::class, 'customer'])->name('till.customer');
+            Route::post('cassa/{register}/vendite/{sale}/ricevuta', [CheckoutController::class, 'reprint'])->name('till.reprint');
+            Route::post('cassa/{register}/vendite/{sale}/fattura/stampa', [CheckoutController::class, 'reprintInvoice'])->name('till.invoice.print');
+            Route::post('cassa/{register}/vendite/{sale}/fattura/email', [CheckoutController::class, 'sendInvoice'])->name('till.invoice.email');
+        });
 
         // Ognuno le proprie; l'amministratore quelle di tutti.
         Route::get('vendite', [SaleController::class, 'index'])->name('sales.index');
         Route::get('vendite/{sale}', [SaleController::class, 'show'])->whereNumber('sale')->name('sales.show');
-        Route::post('vendite/{sale}/ricevuta', [SaleController::class, 'reprint'])
-            ->can(Permission::IssueDocuments)
-            ->name('sales.reprint');
+        Route::middleware('can:'.Permission::IssueDocuments->value)->group(function () {
+            Route::post('vendite/{sale}/ricevuta', [SaleController::class, 'reprint'])->name('sales.reprint');
+
+            // Chi vede la vendita può anche fatturarla, ristampare la fattura e inviarla.
+            Route::get('vendite/{sale}/fattura', [SaleInvoiceController::class, 'create'])->name('sales.invoice.create');
+            Route::post('vendite/{sale}/fattura', [SaleInvoiceController::class, 'store'])->name('sales.invoice.store');
+            Route::post('fatture/{invoice}/stampa', [InvoiceController::class, 'reprint'])->name('invoices.print');
+            Route::post('fatture/{invoice}/email', [InvoiceController::class, 'send'])->name('invoices.email');
+        });
     });
 
     Route::middleware('can:'.Permission::ViewStock->value)->group(function () {
@@ -100,6 +111,8 @@ Route::middleware(['auth', RequirePasswordAfterPin::class])->group(function () {
         ->name('dashboard');
 
     Route::middleware('can:'.Permission::ViewAllReports->value)->group(function () {
+        Route::get('fatture', [InvoiceController::class, 'index'])->name('invoices.index');
+        Route::get('fatture/{invoice}', [InvoiceController::class, 'show'])->name('invoices.show');
         Route::get('chiusure', ClosingController::class)->name('closings.index');
         Route::get('vendite/tutte', [SaleController::class, 'unlock'])->name('sales.unlock');
     });
@@ -199,6 +212,9 @@ Route::middleware(['auth', RequirePasswordAfterPin::class])->group(function () {
 
         Route::get('impostazioni', [ShopSettingsController::class, 'edit'])->name('shop-settings.edit');
         Route::put('impostazioni', [ShopSettingsController::class, 'update'])->name('shop-settings.update');
+        Route::put('impostazioni/azienda', [ShopSettingsController::class, 'company'])->name('shop-settings.company');
+        Route::put('impostazioni/email', [ShopSettingsController::class, 'mailbox'])->name('shop-settings.mailbox');
+        Route::post('impostazioni/email/prova', [ShopSettingsController::class, 'testMailbox'])->name('shop-settings.mailbox.test');
 
         Route::get('utenti', [UserController::class, 'index'])->name('users.index');
         Route::get('utenti/nuovo', [UserController::class, 'create'])->name('users.create');

@@ -2,15 +2,14 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\Permission;
 use App\Enums\PrintStatus;
 use App\Exceptions\PrintRefused;
-use App\Http\Controllers\Till\TillController;
-use App\Http\Middleware\RequirePasswordAfterPin;
-use App\Models\Register;
 use App\Models\Sale;
 use App\Services\PrintService;
+use App\Services\ShopMailService;
+use App\Support\InvoiceOverview;
 use App\Support\PageLinks;
+use App\Support\SaleAccess;
 use App\Support\SaleOverview;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -25,14 +24,14 @@ class SaleController extends Controller
 {
     private const PER_PAGE = 25;
 
-    public function __construct(private SaleOverview $overview, private PrintService $prints) {}
+    public function __construct(private SaleOverview $overview, private PrintService $prints, private SaleAccess $access, private InvoiceOverview $invoices) {}
 
     public function index(Request $request): Response
     {
-        $all = $this->seesAll($request);
+        $all = $this->access->seesAll($request);
 
         $sales = Sale::query()
-            ->with(SaleOverview::RELATIONS)
+            ->with([...SaleOverview::RELATIONS, 'invoice'])
             ->withSum('lines as pieces', 'qty')
             ->when(! $all, fn ($query) => $query->where('user_id', $request->user()->id))
             ->orderByDesc('sold_at')
@@ -43,11 +42,12 @@ class SaleController extends Controller
             'sales' => array_map(fn (Sale $sale) => [
                 ...$this->overview->summary($sale),
                 'pieces' => (int) $sale->getAttribute('pieces'),
+                'invoice' => $sale->invoice?->label(),
             ], $sales->items()),
             'pagination' => PageLinks::from($sales),
             'all' => $all,
             // L'amministratore entrato con il PIN vede solo le proprie, finché non dà la password.
-            'locked' => ! $all && $this->maySeeAll($request),
+            'locked' => ! $all && $this->access->maySeeAll($request),
         ]);
     }
 
@@ -59,10 +59,10 @@ class SaleController extends Controller
         return to_route('sales.index');
     }
 
-    public function show(Request $request, Sale $sale): Response|RedirectResponse
+    public function show(Request $request, Sale $sale, ShopMailService $mail): Response|RedirectResponse
     {
-        if (! $this->canSee($request, $sale)) {
-            abort_unless($this->maySeeAll($request) && $request->user()->password !== null, 403);
+        if (! $this->access->canSee($request, $sale)) {
+            abort_unless($this->access->maySeeAll($request) && $request->user()->password !== null, 403);
 
             return redirect()->guest(route('password.confirm'));
         }
@@ -70,7 +70,13 @@ class SaleController extends Controller
         $receipt = $this->prints->lastReceipt($sale);
         $this->prints->sync($receipt === null ? [] : [$receipt]);
 
-        return Inertia::render('sales/show', ['sale' => $this->overview->detail($sale, $receipt)]);
+        return Inertia::render('sales/show', [
+            'sale' => $this->overview->detail($sale, $receipt),
+            'invoice' => $sale->invoice === null ? null : $this->invoices->detail($sale->invoice),
+            // La fattura si aggiunge solo nello stesso giorno della vendita.
+            'can_invoice' => $sale->invoice === null && $sale->sold_at->isToday(),
+            'mail_ready' => $mail->isReady(),
+        ]);
     }
 
     /**
@@ -78,10 +84,9 @@ class SaleController extends Controller
      */
     public function reprint(Request $request, Sale $sale): RedirectResponse
     {
-        abort_unless($this->canSee($request, $sale), 403);
+        abort_unless($this->access->canSee($request, $sale), 403);
 
-        $register = Register::query()->where('active', true)->find((int) $request->cookie(TillController::COOKIE))
-            ?? $sale->session->register;
+        $register = $this->access->register($request, $sale);
 
         try {
             $job = $this->prints->printReceipt($sale, $register, $request->user());
@@ -95,20 +100,5 @@ class SaleController extends Controller
             : ['type' => 'error', 'message' => "Ricevuta non stampata. {$problem}"]);
 
         return to_route('sales.show', $sale);
-    }
-
-    private function canSee(Request $request, Sale $sale): bool
-    {
-        return $sale->user_id === $request->user()->id || $this->seesAll($request);
-    }
-
-    private function seesAll(Request $request): bool
-    {
-        return $this->maySeeAll($request) && RequirePasswordAfterPin::isUnlocked($request);
-    }
-
-    private function maySeeAll(Request $request): bool
-    {
-        return $request->user()->hasPermission(Permission::ViewAllReports);
     }
 }
