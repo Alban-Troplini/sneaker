@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Invoice;
 use App\Models\PrintJob;
 use App\Models\Sale;
+use App\Models\SaleReturn;
 use App\Services\PrintService;
 use App\Support\PageLinks;
 use Illuminate\Http\RedirectResponse;
@@ -44,8 +45,12 @@ class PrintJobController extends Controller
 
         $invoices = Invoice::query()
             ->whereKey(collect($jobs->items())->where('document_type', PrintedDocument::Invoice)->pluck('document_id'))
-            ->get(['id', 'number', 'year'])
+            ->get(['id', 'type', 'number', 'year'])
             ->keyBy('id');
+
+        $returns = SaleReturn::query()
+            ->whereKey(collect($jobs->items())->where('document_type', PrintedDocument::Return)->pluck('document_id'))
+            ->pluck('code', 'id');
 
         return Inertia::render('prints/index', [
             'jobs' => array_map(fn (PrintJob $job) => [
@@ -54,6 +59,8 @@ class PrintJobController extends Controller
                 'document_id' => $job->document_id,
                 'sale_code' => $job->document_type === PrintedDocument::Receipt ? $codes->get($job->document_id) : null,
                 'invoice' => $job->document_type === PrintedDocument::Invoice ? $invoices->get($job->document_id)?->label() : null,
+                'credit_note' => $job->document_type === PrintedDocument::Invoice && $invoices->get($job->document_id)?->isCreditNote() === true,
+                'return_code' => $job->document_type === PrintedDocument::Return ? $returns->get($job->document_id) : null,
                 'pages' => $job->pages(),
                 'printer' => $job->printer->name,
                 'user' => $job->user->name,

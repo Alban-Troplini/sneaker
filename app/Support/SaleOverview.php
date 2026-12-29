@@ -7,6 +7,7 @@ use App\Models\Payment;
 use App\Models\PrintJob;
 use App\Models\Sale;
 use App\Models\SaleLine;
+use App\Models\SaleReturn;
 
 /**
  * Le vendite come le vedono le pagine. Le leggono i venditori: niente costi,
@@ -30,18 +31,23 @@ class SaleOverview
             'register' => $sale->session->register->name,
             'total_cents' => $sale->total_cents,
             'payments' => $sale->payments
+                ->where('exchanged', false)
                 ->map(fn (Payment $payment) => $payment->only(['method', 'amount_cents']))
                 ->values()
                 ->all(),
+            // In un cambio, la parte pagata con i pezzi resi.
+            'exchanged_cents' => $sale->exchangedCents(),
         ];
     }
 
     /**
+     * @param  callable(SaleReturn): bool  $canSeeReturn  un reso registrato da un altro si vede, ma non si apre
      * @return array<string, mixed>
      */
-    public function detail(Sale $sale, ?PrintJob $receipt): array
+    public function detail(Sale $sale, ?PrintJob $receipt, callable $canSeeReturn): array
     {
-        $sale->load([...self::RELATIONS, 'lines.variant.size', 'lines.variant.product.brand']);
+        $sale->load([...self::RELATIONS, 'lines.variant.size', 'lines.variant.product.brand', 'returns.creditNote', 'exchangedFrom']);
+        $balance = SaleBalance::of($sale);
 
         return [
             ...$this->summary($sale),
@@ -51,12 +57,27 @@ class SaleOverview
                 'id' => $line->id,
                 ...$line->variant->label(),
                 'qty' => $line->qty,
+                'returned' => $balance->returned($line->id),
                 'unit_price_cents' => $line->unit_price_cents,
                 'total_cents' => $line->qty * $line->unit_price_cents,
                 'stock_anomaly' => $line->stock_anomaly,
                 'inactive' => $line->inactive,
             ])->all(),
             'receipt' => $this->receipt($receipt),
+            'returns' => $sale->returns->map(fn (SaleReturn $return) => [
+                'id' => $return->id,
+                'code' => $return->code,
+                'returned_at' => $return->returned_at->toIso8601String(),
+                'outcome' => $return->outcome->value,
+                'total_cents' => $return->total_cents,
+                'credit_note' => $return->creditNote?->label(),
+                'can_open' => $canSeeReturn($return),
+            ])->all(),
+            'exchanged_from' => $sale->exchangedFrom === null ? null : [
+                ...$sale->exchangedFrom->only(['id', 'code']),
+                'can_open' => $canSeeReturn($sale->exchangedFrom),
+            ],
+            'remaining_pieces' => $balance->remainingPieces(),
         ];
     }
 

@@ -8,7 +8,7 @@ import { Pagination } from '@/components/pagination';
 import { RowLink } from '@/components/row-link';
 import { Badge } from '@/components/ui/badge';
 import { formatCents, formatDateTime, formatPieces } from '@/lib/format';
-import { describePayments } from '@/lib/payments';
+import { describeSale } from '@/lib/payments';
 import { index, show, unlock } from '@/routes/sales';
 import type { PaginationData, SaleListItem } from '@/types';
 
@@ -47,17 +47,23 @@ const columns: Column<SaleListItem>[] = [
         header: 'Pagamento',
         cell: (sale) => (
             <>
-                <span className="block">
-                    {describePayments(
-                        sale.payments.map(({ method }) => method),
-                    )}
-                </span>
+                <span className="block">{describeSale(sale)}</span>
                 <span className="block text-xs text-muted-foreground">
                     {formatPieces(sale.pieces)}
                 </span>
                 {sale.invoice && (
                     <Badge variant="outline" className="mt-1">
                         Fattura {sale.invoice}
+                    </Badge>
+                )}
+                {sale.returned > 0 && (
+                    <Badge
+                        variant="outline"
+                        className="mt-1 border-transparent bg-warning text-warning-foreground"
+                    >
+                        {sale.returned === sale.pieces
+                            ? 'Reso'
+                            : `Resi ${sale.returned} su ${sale.pieces}`}
                     </Badge>
                 )}
             </>

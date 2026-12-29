@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\PrintStatus;
 use App\Exceptions\PrintRefused;
 use App\Models\Sale;
+use App\Models\SaleReturn;
 use App\Services\PrintService;
 use App\Services\ShopMailService;
 use App\Support\InvoiceOverview;
@@ -33,6 +34,7 @@ class SaleController extends Controller
         $sales = Sale::query()
             ->with([...SaleOverview::RELATIONS, 'invoice'])
             ->withSum('lines as pieces', 'qty')
+            ->withSum('returnLines as returned', 'qty')
             ->when(! $all, fn ($query) => $query->where('user_id', $request->user()->id))
             ->orderByDesc('sold_at')
             ->orderByDesc('id')
@@ -42,6 +44,7 @@ class SaleController extends Controller
             'sales' => array_map(fn (Sale $sale) => [
                 ...$this->overview->summary($sale),
                 'pieces' => (int) $sale->getAttribute('pieces'),
+                'returned' => (int) $sale->getAttribute('returned'),
                 'invoice' => $sale->invoice?->label(),
             ], $sales->items()),
             'pagination' => PageLinks::from($sales),
@@ -71,10 +74,10 @@ class SaleController extends Controller
         $this->prints->sync($receipt === null ? [] : [$receipt]);
 
         return Inertia::render('sales/show', [
-            'sale' => $this->overview->detail($sale, $receipt),
+            'sale' => $this->overview->detail($sale, $receipt, fn (SaleReturn $return) => $this->access->canSeeReturn($request, $return)),
             'invoice' => $sale->invoice === null ? null : $this->invoices->detail($sale->invoice),
-            // La fattura si aggiunge solo nello stesso giorno della vendita.
-            'can_invoice' => $sale->invoice === null && $sale->sold_at->isToday(),
+            // La fattura si aggiunge solo nello stesso giorno della vendita, e non dopo un reso.
+            'can_invoice' => $sale->invoice === null && $sale->sold_at->isToday() && $sale->returns->isEmpty(),
             'mail_ready' => $mail->isReady(),
         ]);
     }

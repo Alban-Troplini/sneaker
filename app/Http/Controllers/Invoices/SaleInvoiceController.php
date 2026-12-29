@@ -29,7 +29,7 @@ class SaleInvoiceController extends Controller
     {
         abort_unless($this->access->canSee($request, $sale), 403);
 
-        if ($sale->invoice !== null || ! $sale->sold_at->isToday()) {
+        if ($sale->invoice !== null || ! $sale->sold_at->isToday() || $sale->returns()->exists()) {
             return to_route('sales.show', $sale);
         }
 

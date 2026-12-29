@@ -31,38 +31,47 @@ const columns: Column<Closing>[] = [
         ),
     },
     {
-        key: 'expected',
-        header: 'Attesi',
+        key: 'sales',
+        header: 'Vendite e rimborsi',
+        numeric: true,
+        cell: (closing) => (
+            <Amounts
+                rows={[
+                    ['Vendite', total(closing.sales), true],
+                    ['contanti', closing.sales.contanti],
+                    ['carta', closing.sales.carta],
+                    ['Rimborsi', -total(closing.refunds), true],
+                    ['contanti', -closing.refunds.contanti],
+                    ['carta', -closing.refunds.carta],
+                    ...(closing.exchanged_cents > 0
+                        ? [
+                              [
+                                  'coperti da cambi',
+                                  closing.exchanged_cents,
+                              ] satisfies AmountLine,
+                          ]
+                        : []),
+                ]}
+            />
+        ),
+    },
+    {
+        key: 'drawer',
+        header: 'Contanti nel cassetto',
         numeric: true,
         cell: (closing) => (
             <>
-                <span className="whitespace-nowrap">
-                    {formatCents(closing.expected_cents)}
-                </span>
-                <span className="block text-xs text-muted-foreground">
-                    fondo {formatCents(closing.opening_cents)}
-                </span>
+                <Amounts
+                    rows={[
+                        ['fondo', closing.opening_cents],
+                        ['Attesi', closing.expected_cents, true],
+                        ['Contati', closing.counted_cents, true],
+                    ]}
+                />
+                <Difference
+                    cents={closing.counted_cents - closing.expected_cents}
+                />
             </>
-        ),
-    },
-    {
-        key: 'counted',
-        header: 'Contati',
-        numeric: true,
-        cell: (closing) => (
-            <span className="whitespace-nowrap">
-                {formatCents(closing.counted_cents)}
-            </span>
-        ),
-    },
-    {
-        key: 'difference',
-        header: 'Differenza',
-        numeric: true,
-        cell: (closing) => (
-            <Difference
-                cents={closing.counted_cents - closing.expected_cents}
-            />
         ),
     },
 ];
@@ -79,7 +88,7 @@ export default function ClosingsIndex({ closings, pagination }: Props) {
             <div className="flex flex-col gap-6 p-4 md:p-6">
                 <PageHeader
                     title="Chiusure di cassa"
-                    description="Attesi = fondo iniziale più contanti incassati. Una chiusura non si modifica."
+                    description="Attesi = fondo iniziale più contanti incassati, meno quelli rimborsati. Una chiusura non si modifica."
                 />
                 {closings.length > 0 ? (
                     <DataTable
@@ -101,17 +110,49 @@ export default function ClosingsIndex({ closings, pagination }: Props) {
     );
 }
 
+/** Etichetta, importo e se è una riga principale. */
+type AmountLine = [label: string, cents: number, strong?: boolean];
+
+function total({ contanti, carta }: Closing['sales']): number {
+    return contanti + carta;
+}
+
+/** Importi incolonnati, con quelli di dettaglio più piccoli. */
+function Amounts({ rows }: { rows: AmountLine[] }) {
+    return (
+        <span className="ml-auto grid w-fit grid-cols-[auto_auto] items-baseline gap-x-3">
+            {rows.map(([label, cents, strong], index) => (
+                <span
+                    key={index}
+                    className={cn(
+                        'col-span-2 grid grid-cols-subgrid items-baseline',
+                        strong
+                            ? 'font-medium not-first:mt-1'
+                            : 'text-xs text-muted-foreground',
+                    )}
+                >
+                    <span className="text-left">{label}</span>
+                    <span className="whitespace-nowrap">
+                        {/* Un rimborso di zero non ha il segno meno. */}
+                        {formatCents(cents === 0 ? 0 : cents)}
+                    </span>
+                </span>
+            ))}
+        </span>
+    );
+}
+
 function Difference({ cents }: { cents: number }) {
     return (
         <span
             className={cn(
-                'rounded-md px-2 py-1 font-semibold whitespace-nowrap',
+                'mt-2 inline-block rounded-md px-2 py-1 font-semibold whitespace-nowrap',
                 cents === 0
                     ? 'bg-success text-success-foreground'
                     : 'bg-warning text-warning-foreground',
             )}
         >
-            {cents > 0 && '+'}
+            Differenza {cents > 0 && '+'}
             {formatCents(cents)}
         </span>
     );

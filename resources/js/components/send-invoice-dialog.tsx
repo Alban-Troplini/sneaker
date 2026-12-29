@@ -13,19 +13,20 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
+import { invoiceTitle } from '@/lib/invoices';
 import { email as sendEmail } from '@/routes/invoices';
-import type { InvoiceDetail } from '@/types';
+import type { InvoiceDocument } from '@/types';
 
 type Props = {
-    invoice: InvoiceDetail;
+    invoice: InvoiceDocument;
     mailReady: boolean;
 };
 
-/** Invia o reinvia una fattura, anche a un altro indirizzo. */
+/** Invia o reinvia una fattura o una nota di credito, anche a un altro indirizzo. */
 export function SendInvoiceDialog({ invoice, mailReady }: Props) {
     const [open, setOpen] = useState(false);
     const { data, setData, errors, processing, submit, clearErrors } = useForm({
-        email: invoice.customer_data.email ?? '',
+        email: invoice.email ?? '',
     });
     const sent = invoice.emails.length > 0;
 
@@ -52,10 +53,10 @@ export function SendInvoiceDialog({ invoice, mailReady }: Props) {
                 </Button>
             </DialogTrigger>
             <DialogContent>
-                <DialogTitle>Fattura {invoice.label} per email</DialogTitle>
+                <DialogTitle>{invoiceTitle(invoice)} per email</DialogTitle>
                 <DialogDescription>
-                    Un indirizzo diverso vale solo per questo invio: la fattura
-                    non cambia.
+                    Un indirizzo diverso vale solo per questo invio: il
+                    documento non cambia.
                 </DialogDescription>
                 <form onSubmit={send} className="grid gap-4" noValidate>
                     <FormField

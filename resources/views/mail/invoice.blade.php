@@ -9,9 +9,15 @@
 
 Buongiorno,
 
+@if ($invoice->isCreditNote())
+in allegato trovi la nota di credito **{{ $invoice->label() }}** del {{ $invoice->issued_at->format('d/m/Y') }}, di **{{ Money::format($total) }}**, relativa alla fattura {{ $invoice->totals_data['invoice']['label'] }}.
+
+Grazie,<br>
+@else
 in allegato trovi la fattura **{{ $invoice->label() }}** del {{ $invoice->issued_at->format('d/m/Y') }}, di **{{ Money::format($total) }}**.
 
 Grazie per l'acquisto,<br>
+@endif
 {{ $company->name }}
 
 <x-slot:footer>

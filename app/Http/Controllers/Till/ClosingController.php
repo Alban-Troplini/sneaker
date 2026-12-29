@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Till;
 use App\Http\Controllers\Controller;
 use App\Models\RegisterSession;
 use App\Support\PageLinks;
+use App\Support\SessionTotals;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -24,9 +25,12 @@ class ClosingController extends Controller
             ->orderByDesc('id')
             ->paginate(self::PER_PAGE);
 
+        $totals = SessionTotals::of(array_column($closings->items(), 'id'));
+
         return Inertia::render('closings/index', [
             'closings' => array_map(fn (RegisterSession $session) => [
                 ...$session->only(['id', 'opening_cents', 'expected_cents', 'counted_cents']),
+                ...$totals[$session->id],
                 'register' => $session->register->name,
                 'opened_at' => $session->opened_at->toIso8601String(),
                 'opened_by' => $session->opener->name,

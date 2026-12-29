@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Str;
 use LogicException;
@@ -31,6 +32,9 @@ use LogicException;
  * @property-read Collection<int, SaleLine> $lines
  * @property-read Collection<int, Payment> $payments
  * @property-read Invoice|null $invoice la fattura, non le note di credito
+ * @property-read Collection<int, SaleReturn> $returns
+ * @property-read Collection<int, ReturnLine> $returnLines
+ * @property-read SaleReturn|null $exchangedFrom il reso da cui è nata, se è un cambio
  */
 class Sale extends Model
 {
@@ -76,9 +80,16 @@ class Sale extends Model
             : $this->cash_received_cents - $this->paidCents(PaymentMethod::Cash);
     }
 
+    /** Quanto ha pagato davvero: in un cambio non conta la parte coperta dal reso. */
     public function paidCents(PaymentMethod $method): int
     {
-        return (int) $this->payments->where('method', $method)->sum('amount_cents');
+        return (int) $this->payments->where('method', $method)->where('exchanged', false)->sum('amount_cents');
+    }
+
+    /** In un cambio, la parte pagata con i pezzi resi. */
+    public function exchangedCents(): int
+    {
+        return (int) $this->payments->where('exchanged', true)->sum('amount_cents');
     }
 
     /**
@@ -119,5 +130,29 @@ class Sale extends Model
     public function invoice(): HasOne
     {
         return $this->hasOne(Invoice::class)->where('type', InvoiceType::Invoice);
+    }
+
+    /**
+     * @return HasMany<SaleReturn, $this>
+     */
+    public function returns(): HasMany
+    {
+        return $this->hasMany(SaleReturn::class);
+    }
+
+    /**
+     * @return HasManyThrough<ReturnLine, SaleReturn, $this>
+     */
+    public function returnLines(): HasManyThrough
+    {
+        return $this->hasManyThrough(ReturnLine::class, SaleReturn::class, 'sale_id', 'return_id');
+    }
+
+    /**
+     * @return HasOne<SaleReturn, $this>
+     */
+    public function exchangedFrom(): HasOne
+    {
+        return $this->hasOne(SaleReturn::class, 'exchange_sale_id');
     }
 }

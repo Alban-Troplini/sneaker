@@ -11,10 +11,12 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Warning } from '@/components/warning';
 import { formatDateTime, formatLabels } from '@/lib/format';
+import { invoiceTitle } from '@/lib/invoices';
 import { create as createLabels } from '@/routes/labels';
 import { show as showInvoice } from '@/routes/invoices';
 import { index, repeat } from '@/routes/prints';
 import { show as showReceipt } from '@/routes/receipts';
+import { show as showReturn } from '@/routes/returns';
 import { show as showSale } from '@/routes/sales';
 import { edit as editSettings } from '@/routes/shop-settings';
 import type { PaginationData, PrintJob, PrintStatus } from '@/types';
@@ -193,7 +195,12 @@ function contentOf(job: PrintJob): string {
         case 'ricevuta':
             return 'Ricevuta';
         case 'fattura':
-            return `Fattura ${job.invoice}`;
+            return invoiceTitle({
+                type: job.credit_note ? 'nota_di_credito' : 'fattura',
+                label: job.invoice ?? '',
+            });
+        case 'reso':
+            return 'Ricevuta di reso';
         default:
             return formatLabels(job.pages);
     }
@@ -216,12 +223,20 @@ function PrintName({ job }: { job: PrintJob }) {
                     Vendita {job.sale_code}
                 </Link>
             )}
+            {job.document === 'reso' && job.document_id !== null && (
+                <Link
+                    href={showReturn(job.document_id)}
+                    className="flex min-h-11 items-center text-sm font-normal text-primary underline underline-offset-4"
+                >
+                    Reso {job.return_code}
+                </Link>
+            )}
             {job.document === 'fattura' && job.document_id !== null && (
                 <Link
                     href={showInvoice(job.document_id)}
                     className="flex min-h-11 items-center text-sm font-normal text-primary underline underline-offset-4"
                 >
-                    Apri la fattura
+                    Apri {job.credit_note ? 'la nota' : 'la fattura'}
                 </Link>
             )}
             {job.document === 'etichette' && job.document_id !== null && (
@@ -254,7 +269,7 @@ function RepeatButton({ job }: { job: PrintJob }) {
                 <Button
                     variant="outline"
                     size="icon"
-                    aria-label={`Ripeti la stampa di ${contentOf(job)} ${job.sale_code ?? ''}`}
+                    aria-label={`Ripeti la stampa di ${contentOf(job)} ${job.sale_code ?? job.return_code ?? ''}`}
                     disabled={
                         processing || (job.status === 'in_attesa' && !job.late)
                     }
@@ -266,7 +281,7 @@ function RepeatButton({ job }: { job: PrintJob }) {
             description={
                 job.document === 'etichette'
                     ? `${formatLabels(job.pages)} su ${job.printer}, con i prezzi di adesso.`
-                    : `${contentOf(job)} ${job.sale_code ?? ''} su ${job.printer}, con i prezzi della vendita.`
+                    : `${contentOf(job)} ${job.sale_code ?? job.return_code ?? ''} su ${job.printer}, con gli importi di allora.`
             }
             confirmLabel="Ripeti"
             onConfirm={() =>

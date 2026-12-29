@@ -94,9 +94,7 @@ class CartTest extends TestCase
         $this->scan('V00099999')->assertUnprocessable()->assertJsonPath('message', 'Nessun articolo con il codice V00099999.');
         $this->assertStringContainsString('disattivato', $this->scan($this->sock->qr_code)->assertUnprocessable()->json('message'));
         $this->scan($retired->qr_code)->assertUnprocessable();
-        $message = $this->scan('S00000451')->assertUnprocessable()->json('message');
-        $this->assertStringContainsString('codice di una vendita', $message);
-        $this->assertStringContainsString('tappa 12', $message);
+        $this->scan('S00000451')->assertUnprocessable()->assertJsonPath('message', 'Nessuna vendita con il codice S00000451.');
         $this->postJson(route('till.cart.scan', $this->one), ['code' => ''])->assertUnprocessable();
 
         $this->assertSame([$this->shoe->id => 1], $this->lines(Cart::query()->sole()));

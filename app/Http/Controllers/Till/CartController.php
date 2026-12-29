@@ -2,17 +2,20 @@
 
 namespace App\Http\Controllers\Till;
 
+use App\Enums\Permission;
 use App\Exceptions\CartRefused;
 use App\Http\Controllers\Controller;
 use App\Models\Cart;
 use App\Models\Product;
 use App\Models\Register;
+use App\Models\Sale;
 use App\Models\Variant;
 use App\Services\CartService;
 use App\Support\CartOverview;
 use App\Support\ScanCode;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 
 /**
  * Le operazioni sul carrello di una cassa. Rispondono in JSON con il carrello
@@ -42,13 +45,29 @@ class CartController extends Controller
         }
 
         if (ScanCode::isSale($code)) {
-            throw new CartRefused("{$code} è il codice di una vendita, non di un articolo. I resi non si possono ancora fare: arrivano con la tappa 12.");
+            return $this->openReturn($code);
         }
 
         $variant = Variant::query()->where('qr_code', $code)->first()
             ?? throw new CartRefused("Nessun articolo con il codice {$code}.");
 
         return $this->add($request, $register, $variant);
+    }
+
+    /**
+     * Il QR di una vendita apre il suo reso. Il carrello resta com'è.
+     */
+    private function openReturn(string $code): JsonResponse
+    {
+        if (! Gate::allows(Permission::HandleReturns->value)) {
+            throw new CartRefused("{$code} è il codice di una vendita, ma non hai il permesso di fare resi.");
+        }
+
+        if (Sale::query()->where('code', $code)->doesntExist()) {
+            throw new CartRefused("Nessuna vendita con il codice {$code}.");
+        }
+
+        return response()->json(['return_url' => route('returns.create', ['vendita' => $code])]);
     }
 
     public function add(Request $request, Register $register, Variant $variant): JsonResponse

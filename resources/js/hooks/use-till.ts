@@ -31,6 +31,8 @@ type Answer = {
     added?: AddedVariant;
     /** Il testo non è un codice: va cercato tra i nomi. */
     search?: string;
+    /** È il codice di una vendita: si apre il suo reso. */
+    return_url?: string;
     sale?: SaleResult['sale'];
     receipt?: SaleResult['receipt'];
     invoice?: SaleResult['invoice'];
@@ -131,6 +133,10 @@ export function useTill(
 
             if (answer.search !== undefined) {
                 onSearch(answer.search);
+            }
+
+            if (answer.return_url !== undefined) {
+                router.visit(answer.return_url);
             }
 
             return true;

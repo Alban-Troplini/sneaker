@@ -1,9 +1,12 @@
-import type { PrintStatus } from './printing';
+import type { PrintOutcome } from './printing';
 import type { VariantLabel } from './stock';
 import type { ReceiptResult } from './till';
 
 /** I valori di App\Enums\CustomerKind. */
 export type CustomerKind = 'privato' | 'azienda';
+
+/** I valori di App\Enums\InvoiceType. */
+export type InvoiceType = 'fattura' | 'nota_di_credito';
 
 /** I valori di App\Enums\EmailStatus. */
 export type EmailStatus = 'in_attesa' | 'inviata' | 'errore';
@@ -62,6 +65,7 @@ export type InvoiceResult = {
 
 export type InvoiceListItem = {
     id: number;
+    type: InvoiceType;
     /** Per esempio 5/2027. */
     label: string;
     issued_at: string;
@@ -69,16 +73,14 @@ export type InvoiceListItem = {
     sale_code: string;
     total_cents: number;
     /** L'ultima stampa, se c'è. */
-    print: {
-        status: PrintStatus;
-        late: boolean;
-        error: string | null;
-        printer: string;
-        sent_at: string;
-    } | null;
+    print: PrintOutcome | null;
+    /** La fattura corretta, solo per una nota di credito. */
+    related: InvoiceReference | null;
     /** L'ultimo invio, se c'è. */
     email_status: EmailStatus | null;
 };
+
+export type InvoiceReference = { id: number; label: string };
 
 export type InvoiceLine = VariantLabel & {
     code: string;
@@ -110,7 +112,22 @@ export type InvoiceDetail = InvoiceListItem & {
     register: string;
     user: string;
     customer_data: CustomerData;
+    /** L'indirizzo salvato con la fattura. */
+    email: string | null;
     lines: InvoiceLine[];
     vat: VatRow[];
     emails: InvoiceEmail[];
+    /** Il reso da cui nasce una nota di credito. */
+    return: { id: number; code: string } | null;
+    /** Le note che correggono questa fattura. */
+    credit_notes: (InvoiceReference & {
+        issued_at: string;
+        total_cents: number;
+    })[];
 };
+
+/** Quanto serve per stampare e inviare una fattura o una nota di credito. */
+export type InvoiceDocument = Pick<
+    InvoiceDetail,
+    'id' | 'type' | 'label' | 'email' | 'print' | 'emails'
+>;

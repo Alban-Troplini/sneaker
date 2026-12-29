@@ -4,13 +4,16 @@
     use Carbon\CarbonImmutable;
 
     $soldAt = CarbonImmutable::parse($totals['sale']['sold_at']);
-    $paid = ['contanti' => 'Pagato in contanti', 'carta' => 'Pagato con carta'];
+    $credit = $invoice->isCreditNote();
+    $paid = $credit
+        ? ['contanti' => 'Rimborsato in contanti', 'carta' => 'Rimborsato su carta', 'cambio' => 'Usato per il cambio']
+        : ['contanti' => 'Pagato in contanti', 'carta' => 'Pagato con carta', 'cambio' => 'Coperto da un reso'];
 @endphp
 <!DOCTYPE html>
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<title>Fattura {{ $invoice->label() }}</title>
+<title>{{ $invoice->title() }}</title>
 {{-- Unica eccezione a Tailwind: le librerie PDF non lo supportano. --}}
 <style>
     @page { margin: 16mm 16mm 28mm; }
@@ -48,9 +51,10 @@
             @if ($company->email)<div>{{ $company->email }}</div>@endif
         </td>
         <td class="right">
-            <h1>FATTURA</h1>
+            <h1>{{ mb_strtoupper($invoice->type->title()) }}</h1>
             <div style="font-size: 12pt; font-weight: bold">n. {{ $invoice->label() }}</div>
             <div>del {{ $invoice->issued_at->format('d/m/Y') }}</div>
+            @if ($credit)<div style="margin-top: 1mm">Relativa alla fattura n. {{ $totals['invoice']['label'] }}<br>del {{ CarbonImmutable::parse($totals['invoice']['issued_at'])->format('d/m/Y') }}</div>@endif
         </td>
     </tr>
 </table>
@@ -122,7 +126,7 @@
             <td class="box">
                 <table>
                     <tr style="font-weight: bold">
-                        <td style="font-size: 12pt">Totale</td>
+                        <td style="font-size: 12pt">{{ $credit ? 'Totale a credito' : 'Totale' }}</td>
                         <td class="right" style="font-size: 14pt">{{ Money::format($totals['total_cents']) }}</td>
                     </tr>
                     @foreach ($totals['payments'] as $payment)
@@ -142,6 +146,7 @@
             <td style="padding-top: 4mm">
                 <div style="font-weight: bold">Vendita {{ $totals['sale']['code'] }}</div>
                 <div class="small">del {{ $soldAt->format('d/m/Y') }}, {{ $soldAt->format('H:i') }}, {{ $totals['sale']['register'] }}</div>
+                @if ($credit)<div class="small">Reso {{ $totals['return']['code'] }} del {{ CarbonImmutable::parse($totals['return']['returned_at'])->format('d/m/Y, H:i') }}</div>@endif
             </td>
         </tr>
     </table>

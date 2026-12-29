@@ -30,6 +30,7 @@ use App\Http\Controllers\Till\CartController;
 use App\Http\Controllers\Till\CheckoutController;
 use App\Http\Controllers\Till\ClosingController;
 use App\Http\Controllers\Till\RegisterController;
+use App\Http\Controllers\Till\ReturnController;
 use App\Http\Controllers\Till\TillController;
 use App\Http\Controllers\UserController;
 use App\Http\Middleware\RequirePasswordAfterPin;
@@ -88,6 +89,16 @@ Route::middleware('auth')->group(function () {
         });
     });
 
+    // Un reso si apre anche da una vendita di altri; dopo, ognuno vede i propri.
+    Route::middleware('can:'.Permission::HandleReturns->value)->group(function () {
+        Route::get('resi', [ReturnController::class, 'index'])->name('returns.index');
+        Route::get('resi/nuovo', [ReturnController::class, 'create'])->name('returns.create');
+        Route::get('resi/articolo', [ReturnController::class, 'item'])->name('returns.item');
+        Route::post('cassa/{register}/resi', [ReturnController::class, 'store'])->name('returns.store');
+        Route::get('resi/{return}', [ReturnController::class, 'show'])->whereNumber('return')->name('returns.show');
+        Route::post('resi/{return}/ricevuta', [ReturnController::class, 'reprint'])->name('returns.reprint');
+    });
+
     Route::middleware('can:'.Permission::ViewStock->value)->group(function () {
         Route::get('articoli', [ArticleController::class, 'index'])->name('articles.index');
         // Prima di `articoli/{variant}`, che altrimenti prenderebbe "elenco" per un codice.
@@ -115,6 +126,7 @@ Route::middleware(['auth', RequirePasswordAfterPin::class])->group(function () {
         Route::get('fatture/{invoice}', [InvoiceController::class, 'show'])->name('invoices.show');
         Route::get('chiusure', ClosingController::class)->name('closings.index');
         Route::get('vendite/tutte', [SaleController::class, 'unlock'])->name('sales.unlock');
+        Route::get('resi/tutti', [ReturnController::class, 'unlock'])->name('returns.unlock');
     });
 
     Route::middleware('can:'.Permission::ManageCatalog->value)->group(function () {
@@ -212,6 +224,7 @@ Route::middleware(['auth', RequirePasswordAfterPin::class])->group(function () {
 
         Route::get('impostazioni', [ShopSettingsController::class, 'edit'])->name('shop-settings.edit');
         Route::put('impostazioni', [ShopSettingsController::class, 'update'])->name('shop-settings.update');
+        Route::put('impostazioni/resi', [ShopSettingsController::class, 'returns'])->name('shop-settings.returns');
         Route::put('impostazioni/azienda', [ShopSettingsController::class, 'company'])->name('shop-settings.company');
         Route::put('impostazioni/email', [ShopSettingsController::class, 'mailbox'])->name('shop-settings.mailbox');
         Route::post('impostazioni/email/prova', [ShopSettingsController::class, 'testMailbox'])->name('shop-settings.mailbox.test');

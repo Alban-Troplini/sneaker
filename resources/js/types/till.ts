@@ -38,8 +38,10 @@ export type TillSession = {
     opened_at: string;
     user: string;
     opening_cents: number;
-    /** Fondo più contanti incassati fin qui. */
+    /** Fondo più contanti incassati fin qui, meno i rimborsi. */
     expected_cents: number;
+    /** Rimborsi in contanti, già tolti dagli attesi. */
+    refunds_cents: number;
     /** Aperta un altro giorno. */
     old: boolean;
 };
@@ -106,6 +108,7 @@ export type SaleResult = {
 export type ClosingResult = {
     opening_cents: number;
     expected_cents: number;
+    refunds_cents: number;
     counted_cents: number;
     closed_at: string;
     user: string;

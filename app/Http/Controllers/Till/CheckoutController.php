@@ -19,6 +19,7 @@ use App\Services\RegisterSessionService;
 use App\Services\SaleService;
 use App\Support\CartOverview;
 use App\Support\SaleOverview;
+use App\Support\SessionTotals;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Throwable;
@@ -55,6 +56,7 @@ class CheckoutController extends Controller
             'state' => $this->overview->state($closed->register),
             'closing' => [
                 ...$closed->only(['opening_cents', 'expected_cents', 'counted_cents']),
+                'refunds_cents' => SessionTotals::of([$closed->id])[$closed->id]['refunds']['contanti'],
                 'closed_at' => $closed->closed_at?->toIso8601String(),
                 'user' => $closed->closer?->name,
             ],

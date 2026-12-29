@@ -1,4 +1,4 @@
-import type { Cart, PaymentMethod } from '@/types';
+import type { Cart, PaymentMethod, SaleSummary } from '@/types';
 
 export const paymentNames: Record<PaymentMethod, string> = {
     contanti: 'Contanti',
@@ -10,6 +10,19 @@ export function describePayments(methods: PaymentMethod[]): string {
     return methods.length > 1
         ? 'Misto'
         : methods.map((method) => paymentNames[method]).join('');
+}
+
+/** Come `describePayments`, dicendo anche se una parte è coperta da un reso. */
+export function describeSale({
+    payments,
+    exchanged_cents: exchanged,
+}: Pick<SaleSummary, 'payments' | 'exchanged_cents'>): string {
+    return [
+        ...(exchanged > 0 ? ['Cambio'] : []),
+        ...(payments.length > 0
+            ? [describePayments(payments.map(({ method }) => method))]
+            : []),
+    ].join(' + ');
 }
 
 /** Gli importi tondi che un cliente dà di solito: 179,70 → 180 e 200. */

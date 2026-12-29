@@ -15,8 +15,8 @@ use Illuminate\Support\Facades\DB;
 /**
  * Unico punto che apre e chiude le casse.
  *
- * Aperture, chiusure e vendite bloccano prima la riga della cassa: si mettono
- * in fila, quindi una vendita sta tutta prima o tutta dopo la chiusura.
+ * Aperture, chiusure, vendite e resi bloccano prima la riga della cassa: si
+ * mettono in fila, quindi ognuno sta tutto prima o tutto dopo la chiusura.
  */
 class RegisterSessionService
 {
@@ -52,7 +52,7 @@ class RegisterSessionService
 
     /**
      * @param  int  $shownCents  i contanti attesi che vedeva chi ha contato: se
-     *                           intanto è arrivata una vendita, la conta va rifatta
+     *                           intanto è arrivata una vendita o un reso, la conta va rifatta
      */
     public function close(RegisterSession $session, int $countedCents, int $shownCents, User $user): RegisterSession
     {
@@ -72,7 +72,7 @@ class RegisterSessionService
             $expected = $this->expectedCents($current, lock: true);
 
             if ($expected !== $shownCents) {
-                throw new TillRefused('Nel frattempo è stata registrata una vendita: ora gli attesi sono '.Money::format($expected).'. Ricontrolla i contanti e chiudi di nuovo.', changed: true);
+                throw new TillRefused('Nel frattempo è stata registrata una vendita o un reso: ora gli attesi sono '.Money::format($expected).'. Ricontrolla i contanti e chiudi di nuovo.', changed: true);
             }
 
             $current->forceFill([
@@ -100,7 +100,8 @@ class RegisterSessionService
     }
 
     /**
-     * I contanti che devono esserci nel cassetto: fondo più contanti incassati.
+     * I contanti che devono esserci nel cassetto: fondo più contanti incassati,
+     * meno quelli rimborsati. La parte coperta da un cambio si annulla da sola.
      */
     public function expectedCents(RegisterSession $session, bool $lock = false): int
     {

@@ -193,17 +193,25 @@ export function CloseRegisterDialog({
 function Expected({
     opening_cents: opening,
     expected_cents: expected,
+    refunds_cents: refunds,
 }: {
     opening_cents: number;
     expected_cents: number;
+    refunds_cents: number;
 }) {
     return (
         <div className="grid gap-2">
             <AmountRow label="Fondo iniziale" amount={formatCents(opening)} />
             <AmountRow
                 label="Contanti incassati"
-                amount={formatCents(expected - opening)}
+                amount={formatCents(expected - opening + refunds)}
             />
+            {refunds > 0 && (
+                <AmountRow
+                    label="Rimborsi in contanti"
+                    amount={formatCents(-refunds)}
+                />
+            )}
             <div className="border-t pt-2">
                 <AmountRow
                     strong

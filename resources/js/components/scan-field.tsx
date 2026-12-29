@@ -9,6 +9,8 @@ import { index } from '@/routes/articles';
 type Props = {
     search?: string;
     placeholder?: string;
+    /** Cosa si scrive nel campo, per chi usa un lettore di schermo. */
+    label?: string;
     /**
      * Cosa fare del testo, se non serve aprire la ricerca degli articoli.
      * Restituisce vero se il campo va svuotato per la lettura successiva.
@@ -30,6 +32,7 @@ type Props = {
 export function ScanField({
     search: searched = '',
     placeholder = 'Scansiona il QR o scrivi codice, nome o marca',
+    label = 'Codice, nome o marca',
     onSearch,
     inputRef,
     quietKeyboard = false,
@@ -59,7 +62,7 @@ export function ScanField({
         <form onSubmit={search} role="search" className="flex max-w-xl gap-2">
             <Input
                 ref={inputRef}
-                aria-label="Codice, nome o marca"
+                aria-label={label}
                 placeholder={placeholder}
                 autoComplete="off"
                 autoFocus

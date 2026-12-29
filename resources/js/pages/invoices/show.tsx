@@ -1,4 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
+import type { ComponentProps, ReactNode } from 'react';
 import type { Column } from '@/components/data-table';
 import { DataTable } from '@/components/data-table';
 import {
@@ -11,8 +12,9 @@ import { SendInvoiceDialog } from '@/components/send-invoice-dialog';
 import { AmountRow } from '@/components/till-dialog';
 import { VariantName } from '@/components/variant-name';
 import { formatCents, formatDateTime } from '@/lib/format';
-import { customerRows } from '@/lib/invoices';
-import { index } from '@/routes/invoices';
+import { customerRows, invoiceTitle } from '@/lib/invoices';
+import { index, show as showInvoice } from '@/routes/invoices';
+import { show as showReturn } from '@/routes/returns';
 import { show as showSale } from '@/routes/sales';
 import type { InvoiceDetail, InvoiceLine } from '@/types';
 
@@ -46,12 +48,14 @@ const columns: Column<InvoiceLine>[] = [
 type Props = { invoice: InvoiceDetail; mail_ready: boolean };
 
 export default function ShowInvoice({ invoice, mail_ready: mailReady }: Props) {
+    const credit = invoice.type === 'nota_di_credito';
+
     return (
         <>
-            <Head title={`Fattura ${invoice.label}`} />
+            <Head title={invoiceTitle(invoice)} />
             <div className="flex flex-col gap-6 p-4 md:p-6">
                 <PageHeader
-                    title={`Fattura ${invoice.label}`}
+                    title={invoiceTitle(invoice)}
                     description={`${formatDateTime(invoice.issued_at)}, ${invoice.register}, emessa da ${invoice.user}.`}
                     actions={
                         <>
@@ -67,7 +71,7 @@ export default function ShowInvoice({ invoice, mail_ready: mailReady }: Props) {
                     columns={columns}
                     rows={invoice.lines}
                     rowKey={(line) => line.code}
-                    caption="Articoli fatturati"
+                    caption={credit ? 'Articoli resi' : 'Articoli fatturati'}
                 />
                 <div className="grid items-start gap-4 md:grid-cols-2">
                     <section className="grid gap-1 rounded-xl border bg-card p-4 text-sm">
@@ -103,7 +107,7 @@ export default function ShowInvoice({ invoice, mail_ready: mailReady }: Props) {
                         <div className="border-t pt-2">
                             <AmountRow
                                 strong
-                                label="Totale"
+                                label={credit ? 'Totale a credito' : 'Totale'}
                                 amount={formatCents(invoice.total_cents)}
                             />
                         </div>
@@ -114,21 +118,70 @@ export default function ShowInvoice({ invoice, mail_ready: mailReady }: Props) {
                         mailReady={mailReady}
                     />
                 </div>
+                {invoice.related && (
+                    <p className="text-sm">
+                        <DocumentLink href={showInvoice(invoice.related.id)}>
+                            Corregge la fattura {invoice.related.label}
+                        </DocumentLink>
+                    </p>
+                )}
+                {invoice.credit_notes.length > 0 && (
+                    <section className="grid gap-2 rounded-xl border bg-card p-4">
+                        <h2 className="font-semibold">Note di credito</h2>
+                        {invoice.credit_notes.map((note) => (
+                            <AmountRow
+                                key={note.id}
+                                label={
+                                    <>
+                                        <DocumentLink
+                                            href={showInvoice(note.id)}
+                                        >
+                                            Nota di credito {note.label}
+                                        </DocumentLink>
+                                        , {formatDateTime(note.issued_at)}
+                                    </>
+                                }
+                                amount={formatCents(-note.total_cents)}
+                            />
+                        ))}
+                    </section>
+                )}
                 <p className="text-sm text-muted-foreground">
+                    {invoice.return && (
+                        <DocumentLink href={showReturn(invoice.return.id)}>
+                            Reso {invoice.return.code}
+                        </DocumentLink>
+                    )}
+                    {invoice.return && ' · '}
                     {invoice.sale_id !== null && (
-                        <Link
-                            href={showSale(invoice.sale_id)}
-                            className="inline-flex min-h-11 items-center text-primary underline underline-offset-4"
-                        >
+                        <DocumentLink href={showSale(invoice.sale_id)}>
                             Vendita {invoice.sale_code}
-                        </Link>
+                        </DocumentLink>
                     )}
                     <span className="block">
-                        Una fattura emessa non si modifica e non si elimina.
+                        {credit ? 'Una nota di credito' : 'Una fattura'} emessa
+                        non si modifica e non si elimina.
                     </span>
                 </p>
             </div>
         </>
+    );
+}
+
+function DocumentLink({
+    href,
+    children,
+}: {
+    href: ComponentProps<typeof Link>['href'];
+    children: ReactNode;
+}) {
+    return (
+        <Link
+            href={href}
+            className="inline-flex min-h-11 items-center text-primary underline underline-offset-4"
+        >
+            {children}
+        </Link>
     );
 }
 

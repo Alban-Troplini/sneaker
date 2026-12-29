@@ -4,6 +4,7 @@ export type * from './invoices';
 export type * from './navigation';
 export type * from './printing';
 export type * from './receipts';
+export type * from './returns';
 export type * from './sales';
 export type * from './settings';
 export type * from './stock';

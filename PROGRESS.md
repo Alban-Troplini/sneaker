@@ -2,7 +2,7 @@
 
 Specifiche: https://claude.ai/artifact/9fXsTV5FzrHeThonPA5Z31
 
-**Prossimo passo: tappa 12, Resi e cambi**
+**Prossimo passo: tappa 13, Promozioni**
 
 ## Tappe
 
@@ -18,7 +18,7 @@ Specifiche: https://claude.ai/artifact/9fXsTV5FzrHeThonPA5Z31
 - [x] 9. Carrello
 - [x] 10. Vendita
 - [x] 11. Fatture
-- [ ] 12. Resi e cambi
+- [x] 12. Resi e cambi
 - [ ] 13. Promozioni
 - [ ] 14. Rating
 - [ ] 15. Report
@@ -160,7 +160,7 @@ I primi cinque si vedono con dati di esempio su `/componenti`, solo in sviluppo.
 - `php artisan app:clean-prints` elimina i file in `stampati` più vecchi di 30 giorni. Lo avvia ogni giorno l'Utilità di pianificazione di Windows. I file in `errori` non si eliminano.
 - Etichette e stampe richiedono `labels.print`, stampanti e impostazioni `settings.manage`: oggi li ha solo l'amministratore.
 - Nei test, `UsesPrintFolder` crea una cartella vera e legge pagine e testi dei PDF.
-- Un documento nuovo da stampare va aggiunto a `PrintedDocument` e a `PrintService::pdf()`. `/stampe` descrive etichette e ricevute.
+- Un documento nuovo da stampare va aggiunto a `PrintedDocument` e a `PrintService::pdf()`.
 - Provato su MySQL 8.0 e nel browser. QR letti da ZBar e ZXing sul PDF a 203 dpi; manca la prova su carta.
 
 ## Carrello (tappa 9)
@@ -227,6 +227,31 @@ I primi cinque si vedono con dati di esempio su `/componenti`, solo in sviluppo.
 - In sviluppo: `php artisan queue:work` in un terminale aperto. Dopo aver cambiato il codice va riavviata: `php artisan queue:restart`, poi di nuovo il comando.
 - Sul server definitivo, un'attività pianificata di Windows ogni minuto, da creare in un prompt come amministratore: `schtasks /create /tn "Sneaker coda" /sc minute /mo 1 /ru SYSTEM /tr "C:\percorso\php.exe C:\percorso\sneaker\artisan queue:work --max-time=3600"`. Se la coda è già accesa Windows non ne avvia un'altra; se si ferma, riparte entro un minuto, anche dopo un riavvio.
 
+## Resi e cambi (tappa 12)
+
+- `ReturnService` è l'unico punto che scrive `returns`, `return_lines` e i rimborsi in `payments`. Il modello si chiama `SaleReturn`, perché `Return` è una parola riservata di PHP. Resi e righe non si modificano e non si eliminano.
+- Ordine dei blocchi: cassa, apertura, vendita di partenza, varianti in ordine di `id`, prodotti, numerazione. La vendita bloccata mette in fila due resi, e un reso con la fattura della stessa vendita. Le letture senza blocco vengono dopo quei tre blocchi: così vedono i dati di adesso.
+- `client_uuid` di `returns` nasce nella pagina: la stessa richiesta dà lo stesso reso e non stampa e non invia di nuovo.
+- Termine: `return_days` in `settings`, 15 giorni, da 1 a 30. Il giorno della vendita non conta e l'ultimo è compreso. Vale subito anche per le vendite già fatte. Difetti: 2 anni, poi il reso è rifiutato. I conti stanno in `ReturnTerms`.
+- Il termine guarda solo il motivo: un difetto con condizione "vendibile" è accettato anche dopo i 15 giorni.
+- La nuova vendita di un cambio ha la sua data, quindi il termine riparte da lì.
+- `SaleBalance` dice i pezzi ancora da rendere e quanto si può rimborsare con ogni metodo.
+- Rimborso misto: l'app propone prima la carta, fino a quanto era stato pagato con carta, e il resto in contanti. Si può cambiare entro quei limiti.
+- Cambio: la parte del reso che paga la nuova vendita sono due righe opposte in `payments`, con lo stesso metodo e `exchanged` vero: una negativa sul reso, una positiva sulla vendita. Il denaro vero, con `exchanged` falso, è solo la differenza. Così ogni documento somma al suo totale, gli attesi cambiano solo della differenza e la nuova vendita ricorda con quale metodo rimborsare. `paidCents` conta solo il denaro vero.
+- `SaleService::price` e `record` servono sia alla cassa sia al cambio. Il cambio non usa il carrello della cassa. Un articolo disattivato non si può dare in cambio.
+- Costo medio: il pezzo rientra al costo salvato nella riga di vendita, come un carico a quel costo (`CostService::takeBack`), anche se va in Difettosi. Costo del venduto meno resi più valore del magazzino resta uguale a quanto si è speso. Se quel costo è zero, cioè non si conosceva, il medio non cambia.
+- Per il report (tappa 15): `returns.seller_id` è chi aveva fatto la vendita, `user_id` chi registra il reso. `return_lines` copia prezzo, IVA e costo della vendita: il margine da togliere è quello di allora. La nuova vendita di un cambio è di chi la registra.
+- Nota di credito: `InvoiceType::CreditNote`, serie sua, `InvoiceService::credit`. Azienda, cliente e nomi degli articoli sono quelli della fattura. `VatSummary::credit` calcola l'IVA di tutto il reso fin qui meno quella già accreditata: una singola nota può differire di un centesimo dal calcolo fatto da sola, ma la somma non supera mai la fattura e alla fine coincide.
+- Una vendita con un reso non si fattura più. La nuova vendita di un cambio sì, nello stesso giorno: la pagina del reso lo ricorda se quella di prima aveva la fattura.
+- In `totals_data.payments` il metodo `cambio` è la parte coperta dal reso: né contanti né carta. Per l'XML andrà deciso come indicarla.
+- `/resi`: ognuno quelli che ha registrato, l'amministratore tutti. Chi ha fatto la vendita vede che c'è un reso, ma non lo apre. Per la vendita di un altro, la pagina del reso non dà né venditore né cliente.
+- La ricevuta di reso (`ReturnReceiptPdf`) non ha QR; con un cambio si stampa anche la ricevuta della nuova vendita. `RollPdf` contiene le parti comuni delle ricevute.
+- `/chiusure`: `SessionTotals` divide vendite e rimborsi. Fondo più vendite meno rimborsi in contanti dà gli attesi; i cambi coperti dal reso stanno a parte.
+- `PaymentFields` è il pagamento, comune a incasso e cambio; `SizeButtons` sono le taglie da toccare; `requestJson` manda una richiesta senza cambiare pagina.
+- Nei test, `MakesReturns` prepara e manda resi e cambi; `assertPaymentsMatch` controlla i pagamenti.
+- Provato su MySQL 8.0 con processi separati: stesso pezzo da tre casse, stessa conferma cinque volte insieme, reso e fattura insieme in tutti e due gli ordini, resi durante la chiusura, 150 note da sei casse con un guasto ogni quattro, errori a metà di un cambio, circa 1500 operazioni miste su sei casse. Nessun numero saltato, nessun blocco incrociato; giacenze, pagamenti, attesi, note e valore del magazzino coincidono sempre.
+- Mancano la prova su carta e quella con un lettore, un tablet e un telefono veri.
+
 ## Rimandato
 
 - Appena si conoscono: modelli e formati veri delle stampanti, da scrivere in `/stampanti`, e chi sviluppa il servizio di stampa.
@@ -235,16 +260,12 @@ I primi cinque si vedono con dati di esempio su `/componenti`, solo in sviluppo.
 - Tappa 13: aggiungere il tipo `promozione` a `PriceKind` e il minimo degli ultimi 30 giorni a `PricingService`.
 - Tappa 16: nel backup va anche `storage/app/private/products`, non solo il database.
 - Tappa 16: utente MySQL dedicato con password al posto di `root`.
-- Tappa 12: giorni di reso in `/impostazioni`, in un riquadro suo.
 - Tappa 16: attività pianificata per `app:clean-prints` e cartella di stampa sul server definitivo.
-- Tappa 12: togliere da `CartController::scan` il messaggio sui codici di vendita e aprire il reso.
-- Tappa 12: in `payments` aggiungere `return_id`. I rimborsi in contanti, negativi, entrano già da soli negli attesi.
 - Tappa 13: in `sale_lines` aggiungere `promotion_id` e scrivere in `unit_price_cents` il prezzo scontato; `list_price_cents` resta il listino.
 - Tappa 15: una variante mai caricata ha `unit_cost` zero: nei margini va segnalata, non contata come guadagno pieno. Le anomalie sono le righe con `stock_anomaly` o `inactive`.
 - Da decidere: prelievi e versamenti durante il giorno. Oggi chi toglie contanti dal cassetto trova una differenza alla chiusura.
 - Tappa 13: `PricingService::pricesAt` legge solo il listino; con le promozioni deve dare il prezzo che valeva davvero.
 - Quando c'è la casella vera: scriverla in `/impostazioni`, inviare l'email di prova, provare una fattura e il recupero password.
-- Commercialista, prima dell'apertura: regime fiscale, dicitura di cortesia, fattura chiesta dopo la ricevuta. In regime forfettario la fattura va rifatta senza IVA.
-- Tappa 12, nota di credito: aggiungere un caso a `InvoiceType`, `return_id` e `related_invoice_id` in `invoices` (ci sono già, manca la chiave esterna verso `returns`). `sale_id` resta vuoto, perché di una vendita ci possono essere più note. La numerazione riparte da 1 in una serie sua. Una vendita con un reso non va più fatturata da `/vendite`: aggiungere il controllo in `InvoiceService::issueLater`.
+- Commercialista, prima dell'apertura: nota di credito e ricevuta di reso, regime fiscale, dicitura di cortesia, fattura chiesta dopo la ricevuta. In regime forfettario la fattura va rifatta senza IVA.
 - Tappa 16: partire da un database senza vendite e fatture di prova, altrimenti la numerazione non comincia da 1.
 - Tappa 16: attività pianificata per la coda (comandi nella sezione Fatture). La `APP_KEY` va conservata con il backup: senza, la password della casella non si legge più e va riscritta.

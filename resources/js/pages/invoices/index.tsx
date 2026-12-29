@@ -1,4 +1,4 @@
-import { Head, router, usePoll } from '@inertiajs/react';
+import { Head, Link, router, usePoll } from '@inertiajs/react';
 import { FileText, Search, SearchX } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Warning } from '@/components/warning';
 import { formatCents, formatDateTime } from '@/lib/format';
+import { invoiceTitle } from '@/lib/invoices';
 import { index, show } from '@/routes/invoices';
 import type { InvoiceListItem, PaginationData } from '@/types';
 
@@ -24,12 +25,22 @@ const columns: Column<InvoiceListItem>[] = [
         key: 'label',
         header: 'Numero',
         cell: (invoice) => (
-            <RowLink
-                href={show(invoice.id)}
-                label={invoice.label}
-                detail={formatDateTime(invoice.issued_at)}
-                action="Apri la fattura"
-            />
+            <>
+                <RowLink
+                    href={show(invoice.id)}
+                    label={invoiceTitle(invoice)}
+                    detail={formatDateTime(invoice.issued_at)}
+                    action="Apri"
+                />
+                {invoice.related && (
+                    <Link
+                        href={show(invoice.related.id)}
+                        className="inline-flex min-h-11 items-center text-sm font-normal text-primary underline underline-offset-4"
+                    >
+                        su fattura {invoice.related.label}
+                    </Link>
+                )}
+            </>
         ),
     },
     {
@@ -45,16 +56,16 @@ const columns: Column<InvoiceListItem>[] = [
         ),
     },
     {
-        key: 'print',
-        header: 'Stampa',
+        key: 'delivery',
+        header: 'Stampa ed email',
         cell: (invoice) => (
-            <PrintStatusBadge status={invoice.print?.status ?? null} />
+            <span className="inline-grid grid-cols-[auto_auto] items-center justify-items-start gap-x-3 gap-y-1">
+                <span className="text-xs text-muted-foreground">Stampa</span>
+                <PrintStatusBadge status={invoice.print?.status ?? null} />
+                <span className="text-xs text-muted-foreground">Email</span>
+                <EmailStatusBadge status={invoice.email_status} />
+            </span>
         ),
-    },
-    {
-        key: 'email',
-        header: 'Email',
-        cell: (invoice) => <EmailStatusBadge status={invoice.email_status} />,
     },
     {
         key: 'total',
@@ -62,7 +73,11 @@ const columns: Column<InvoiceListItem>[] = [
         numeric: true,
         cell: (invoice) => (
             <span className="font-semibold whitespace-nowrap">
-                {formatCents(invoice.total_cents)}
+                {formatCents(
+                    invoice.type === 'nota_di_credito'
+                        ? -invoice.total_cents
+                        : invoice.total_cents,
+                )}
             </span>
         ),
     },
@@ -110,7 +125,7 @@ export default function InvoicesIndex({
             <div className="flex flex-col gap-6 p-4 md:p-6">
                 <PageHeader
                     title="Fatture"
-                    description="Dalla più recente. Apri una fattura per ristamparla o inviarla."
+                    description="Fatture e note di credito, dalla più recente. Aprine una per ristamparla o inviarla."
                 />
                 {lateEmails > 0 && (
                     <Warning
@@ -143,7 +158,7 @@ export default function InvoicesIndex({
                 ) : (
                     <EmptyState
                         icon={SearchX}
-                        title={`Nessuna fattura per “${search}”`}
+                        title={`Nessun documento per “${search}”`}
                         description="Cerca un numero, per esempio 5 o 5/2027, oppure il nome del cliente."
                     />
                 )}

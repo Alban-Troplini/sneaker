@@ -19,6 +19,7 @@ import {
     Tag,
     Tags,
     Truck,
+    Undo2,
     Users,
     Wallet,
     Warehouse,
@@ -48,6 +49,7 @@ import { index as printsIndex } from '@/routes/prints';
 import { index as productsIndex } from '@/routes/products';
 import { index as receiptsIndex } from '@/routes/receipts';
 import { index as registersIndex } from '@/routes/registers';
+import { index as returnsIndex } from '@/routes/returns';
 import { index as salesIndex } from '@/routes/sales';
 import { edit as shopSettingsEdit } from '@/routes/shop-settings';
 import { index as sizeSystemsIndex } from '@/routes/size-systems';
@@ -87,6 +89,12 @@ const menu: AppNavEntry[] = [
                 href: salesIndex(),
                 icon: ReceiptText,
                 permission: 'sales.create',
+            },
+            {
+                title: 'Resi',
+                href: returnsIndex(),
+                icon: Undo2,
+                permission: 'returns.create',
             },
             {
                 title: 'Fatture',

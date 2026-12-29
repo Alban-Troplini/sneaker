@@ -2,22 +2,22 @@ import { FileText, Mail, Pencil, Printer, ReceiptText } from 'lucide-react';
 import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { CustomerFields, focusFirstError } from '@/components/customer-fields';
-import { MoneyField } from '@/components/money-field';
 import { emailDetail, OptionRow } from '@/components/option-row';
-import { AmountRow, BigAmount, TillDialog } from '@/components/till-dialog';
+import {
+    paymentChoice as choice,
+    PaymentChange,
+    PaymentFields,
+    usePayment,
+} from '@/components/payment-fields';
+import { AmountRow, TillDialog } from '@/components/till-dialog';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Warning } from '@/components/warning';
 import type { TillAnswer } from '@/hooks/use-till';
-import {
-    centsToInput,
-    formatCents,
-    formatPieces,
-    inputToCents,
-} from '@/lib/format';
+import { formatCents, formatPieces } from '@/lib/format';
 import { emptyCustomer, invoicingProblem } from '@/lib/invoices';
-import { cartChanges, roundAmounts } from '@/lib/payments';
+import { cartChanges } from '@/lib/payments';
 import type {
     Cart,
     CustomerData,
@@ -26,17 +26,6 @@ import type {
     Invoicing,
     SalePayment,
 } from '@/types';
-
-type Method = 'contanti' | 'carta' | 'misto';
-
-const choice =
-    'h-12 text-base data-[state=on]:bg-primary data-[state=on]:text-primary-foreground';
-
-const methods: { value: Method; label: string }[] = [
-    { value: 'contanti', label: 'Contanti' },
-    { value: 'carta', label: 'Carta' },
-    { value: 'misto', label: 'Misto' },
-];
 
 /** Il cliente già controllato dal server. */
 type ReadyCustomer = { data: CustomerData; name: string };
@@ -70,9 +59,8 @@ export function TillPaymentDialog({
     const [cart, setCart] = useState(initial);
     /** Il carrello di adesso, se nel frattempo è cambiato: va confermato. */
     const [changed, setChanged] = useState<Cart | null>(null);
-    const [method, setMethod] = useState<Method>('contanti');
-    const [card, setCard] = useState('');
-    const [received, setReceived] = useState('');
+    const payment = usePayment();
+    const { method, split } = payment;
     const [error, setError] = useState<string | null>(null);
     const [sending, setSending] = useState(false);
     const locked = useRef(false);
@@ -88,33 +76,6 @@ export function TillPaymentDialog({
     });
     const canEmail =
         invoicing?.mail_ready === true && Boolean(customer?.data.email);
-
-    /** Come si divide un totale con ciò che è scritto adesso; null se non basta. */
-    const split = (total: number) => {
-        const cardCents =
-            method === 'contanti'
-                ? 0
-                : method === 'carta'
-                  ? total
-                  : inputToCents(card);
-        const mixed = method === 'misto';
-        const cardWrong =
-            cardCents === null ||
-            (mixed && (cardCents <= 0 || cardCents >= total));
-        const cash = cardWrong ? null : total - cardCents;
-        const given = inputToCents(received);
-        const change =
-            cash === null || cash === 0 || given === null ? null : given - cash;
-
-        return {
-            cardCents,
-            cash,
-            given,
-            change,
-            cardWrong: cardWrong && card.trim() !== '',
-            ready: cash === 0 || (change !== null && change >= 0),
-        };
-    };
 
     const pay = async (target: Cart) => {
         const { cardCents, cash, given, ready } = split(target.total_cents);
@@ -229,7 +190,7 @@ export function TillPaymentDialog({
                         />
                     </>
                 )}
-                <Change change={parts.change} />
+                <PaymentChange change={parts.change} />
                 {method !== 'contanti' && (
                     <p className="text-sm text-muted-foreground">
                         Se hai già usato il POS, controlla che l’importo sia
@@ -261,7 +222,7 @@ export function TillPaymentDialog({
         );
     }
 
-    const { cash, change, cardWrong, ready } = split(cart.total_cents);
+    const { ready } = split(cart.total_cents);
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
@@ -323,90 +284,12 @@ export function TillPaymentDialog({
                         }
                     />
                 )}
-                <ToggleGroup
-                    type="single"
-                    variant="outline"
-                    aria-label="Metodo di pagamento"
-                    className="grid grid-cols-3"
-                    value={method}
-                    onValueChange={(value) => {
-                        if (value !== '') {
-                            setMethod(value as Method);
-                            setError(null);
-                        }
-                    }}
-                >
-                    {methods.map(({ value, label }) => (
-                        <ToggleGroupItem
-                            key={value}
-                            value={value}
-                            className={choice}
-                        >
-                            {label}
-                        </ToggleGroupItem>
-                    ))}
-                </ToggleGroup>
-                {method === 'misto' && (
-                    <>
-                        <MoneyField
-                            key="card"
-                            label="Con carta"
-                            autoFocus
-                            value={card}
-                            onChange={setCard}
-                            error={
-                                cardWrong
-                                    ? `Scrivi un importo più basso di ${formatCents(cart.total_cents)}.`
-                                    : undefined
-                            }
-                        />
-                        <AmountRow
-                            strong
-                            label="In contanti"
-                            amount={cash === null ? '–' : formatCents(cash)}
-                        />
-                    </>
-                )}
-                {method !== 'carta' && (
-                    <>
-                        <MoneyField
-                            key={`received-${method}`}
-                            label="Contanti ricevuti"
-                            autoFocus={method === 'contanti'}
-                            value={received}
-                            onChange={setReceived}
-                        />
-                        {cash !== null && cash > 0 && (
-                            <div className="grid auto-cols-fr grid-flow-col gap-2">
-                                {[cash, ...roundAmounts(cash)].map(
-                                    (amount, index) => (
-                                        <Button
-                                            key={amount}
-                                            type="button"
-                                            variant="outline"
-                                            className="h-11 px-1 tabular-nums"
-                                            onClick={() =>
-                                                setReceived(
-                                                    centsToInput(amount),
-                                                )
-                                            }
-                                        >
-                                            {index === 0
-                                                ? 'Esatti'
-                                                : `${amount / 100} €`}
-                                        </Button>
-                                    ),
-                                )}
-                            </div>
-                        )}
-                        <Change change={change} />
-                    </>
-                )}
-                {method !== 'contanti' && (
-                    <p className="text-sm text-muted-foreground">
-                        Fai prima il pagamento sul POS, poi premi Incassa.
-                    </p>
-                )}
+                <PaymentFields
+                    total={cart.total_cents}
+                    payment={payment}
+                    confirm="Incassa"
+                    onMethodChange={() => setError(null)}
+                />
                 {notice && <Warning title={notice} />}
                 {error && <Warning title={error} />}
                 <div className="grid grid-cols-[1fr_2fr] gap-2">
@@ -624,26 +507,5 @@ function Total({
                 {formatCents(cents)}
             </p>
         </div>
-    );
-}
-
-/** Il resto, oppure quanto manca. Vuoto se non ci sono contanti da contare. */
-function Change({ change }: { change: number | null }) {
-    if (change === null) {
-        return null;
-    }
-
-    return change < 0 ? (
-        <BigAmount
-            label="Mancano"
-            amount={formatCents(-change)}
-            tone="warning"
-        />
-    ) : (
-        <BigAmount
-            label="Resto da dare"
-            amount={formatCents(change)}
-            tone="success"
-        />
     );
 }

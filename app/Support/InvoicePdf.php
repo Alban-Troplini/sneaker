@@ -7,7 +7,7 @@ use Dompdf\Dompdf;
 use Dompdf\Options;
 
 /**
- * Una fattura in A4, su quante pagine servono. Legge solo i dati salvati con la
+ * Una fattura o una nota di credito in A4, su quante pagine servono. Legge solo i dati salvati con la
  * fattura: ristampata tra un anno è identica.
  */
 class InvoicePdf
@@ -37,8 +37,8 @@ class InvoicePdf
         // Il numero delle pagine si conosce solo alla fine.
         $metrics = $dompdf->getFontMetrics();
         $font = $metrics->getFont('DejaVu Sans');
-        $text = "Fattura {$this->invoice->label()} · Pagina {PAGE_NUM} di {PAGE_COUNT}";
-        $width = $metrics->getTextWidth("Fattura {$this->invoice->label()} · Pagina 10 di 10", $font, 8);
+        $text = "{$this->invoice->title()} · Pagina {PAGE_NUM} di {PAGE_COUNT}";
+        $width = $metrics->getTextWidth("{$this->invoice->title()} · Pagina 10 di 10", $font, 8);
         $canvas = $dompdf->getCanvas();
         $millimetre = 72 / 25.4;
         $canvas->page_text($canvas->get_width() - 16 * $millimetre - $width, $canvas->get_height() - 21 * $millimetre, $text, $font, 8, [0.2, 0.2, 0.2]);

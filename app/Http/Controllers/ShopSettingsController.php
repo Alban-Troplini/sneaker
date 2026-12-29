@@ -10,14 +10,14 @@ use App\Services\PrintService;
 use App\Services\ShopMailService;
 use App\Support\ShopSettings;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 /**
- * Impostazioni del negozio: ogni riquadro si salva da solo. I giorni di reso si
- * aggiungono qui con la loro tappa.
+ * Impostazioni del negozio: ogni riquadro si salva da solo.
  */
 class ShopSettingsController extends Controller
 {
@@ -29,7 +29,11 @@ class ShopSettingsController extends Controller
         $mailbox = $this->settings->mailbox();
 
         return Inertia::render('shop-settings/edit', [
-            'settings' => ['print_folder' => $this->settings->printFolder()],
+            'settings' => [
+                'print_folder' => $this->settings->printFolder(),
+                'return_days' => $this->settings->returnDays(),
+            ],
+            'max_return_days' => ShopSettings::MAX_RETURN_DAYS,
             'folder_problem' => $prints->folderProblem(),
             'company' => $company->toArray(),
             'missing' => $company->missing(),
@@ -51,6 +55,17 @@ class ShopSettingsController extends Controller
         $this->settings->setPrintFolder($request->validated('print_folder'));
 
         return $this->saved('Cartella salvata: l\'app riesce a scriverci.');
+    }
+
+    public function returns(Request $request): RedirectResponse
+    {
+        $data = $request->validate(
+            ['return_days' => ['required', 'integer', 'between:1,'.ShopSettings::MAX_RETURN_DAYS]],
+            ['return_days.*' => 'Scrivi un numero di giorni da 1 a '.ShopSettings::MAX_RETURN_DAYS.'.'],
+        );
+        $this->settings->setReturnDays((int) $data['return_days']);
+
+        return $this->saved('Termine di reso salvato.');
     }
 
     public function company(CompanyRequest $request): RedirectResponse

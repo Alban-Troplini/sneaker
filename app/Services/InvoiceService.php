@@ -6,18 +6,21 @@ use App\Enums\InvoiceType;
 use App\Exceptions\InvoiceRefused;
 use App\Models\Invoice;
 use App\Models\Payment;
+use App\Models\ReturnLine;
 use App\Models\Sale;
 use App\Models\SaleLine;
+use App\Models\SaleReturn;
 use App\Models\User;
 use App\Support\InvoiceCustomer;
 use App\Support\ShopSettings;
 use App\Support\VatSummary;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use LogicException;
 
 /**
- * Unico punto che scrive fatture e numerazione.
+ * Unico punto che scrive fatture, note di credito e numerazione.
  *
  * La riga di `document_sequences` si blocca per ultima, dopo tutti gli altri
  * blocchi: chi emette aspetta il meno possibile e nessuno si blocca a vicenda.
@@ -26,6 +29,9 @@ use LogicException;
 class InvoiceService
 {
     private const ATTEMPTS = 3;
+
+    /** Al posto del metodo di pagamento, per la parte di un cambio che non è denaro. */
+    public const EXCHANGED = 'cambio';
 
     public function __construct(private ShopSettings $settings) {}
 
@@ -42,6 +48,11 @@ class InvoiceService
 
             if ($done !== null) {
                 return $done;
+            }
+
+            // Con la vendita bloccata, un reso è già tutto qui o deve ancora cominciare.
+            if ($sale->returns()->exists()) {
+                throw new InvoiceRefused('Questa vendita ha un reso: non si può più fatturare.');
             }
 
             if (! $sale->sold_at->isToday()) {
@@ -92,10 +103,7 @@ class InvoiceService
             'totals_data' => [
                 'total_cents' => $sale->total_cents,
                 'vat' => $vat,
-                'payments' => $sale->payments->map(fn (Payment $payment) => [
-                    'method' => $payment->method->value,
-                    'amount_cents' => $payment->amount_cents,
-                ])->values()->all(),
+                'payments' => $this->payments($sale->payments),
                 'sale' => [
                     'code' => $sale->code,
                     'sold_at' => $sale->sold_at->format('Y-m-d H:i:s'),
@@ -107,6 +115,108 @@ class InvoiceService
         $invoice->save();
 
         return $invoice;
+    }
+
+    /**
+     * La nota di credito di un reso, dentro la transazione di ReturnService: la
+     * vendita è bloccata, quindi le note già fatte sono tutte visibili. Azienda,
+     * cliente e nomi degli articoli sono quelli della fattura.
+     */
+    public function credit(SaleReturn $return, Invoice $invoice, User $user): Invoice
+    {
+        if (DB::transactionLevel() === 0) {
+            throw new LogicException('Una nota di credito si emette solo dentro una transazione.');
+        }
+
+        $return->load(['payments', 'lines.saleLine.variant', 'session.register']);
+        $lines = $this->creditLines($return, $invoice);
+        $credited = [];
+
+        foreach ($invoice->creditNotes()->get() as $note) {
+            foreach ($note->totals_data['vat'] as $row) {
+                $credited[] = ['vat_rate' => $row['rate'], 'total_cents' => $row['total_cents']];
+            }
+        }
+
+        $vat = VatSummary::credit($credited, $lines);
+
+        if (array_sum(array_column($vat, 'total_cents')) !== $return->total_cents) {
+            throw new LogicException("Le righe del reso {$return->code} non sommano al totale.");
+        }
+
+        [$year, $number, $issuedAt] = $this->next(InvoiceType::CreditNote);
+
+        $note = (new Invoice)->forceFill([
+            'type' => InvoiceType::CreditNote,
+            'year' => $year,
+            'number' => $number,
+            'issued_at' => $issuedAt,
+            'return_id' => $return->id,
+            'related_invoice_id' => $invoice->id,
+            'customer_name' => $invoice->customer_name,
+            'company_data' => $invoice->company_data,
+            'customer_data' => $invoice->customer_data,
+            'lines_data' => $lines,
+            'totals_data' => [
+                'total_cents' => $return->total_cents,
+                'vat' => $vat,
+                'payments' => $this->payments($return->payments),
+                'sale' => $invoice->totals_data['sale'],
+                'return' => [
+                    'code' => $return->code,
+                    'returned_at' => $return->returned_at->format('Y-m-d H:i:s'),
+                    'register' => $return->session->register->name,
+                ],
+                'invoice' => [
+                    'label' => $invoice->label(),
+                    'issued_at' => $invoice->issued_at->format('Y-m-d H:i:s'),
+                ],
+            ],
+            'user_id' => $user->id,
+        ]);
+        $note->save();
+
+        return $note;
+    }
+
+    /**
+     * Gli importi sempre positivi. La parte coperta da un cambio non è denaro e
+     * sta in una riga sua.
+     *
+     * @param  Collection<int, Payment>  $payments
+     * @return list<array{method: string, amount_cents: int}>
+     */
+    private function payments(Collection $payments): array
+    {
+        $totals = [];
+
+        foreach ($payments->sortBy('id') as $payment) {
+            $method = $payment->exchanged ? self::EXCHANGED : $payment->method->value;
+            $totals[$method] = ($totals[$method] ?? 0) + abs($payment->amount_cents);
+        }
+
+        return array_map(fn (string $method, int $cents) => ['method' => $method, 'amount_cents' => $cents], array_keys($totals), $totals);
+    }
+
+    /**
+     * Le righe della fattura con i soli pezzi resi.
+     *
+     * @return list<array{code: string, name: string, brand: string, color: string, size: string, qty: int, unit_price_cents: int, total_cents: int, vat_rate: int}>
+     */
+    private function creditLines(SaleReturn $return, Invoice $invoice): array
+    {
+        $returned = $return->lines->groupBy(fn (ReturnLine $line) => $line->saleLine->variant->qr_code);
+        $lines = [];
+
+        foreach ($invoice->lines_data as $line) {
+            $qty = (int) $returned->get($line['code'])?->sum('qty');
+
+            if ($qty > 0) {
+                $lines[] = [...$line, 'qty' => $qty, 'total_cents' => $qty * $line['unit_price_cents']];
+            }
+        }
+
+        return $lines;
     }
 
     /**

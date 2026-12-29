@@ -23,16 +23,7 @@ class CostService
      */
     public static function average(int $stock, string $average, int $qty, int $unitCostCents): string
     {
-        $cost = $unitCostCents * self::UNITS_PER_CENT;
-
-        if ($stock <= 0) {
-            return self::toEuro($cost);
-        }
-
-        $pieces = $stock + $qty;
-        $value = $stock * self::toUnits($average) + $qty * $cost;
-
-        return self::toEuro(intdiv(2 * $value + $pieces, 2 * $pieces));
+        return self::weigh($stock, $average, $qty, $unitCostCents * self::UNITS_PER_CENT);
     }
 
     /**
@@ -48,6 +39,30 @@ class CostService
         $variant->forceFill([
             'avg_cost' => self::average($stock, $variant->avg_cost, $qty, $unitCostCents),
         ])->save();
+    }
+
+    /**
+     * La merce di un reso rientra al costo con cui era uscita, come un carico a
+     * quel costo: così costo del venduto più valore del magazzino resta uguale a
+     * quanto si è speso. Con il costo di adesso il margine del reso e quello
+     * della vendita successiva non tornerebbero.
+     *
+     * Un costo zero vuol dire che alla vendita non si conosceva: non dice niente
+     * e il costo medio resta com'è. Va chiamato come `receive`.
+     *
+     * @param  int  $stock  pezzi presenti prima del reso, in tutte le sedi
+     * @param  string  $unitCost  il costo salvato nella riga di vendita
+     */
+    public function takeBack(int $variantId, int $stock, int $qty, string $unitCost): void
+    {
+        $cost = self::toUnits($unitCost);
+
+        if ($cost === 0) {
+            return;
+        }
+
+        $variant = Variant::query()->lockForUpdate()->findOrFail($variantId);
+        $variant->forceFill(['avg_cost' => self::weigh($stock, $variant->avg_cost, $qty, $cost)])->save();
     }
 
     /**
@@ -70,6 +85,18 @@ class CostService
         ksort($rows);
 
         ProductSupplier::query()->upsert(array_values($rows), ['product_id', 'supplier_id'], ['last_cost_cents']);
+    }
+
+    private static function weigh(int $stock, string $average, int $qty, int $cost): string
+    {
+        if ($stock <= 0) {
+            return self::toEuro($cost);
+        }
+
+        $pieces = $stock + $qty;
+        $value = $stock * self::toUnits($average) + $qty * $cost;
+
+        return self::toEuro(intdiv(2 * $value + $pieces, 2 * $pieces));
     }
 
     private static function toUnits(string $euro): int

@@ -2,12 +2,14 @@ import { Head } from '@inertiajs/react';
 import { CompanyForm } from '@/components/settings-company-form';
 import { MailboxForm } from '@/components/settings-mailbox-form';
 import { PrintFolderForm } from '@/components/settings-print-folder-form';
+import { ReturnsForm } from '@/components/settings-returns-form';
 import { PageHeader } from '@/components/page-header';
 import { edit } from '@/routes/shop-settings';
 import type { CompanySettings, MailboxSettings } from '@/types';
 
 type Props = {
-    settings: { print_folder: string };
+    settings: { print_folder: string; return_days: number };
+    max_return_days: number;
     folder_problem: string | null;
     company: CompanySettings;
     /** I dati che mancano per emettere fattura. */
@@ -18,6 +20,7 @@ type Props = {
 
 export default function EditShopSettings({
     settings,
+    max_return_days: maxReturnDays,
     folder_problem: folderProblem,
     company,
     missing,
@@ -38,6 +41,10 @@ export default function EditShopSettings({
                         mailbox={mailbox}
                         ready={mailReady}
                         shopEmail={company.email}
+                    />
+                    <ReturnsForm
+                        days={settings.return_days}
+                        maxDays={maxReturnDays}
                     />
                     <PrintFolderForm
                         folder={settings.print_folder}

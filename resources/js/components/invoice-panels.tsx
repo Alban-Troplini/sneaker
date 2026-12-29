@@ -6,9 +6,13 @@ import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { formatDateTime } from '@/lib/format';
 import { print } from '@/routes/invoices';
-import type { InvoiceDetail } from '@/types';
+import type { InvoiceDocument } from '@/types';
 
-export function ReprintInvoiceButton({ invoice }: { invoice: InvoiceDetail }) {
+export function ReprintInvoiceButton({
+    invoice,
+}: {
+    invoice: InvoiceDocument;
+}) {
     const [printing, setPrinting] = useState(false);
 
     return (
@@ -28,7 +32,8 @@ export function ReprintInvoiceButton({ invoice }: { invoice: InvoiceDetail }) {
             }
         >
             {printing ? <Spinner /> : <Printer />}
-            {invoice.print === null ? 'Stampa fattura' : 'Ristampa fattura'}
+            {invoice.print === null ? 'Stampa' : 'Ristampa'}{' '}
+            {invoice.type === 'fattura' ? 'fattura' : 'nota'}
         </Button>
     );
 }
@@ -36,7 +41,7 @@ export function ReprintInvoiceButton({ invoice }: { invoice: InvoiceDetail }) {
 /** Com'è andata l'ultima stampa della fattura. */
 export function InvoicePrintPanel({
     print: job,
-}: Pick<InvoiceDetail, 'print'>) {
+}: Pick<InvoiceDocument, 'print'>) {
     return (
         <section className="grid content-start gap-2 rounded-xl border bg-card p-4">
             <div className="flex items-center justify-between gap-3">
@@ -67,7 +72,7 @@ export function InvoicePrintPanel({
 export function InvoiceEmailsPanel({
     emails,
     mailReady,
-}: Pick<InvoiceDetail, 'emails'> & { mailReady: boolean }) {
+}: Pick<InvoiceDocument, 'emails'> & { mailReady: boolean }) {
     return (
         <section className="grid content-start gap-2 rounded-xl border bg-card p-4">
             <h2 className="font-semibold">Email</h2>

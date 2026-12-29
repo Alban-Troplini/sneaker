@@ -11,11 +11,13 @@ use App\Models\Printer;
 use App\Models\PrintJob;
 use App\Models\Register;
 use App\Models\Sale;
+use App\Models\SaleReturn;
 use App\Models\User;
 use App\Models\Variant;
 use App\Support\InvoicePdf;
 use App\Support\LabelPdf;
 use App\Support\ReceiptPdf;
+use App\Support\ReturnReceiptPdf;
 use App\Support\ShopSettings;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -82,13 +84,24 @@ class PrintService
     }
 
     /**
-     * La fattura in A4, sulla stampante delle fatture della cassa indicata.
+     * La ricevuta di un reso, sulla stessa stampante di quelle di vendita.
+     */
+    public function printReturn(SaleReturn $return, Register $register, User $user): PrintJob
+    {
+        $printer = $this->usable($register->receiptPrinter, $register, 'le ricevute');
+
+        return $this->printOnce(PrintedDocument::Return, $return, $printer, $user, 'La ricevuta di reso');
+    }
+
+    /**
+     * La fattura o la nota di credito in A4, sulla stampante delle fatture della
+     * cassa indicata.
      */
     public function printInvoice(Invoice $invoice, Register $register, User $user): PrintJob
     {
         $printer = $this->usable($register->invoicePrinter, $register, 'le fatture');
 
-        return $this->printOnce(PrintedDocument::Invoice, $invoice, $printer, $user, 'La fattura');
+        return $this->printOnce(PrintedDocument::Invoice, $invoice, $printer, $user, 'La '.mb_strtolower($invoice->type->title()));
     }
 
     /**
@@ -106,6 +119,14 @@ class PrintService
     public function lastReceipt(Sale $sale): ?PrintJob
     {
         return $this->printsOf(PrintedDocument::Receipt, $sale->id)->first();
+    }
+
+    /**
+     * L'ultima stampa della ricevuta di reso, se c'è.
+     */
+    public function lastReturn(SaleReturn $return): ?PrintJob
+    {
+        return $this->printsOf(PrintedDocument::Return, $return->id)->first();
     }
 
     /**
@@ -138,7 +159,7 @@ class PrintService
      * Se l'ultima stampa non è uscita riparte quella, così la carta non ne trova
      * due; se è già uscita ne nasce un'altra.
      */
-    private function printOnce(PrintedDocument $type, Sale|Invoice $document, Printer $printer, User $user, string $name): PrintJob
+    private function printOnce(PrintedDocument $type, Sale|SaleReturn|Invoice $document, Printer $printer, User $user, string $name): PrintJob
     {
         $last = $this->printsOf($type, $document->id)->first();
         $this->sync($last === null ? [] : [$last]);
@@ -372,6 +393,7 @@ class PrintService
         return match ($job->document_type) {
             PrintedDocument::Labels => $this->labels($job),
             PrintedDocument::Receipt => $this->receipt($job),
+            PrintedDocument::Return => $this->returnReceipt($job),
             PrintedDocument::Invoice => $this->invoicePdf(Invoice::query()->findOrFail($job->document_id)),
         };
     }
@@ -379,10 +401,22 @@ class PrintService
     private function receipt(PrintJob $job): string
     {
         $sale = Sale::query()
-            ->with(['session.register', 'user', 'payments', 'lines.variant.size', 'lines.variant.product.brand'])
+            ->with(['session.register', 'user', 'payments', 'exchangedFrom', 'lines.variant.size', 'lines.variant.product.brand'])
             ->findOrFail($job->document_id);
 
         return (new ReceiptPdf($job->printer()->firstOrFail(), $sale, $this->settings->company()))->output();
+    }
+
+    private function returnReceipt(PrintJob $job): string
+    {
+        $return = SaleReturn::query()
+            ->with([
+                'session.register', 'user', 'sale', 'payments', 'exchangeSale.payments', 'creditNote',
+                'lines.saleLine.variant.size', 'lines.saleLine.variant.product.brand',
+            ])
+            ->findOrFail($job->document_id);
+
+        return (new ReturnReceiptPdf($job->printer()->firstOrFail(), $return, $this->settings->company()))->output();
     }
 
     /**

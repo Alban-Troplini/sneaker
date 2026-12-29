@@ -1,5 +1,5 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { FileText, Printer } from 'lucide-react';
+import { FileText, Printer, Undo2 } from 'lucide-react';
 import { useState } from 'react';
 import type { Column } from '@/components/data-table';
 import { DataTable } from '@/components/data-table';
@@ -17,6 +17,8 @@ import { Spinner } from '@/components/ui/spinner';
 import { VariantName } from '@/components/variant-name';
 import { formatCents, formatDateTime } from '@/lib/format';
 import { paymentNames } from '@/lib/payments';
+import { describePrint } from '@/lib/printing';
+import { create as createReturn, show as showReturn } from '@/routes/returns';
 import { index, reprint } from '@/routes/sales';
 import { create as createInvoice } from '@/routes/sales/invoice';
 import type { InvoiceDetail, SaleDetail, SaleLine } from '@/types';
@@ -49,7 +51,21 @@ const columns: Column<SaleLine>[] = [
         numeric: true,
         cell: (line) => formatCents(line.unit_price_cents),
     },
-    { key: 'qty', header: 'Pezzi', numeric: true, cell: (line) => line.qty },
+    {
+        key: 'qty',
+        header: 'Pezzi',
+        numeric: true,
+        cell: (line) => (
+            <>
+                {line.qty}
+                {line.returned > 0 && (
+                    <span className="block text-xs whitespace-nowrap text-muted-foreground">
+                        {line.returned === 1 ? 'reso' : 'resi'} {line.returned}
+                    </span>
+                )}
+            </>
+        ),
+    },
     {
         key: 'total',
         header: 'Importo',
@@ -57,26 +73,6 @@ const columns: Column<SaleLine>[] = [
         cell: (line) => formatCents(line.total_cents),
     },
 ];
-
-function describeReceipt({ receipt }: SaleDetail): string {
-    if (receipt === null) {
-        return 'Non è mai stata mandata in stampa.';
-    }
-
-    const when = formatDateTime(receipt.sent_at);
-
-    if (receipt.status === 'stampata') {
-        return `Stampata su ${receipt.printer}, ${when}.`;
-    }
-
-    if (receipt.status === 'errore') {
-        return `Non stampata. ${receipt.error ?? 'Il servizio di stampa non è riuscito a stamparla.'}`;
-    }
-
-    return receipt.late
-        ? `In attesa dalle ${when} su ${receipt.printer}: controlla la stampante.`
-        : `In attesa su ${receipt.printer}.`;
-}
 
 type Props = {
     sale: SaleDetail;
@@ -94,6 +90,7 @@ export default function ShowSale({
 }: Props) {
     const { auth } = usePage().props;
     const [printing, setPrinting] = useState(false);
+    const canReturn = auth.user.permissions.includes('returns.create');
     const canIssue = auth.user.permissions.includes('documents.issue');
 
     return (
@@ -104,16 +101,28 @@ export default function ShowSale({
                     title={sale.code}
                     description={`${formatDateTime(sale.sold_at)}, ${sale.register}, venduta da ${sale.user}.`}
                     actions={
-                        canIssue && (
-                            <>
-                                {canInvoice && (
-                                    <Button asChild size="lg" variant="outline">
-                                        <Link href={createInvoice(sale.id)}>
-                                            <FileText />
-                                            Fai la fattura
-                                        </Link>
-                                    </Button>
-                                )}
+                        <>
+                            {canReturn && sale.remaining_pieces > 0 && (
+                                <Button asChild size="lg" variant="outline">
+                                    <Link
+                                        href={createReturn({
+                                            query: { vendita: sale.code },
+                                        })}
+                                    >
+                                        <Undo2 />
+                                        Fai un reso
+                                    </Link>
+                                </Button>
+                            )}
+                            {canIssue && canInvoice && (
+                                <Button asChild size="lg" variant="outline">
+                                    <Link href={createInvoice(sale.id)}>
+                                        <FileText />
+                                        Fai la fattura
+                                    </Link>
+                                </Button>
+                            )}
+                            {canIssue && (
                                 <Button
                                     size="lg"
                                     variant={invoice ? 'outline' : 'default'}
@@ -137,8 +146,8 @@ export default function ShowSale({
                                         ? 'Stampa ricevuta'
                                         : 'Ristampa ricevuta'}
                                 </Button>
-                            </>
-                        )
+                            )}
+                        </>
                     }
                 />
                 <DataTable
@@ -150,6 +159,21 @@ export default function ShowSale({
                 <div className="grid items-start gap-4 md:grid-cols-2">
                     <section className="grid gap-2 rounded-xl border bg-card p-4">
                         <h2 className="font-semibold">Pagamento</h2>
+                        {sale.exchanged_cents > 0 && (
+                            <AmountRow
+                                label={
+                                    <>
+                                        Coperto dal reso{' '}
+                                        {sale.exchanged_from && (
+                                            <ReturnLink
+                                                {...sale.exchanged_from}
+                                            />
+                                        )}
+                                    </>
+                                }
+                                amount={formatCents(sale.exchanged_cents)}
+                            />
+                        )}
                         {sale.payments.map(({ method, amount_cents }) => (
                             <AmountRow
                                 key={method}
@@ -182,10 +206,39 @@ export default function ShowSale({
                     <section className="grid gap-2 rounded-xl border bg-card p-4">
                         <h2 className="font-semibold">Ricevuta</h2>
                         <p className="text-sm wrap-anywhere">
-                            {describeReceipt(sale)}
+                            {describePrint(sale.receipt)}
                         </p>
                     </section>
                 </div>
+                {sale.returns.length > 0 && (
+                    <section className="grid gap-2 rounded-xl border bg-card p-4">
+                        <h2 className="font-semibold">Resi</h2>
+                        <ul className="divide-y">
+                            {sale.returns.map((record) => (
+                                <li
+                                    key={record.id}
+                                    className="flex items-center justify-between gap-3 py-2 text-sm"
+                                >
+                                    <p className="min-w-0">
+                                        <ReturnLink {...record} />
+                                        <span className="block text-xs text-muted-foreground">
+                                            {formatDateTime(record.returned_at)}
+                                            ,{' '}
+                                            {record.outcome === 'cambio'
+                                                ? 'cambio'
+                                                : 'rimborso'}
+                                            {record.credit_note &&
+                                                `, nota di credito ${record.credit_note}`}
+                                        </span>
+                                    </p>
+                                    <span className="font-semibold whitespace-nowrap tabular-nums">
+                                        {formatCents(-record.total_cents)}
+                                    </span>
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
+                )}
                 {invoice && (
                     <section className="grid gap-4">
                         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
@@ -222,6 +275,28 @@ export default function ShowSale({
                 </p>
             </div>
         </>
+    );
+}
+
+/** Un reso registrato da un altro si vede, ma non si apre. */
+function ReturnLink({
+    id,
+    code,
+    can_open: canOpen,
+}: {
+    id: number;
+    code: string;
+    can_open: boolean;
+}) {
+    return canOpen ? (
+        <Link
+            href={showReturn(id)}
+            className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4"
+        >
+            {code}
+        </Link>
+    ) : (
+        <span className="font-medium">{code}</span>
     );
 }
 

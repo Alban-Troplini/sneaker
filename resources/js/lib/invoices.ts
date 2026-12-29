@@ -2,6 +2,7 @@ import type {
     CustomerData,
     CustomerForm,
     EmailStatus,
+    InvoiceType,
     Invoicing,
 } from '@/types';
 
@@ -43,6 +44,22 @@ export function invoicingProblem({ missing }: Invoicing): string | null {
     return missing.length === 0
         ? null
         : `Per fare fattura mancano i dati dell’azienda: ${missing.join(', ')}. Li scrive l’amministratore in Impostazioni.`;
+}
+
+export const invoiceTypes: Record<InvoiceType, string> = {
+    fattura: 'Fattura',
+    nota_di_credito: 'Nota di credito',
+};
+
+/** "Fattura 5/2027" oppure "Nota di credito 2/2027". */
+export function invoiceTitle({
+    type,
+    label,
+}: {
+    type: InvoiceType;
+    label: string;
+}): string {
+    return `${invoiceTypes[type]} ${label}`;
 }
 
 export const emailStatuses: Record<EmailStatus, string> = {

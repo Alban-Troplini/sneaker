@@ -22,8 +22,9 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Le fatture emesse. L'elenco è dell'amministratore; ristampa e invio li fa
- * anche il venditore, per le proprie vendite.
+ * Le fatture e le note di credito emesse. L'elenco è dell'amministratore;
+ * ristampa e invio li fa anche il venditore, per le proprie vendite e i propri
+ * resi.
  */
 class InvoiceController extends Controller
 {
@@ -36,10 +37,11 @@ class InvoiceController extends Controller
         $search = $request->string('cerca')->trim()->limit(100, '')->toString();
 
         $invoices = Invoice::query()
-            ->with('emails')
+            ->with(['emails', 'related'])
             ->when($search !== '', fn (Builder $query) => $this->search($query, $search))
-            ->orderByDesc('year')
-            ->orderByDesc('number')
+            // Due serie nello stesso elenco: in ordine di emissione, non di numero.
+            ->orderByDesc('issued_at')
+            ->orderByDesc('id')
             ->paginate(self::PER_PAGE)
             ->withQueryString();
 
@@ -68,25 +70,25 @@ class InvoiceController extends Controller
 
     public function reprint(Request $request, Invoice $invoice): RedirectResponse
     {
-        $this->authorizeSale($request, $invoice);
+        abort_unless($this->access->canSeeInvoice($request, $invoice), 403);
 
         try {
-            $job = $this->prints->printInvoice($invoice, $this->access->register($request, $invoice->sale()->firstOrFail()), $request->user());
+            $job = $this->prints->printInvoice($invoice, $this->access->register($request, $invoice->return ?? $invoice->sale()->firstOrFail()), $request->user());
             $problem = $job->status === PrintStatus::Failed ? $job->error : null;
         } catch (PrintRefused $refused) {
             $problem = $refused->getMessage();
         }
 
         Inertia::flash('toast', $problem === null
-            ? ['type' => 'success', 'message' => "Fattura {$invoice->label()} mandata alla stampante {$job->printer()->value('name')}."]
-            : ['type' => 'error', 'message' => "Fattura non stampata. {$problem}"]);
+            ? ['type' => 'success', 'message' => "{$invoice->title()} mandata alla stampante {$job->printer()->value('name')}."]
+            : ['type' => 'error', 'message' => "{$invoice->type->title()} non stampata. {$problem}"]);
 
         return back();
     }
 
     public function send(RecipientRequest $request, Invoice $invoice, InvoiceMailService $emails): RedirectResponse
     {
-        $this->authorizeSale($request, $invoice);
+        abort_unless($this->access->canSeeInvoice($request, $invoice), 403);
         $emails->send($invoice, $request->recipient(), $request->user());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => "Email per {$request->recipient()} in coda: parte tra poco."]);
@@ -111,10 +113,5 @@ class InvoiceController extends Controller
                 $query->orWhere(fn (Builder $query) => $query->where($key));
             }
         });
-    }
-
-    private function authorizeSale(Request $request, Invoice $invoice): void
-    {
-        abort_unless($invoice->sale !== null && $this->access->canSee($request, $invoice->sale), 403);
     }
 }

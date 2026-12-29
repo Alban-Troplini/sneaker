@@ -68,6 +68,8 @@ class CartOverview
             'user' => $session->opener->name,
             'opening_cents' => $session->opening_cents,
             'expected_cents' => $this->sessions->expectedCents($session),
+            // Rimborsi in contanti, come numero positivo.
+            'refunds_cents' => SessionTotals::of([$session->id])[$session->id]['refunds']['contanti'],
             // Aperta un altro giorno: probabilmente nessuno l'ha chiusa.
             'old' => ! $session->opened_at->isToday(),
         ];

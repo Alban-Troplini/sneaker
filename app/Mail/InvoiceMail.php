@@ -10,7 +10,7 @@ use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 
 /**
- * La fattura per il cliente, con lo stesso PDF che si stampa.
+ * La fattura o la nota di credito per il cliente, con lo stesso PDF che si stampa.
  */
 class InvoiceMail extends Mailable
 {
@@ -18,7 +18,7 @@ class InvoiceMail extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: "Fattura {$this->invoice->label()} - {$this->invoice->company()->name}");
+        return new Envelope(subject: "{$this->invoice->title()} - {$this->invoice->company()->name}");
     }
 
     public function content(): Content
@@ -37,7 +37,7 @@ class InvoiceMail extends Mailable
         return [
             Attachment::fromData(
                 fn () => app(PrintService::class)->invoicePdf($this->invoice),
-                "Fattura-{$this->invoice->number}-{$this->invoice->year}.pdf",
+                str_replace([' ', '/'], '-', $this->invoice->title()).'.pdf',
             )->withMime('application/pdf'),
         ];
     }

@@ -12,7 +12,12 @@ use Illuminate\Support\Facades\DB;
  */
 class ShopSettings
 {
+    /** Il termine di reso si può allungare fino a qui. */
+    public const MAX_RETURN_DAYS = 30;
+
     private const PRINT_FOLDER = 'print_folder';
+
+    private const RETURN_DAYS = 'return_days';
 
     private const COMPANY = 'company_';
 
@@ -22,6 +27,7 @@ class ShopSettings
 
     private const DEFAULTS = [
         self::PRINT_FOLDER => 'C:\scontrini',
+        self::RETURN_DAYS => '15',
         self::COMPANY.'notice' => 'Copia di cortesia: documento non valido ai fini fiscali.',
         self::MAIL.'port' => '587',
         self::MAIL.'encryption' => MailboxSettings::STARTTLS,
@@ -35,6 +41,17 @@ class ShopSettings
     public function setPrintFolder(string $folder): void
     {
         $this->write([self::PRINT_FOLDER => $folder]);
+    }
+
+    /** Entro quanti giorni si rende un pezzo per taglia o ripensamento. */
+    public function returnDays(): int
+    {
+        return (int) ($this->read([self::RETURN_DAYS])[self::RETURN_DAYS] ?? self::DEFAULTS[self::RETURN_DAYS]);
+    }
+
+    public function setReturnDays(int $days): void
+    {
+        $this->write([self::RETURN_DAYS => (string) $days]);
     }
 
     public function company(): InvoiceCompany

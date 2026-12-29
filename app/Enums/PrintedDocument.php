@@ -11,6 +11,8 @@ enum PrintedDocument: string
     case Labels = 'etichette';
     /** `document_id` è la vendita. */
     case Receipt = 'ricevuta';
-    /** `document_id` è la fattura. */
+    /** La ricevuta di un reso: `document_id` è il reso. */
+    case Return = 'reso';
+    /** `document_id` è la fattura o la nota di credito. */
     case Invoice = 'fattura';
 }

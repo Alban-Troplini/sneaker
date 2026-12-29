@@ -6,6 +6,7 @@ import { ConfirmDialog } from '@/components/confirm-dialog';
 import { EmptyState } from '@/components/empty-state';
 import { ProductPicker } from '@/components/product-picker';
 import { ScanField } from '@/components/scan-field';
+import { SizeButtons } from '@/components/size-buttons';
 import { TillCartLine } from '@/components/till-cart-line';
 import type { TillPayment } from '@/components/till-payment-dialog';
 import { TillPaymentDialog } from '@/components/till-payment-dialog';
@@ -33,7 +34,6 @@ import { useTill } from '@/hooks/use-till';
 import { formatCents, formatDateTime, formatPieces } from '@/lib/format';
 import { createUuid } from '@/lib/payments';
 import { scanCode } from '@/lib/scan';
-import { byColor } from '@/lib/stock';
 import { cn } from '@/lib/utils';
 import { choose, products } from '@/routes/till';
 import type {
@@ -343,10 +343,10 @@ function Till({ registers, register, initial, shopId, invoicing }: TillProps) {
                                 formatCents(product.price_cents)
                             }
                             details={(product) => (
-                                <Sizes
+                                <SizeButtons
                                     product={product}
                                     shopId={shopId}
-                                    onSelect={(id) => void till.add(id)}
+                                    onSelect={({ id }) => void till.add(id)}
                                 />
                             )}
                         />
@@ -503,67 +503,6 @@ function Till({ registers, register, initial, shopId, invoicing }: TillProps) {
                     onClosed={focusField}
                 />
             )}
-        </div>
-    );
-}
-
-type SizesProps = {
-    product: StockProduct;
-    shopId: number;
-    onSelect: (variantId: number) => void;
-};
-
-/** Le taglie in vendita: ogni tocco aggiunge un pezzo. */
-function Sizes({ product, shopId, onSelect }: SizesProps) {
-    const variants = product.variants.filter(({ active }) => active);
-
-    return (
-        <div className="flex flex-col gap-3 px-4 pt-1 pb-4">
-            {byColor({ variants }).map(({ color, variants: sizes }) => (
-                <div
-                    key={color}
-                    role="group"
-                    aria-label={color}
-                    className="flex flex-col gap-2"
-                >
-                    <p className="text-sm font-medium wrap-anywhere">{color}</p>
-                    <div className="grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-2">
-                        {sizes.map((variant) => {
-                            const qty =
-                                variant.stock.find(
-                                    ({ location_id }) => location_id === shopId,
-                                )?.qty ?? 0;
-
-                            return (
-                                <Button
-                                    key={variant.id}
-                                    variant="outline"
-                                    className="h-auto min-h-13 flex-col items-start gap-0 px-3 py-1.5"
-                                    aria-label={`Aggiungi ${product.name} ${color} ${variant.size}, ${qty} in negozio`}
-                                    onClick={() => onSelect(variant.id)}
-                                >
-                                    <span className="flex w-full items-baseline justify-between gap-1">
-                                        <span className="text-base font-semibold">
-                                            {variant.size}
-                                        </span>
-                                        {variant.price_cents !==
-                                            product.price_cents && (
-                                            <span className="text-xs tabular-nums">
-                                                {formatCents(
-                                                    variant.price_cents,
-                                                )}
-                                            </span>
-                                        )}
-                                    </span>
-                                    <span className="text-xs font-normal text-muted-foreground tabular-nums">
-                                        {qty} in negozio
-                                    </span>
-                                </Button>
-                            );
-                        })}
-                    </div>
-                </div>
-            ))}
         </div>
     );
 }
