@@ -20,6 +20,7 @@ import {
     Truck,
     Users,
     Wallet,
+    Warehouse,
 } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
@@ -53,10 +54,16 @@ import { index as suppliersIndex } from '@/routes/suppliers';
 import { show as tillShow } from '@/routes/till';
 import { index as transfersIndex } from '@/routes/transfers';
 import { index as usersIndex } from '@/routes/users';
-import type { NavItem, Permission } from '@/types';
+import type { NavGroup, NavItem, Permission } from '@/types';
 
-/** Nasconde le voci non permesse; il blocco vero sta nelle rotte. */
-const managementItems: (NavItem & { permission: Permission })[] = [
+type AppNavItem = NavItem & { permission: Permission };
+type AppNavEntry = AppNavItem | NavGroup<AppNavItem>;
+
+/**
+ * Il menu, diviso in categorie. Una pagina nuova va in una di queste, non fuori.
+ * Qui si nascondono le voci non permesse; il blocco vero sta nelle rotte.
+ */
+const menu: AppNavEntry[] = [
     {
         title: 'Dashboard',
         href: dashboard(),
@@ -65,126 +72,164 @@ const managementItems: (NavItem & { permission: Permission })[] = [
     },
     {
         title: 'Cassa',
-        href: tillShow(),
         icon: ShoppingBag,
-        permission: 'sales.create',
+        items: [
+            {
+                title: 'Cassa',
+                href: tillShow(),
+                icon: ShoppingBag,
+                permission: 'sales.create',
+            },
+            {
+                title: 'Vendite',
+                href: salesIndex(),
+                icon: ReceiptText,
+                permission: 'sales.create',
+            },
+            {
+                title: 'Chiusure',
+                href: closingsIndex(),
+                icon: Wallet,
+                permission: 'reports.all',
+            },
+        ],
     },
     {
-        title: 'Vendite',
-        href: salesIndex(),
-        icon: ReceiptText,
-        permission: 'sales.create',
+        title: 'Magazzino',
+        icon: Warehouse,
+        items: [
+            {
+                title: 'Cerca articolo',
+                href: articlesIndex(),
+                icon: ScanLine,
+                permission: 'stock.view',
+            },
+            {
+                title: 'Trasferimenti',
+                href: transfersIndex(),
+                icon: ArrowLeftRight,
+                permission: 'stock.transfer',
+            },
+            {
+                title: 'Carichi',
+                href: receiptsIndex(),
+                icon: PackagePlus,
+                permission: 'goods.receive',
+            },
+            {
+                title: 'Rettifiche',
+                href: adjustmentsIndex(),
+                icon: Diff,
+                permission: 'stock.adjust',
+            },
+            {
+                title: 'Inventari',
+                href: stockCountsIndex(),
+                icon: ClipboardList,
+                permission: 'stock.adjust',
+            },
+        ],
     },
     {
-        title: 'Chiusure',
-        href: closingsIndex(),
-        icon: Wallet,
-        permission: 'reports.all',
-    },
-    {
-        title: 'Cerca articolo',
-        href: articlesIndex(),
-        icon: ScanLine,
-        permission: 'stock.view',
-    },
-    {
-        title: 'Trasferimenti',
-        href: transfersIndex(),
-        icon: ArrowLeftRight,
-        permission: 'stock.transfer',
-    },
-    {
-        title: 'Prodotti',
-        href: productsIndex(),
+        title: 'Catalogo',
         icon: Shirt,
-        permission: 'catalog.manage',
+        items: [
+            {
+                title: 'Prodotti',
+                href: productsIndex(),
+                icon: Shirt,
+                permission: 'catalog.manage',
+            },
+            {
+                title: 'Categorie',
+                href: categoriesIndex(),
+                icon: FolderTree,
+                permission: 'catalog.manage',
+            },
+            {
+                title: 'Marche',
+                href: brandsIndex(),
+                icon: Tag,
+                permission: 'catalog.manage',
+            },
+            {
+                title: 'Taglie',
+                href: sizeSystemsIndex(),
+                icon: Ruler,
+                permission: 'catalog.manage',
+            },
+            {
+                title: 'Fornitori',
+                href: suppliersIndex(),
+                icon: Truck,
+                permission: 'costs.view',
+            },
+        ],
     },
     {
-        title: 'Categorie',
-        href: categoriesIndex(),
-        icon: FolderTree,
-        permission: 'catalog.manage',
-    },
-    {
-        title: 'Marche',
-        href: brandsIndex(),
-        icon: Tag,
-        permission: 'catalog.manage',
-    },
-    {
-        title: 'Taglie',
-        href: sizeSystemsIndex(),
-        icon: Ruler,
-        permission: 'catalog.manage',
-    },
-    {
-        title: 'Fornitori',
-        href: suppliersIndex(),
-        icon: Truck,
-        permission: 'costs.view',
-    },
-    {
-        title: 'Carichi',
-        href: receiptsIndex(),
-        icon: PackagePlus,
-        permission: 'goods.receive',
-    },
-    {
-        title: 'Rettifiche',
-        href: adjustmentsIndex(),
-        icon: Diff,
-        permission: 'stock.adjust',
-    },
-    {
-        title: 'Inventari',
-        href: stockCountsIndex(),
-        icon: ClipboardList,
-        permission: 'stock.adjust',
-    },
-    {
-        title: 'Etichette',
-        href: labelsCreate(),
-        icon: Tags,
-        permission: 'labels.print',
-    },
-    {
-        title: 'Stampe',
-        href: printsIndex(),
-        icon: FileCheck,
-        permission: 'labels.print',
-    },
-    {
-        title: 'Stampanti',
-        href: printersIndex(),
+        title: 'Stampa',
         icon: Printer,
-        permission: 'settings.manage',
+        items: [
+            {
+                title: 'Etichette',
+                href: labelsCreate(),
+                icon: Tags,
+                permission: 'labels.print',
+            },
+            {
+                title: 'Stampe',
+                href: printsIndex(),
+                icon: FileCheck,
+                permission: 'labels.print',
+            },
+        ],
     },
     {
-        title: 'Casse',
-        href: registersIndex(),
-        icon: MonitorSmartphone,
-        permission: 'settings.manage',
-    },
-    {
-        title: 'Utenti',
-        href: usersIndex(),
-        icon: Users,
-        permission: 'settings.manage',
-    },
-    {
-        title: 'Impostazioni',
-        href: shopSettingsEdit(),
+        title: 'Gestione',
         icon: Settings,
-        permission: 'settings.manage',
+        items: [
+            {
+                title: 'Stampanti',
+                href: printersIndex(),
+                icon: Printer,
+                permission: 'settings.manage',
+            },
+            {
+                title: 'Casse',
+                href: registersIndex(),
+                icon: MonitorSmartphone,
+                permission: 'settings.manage',
+            },
+            {
+                title: 'Utenti',
+                href: usersIndex(),
+                icon: Users,
+                permission: 'settings.manage',
+            },
+            {
+                title: 'Impostazioni',
+                href: shopSettingsEdit(),
+                icon: Settings,
+                permission: 'settings.manage',
+            },
+        ],
     },
 ];
 
 export function AppSidebar() {
     const { auth } = usePage().props;
     const permissions = auth.user.permissions;
-    const items = managementItems.filter((item) =>
-        permissions.includes(item.permission),
-    );
+    const allowed = ({ permission }: AppNavItem) =>
+        permissions.includes(permission);
+    const entries = menu.flatMap((entry): AppNavEntry[] => {
+        if (!('items' in entry)) {
+            return allowed(entry) ? [entry] : [];
+        }
+
+        const items = entry.items.filter(allowed);
+
+        return items.length > 0 ? [{ ...entry, items }] : [];
+    });
 
     return (
         <Sidebar collapsible="icon" variant="inset">
@@ -201,7 +246,7 @@ export function AppSidebar() {
             </SidebarHeader>
 
             <SidebarContent>
-                <NavMain items={items} />
+                <NavMain entries={entries} />
             </SidebarContent>
 
             <SidebarFooter>

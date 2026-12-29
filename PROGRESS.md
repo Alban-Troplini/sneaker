@@ -48,6 +48,13 @@ Dalla tappa 8 anche `Warning`, un problema da risolvere in cima alla pagina.
 Dalla tappa 2 anche `RowLink` (prima colonna degli elenchi), `FormActions` (Salva, Annulla, Elimina), `Pagination` e `ProductPhoto`.
 I primi cinque si vedono con dati di esempio su `/componenti`, solo in sviluppo. I componenti di base sono in `resources/js/components/ui`.
 
+## Menu laterale (dopo la tappa 10)
+
+- Le voci stanno in categorie, nell'elenco `menu` di `app-sidebar.tsx`: Dashboard da sola, poi Cassa, Magazzino, Catalogo, Stampa e Gestione. Una pagina nuova va in una di queste: Fatture in Cassa.
+- È aperta una categoria sola: quella della pagina in cui si è, anche per le pagine interne come `/carichi/5`. Le voci non permesse e le categorie vuote non compaiono.
+- Chi ha al massimo 7 voci, come il venditore, le vede tutte senza categorie (`MAX_FLAT_ITEMS` in `nav-main.tsx`).
+- Con il menu ridotto alle icone le voci di una categoria si aprono di lato. Su telefono il menu si chiude dopo aver scelto una voce.
+
 ## Accessi (tappa 1)
 
 - Tolti passkey, verifica email, doppio fattore, registrazione pubblica ed eliminazione dell'account.

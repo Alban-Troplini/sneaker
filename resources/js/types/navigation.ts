@@ -12,3 +12,10 @@ export type NavItem = {
     icon?: LucideIcon | null;
     isActive?: boolean;
 };
+
+/** Una categoria del menu, che si apre e si chiude. */
+export type NavGroup<Item extends NavItem = NavItem> = {
+    title: string;
+    icon: LucideIcon;
+    items: Item[];
+};
