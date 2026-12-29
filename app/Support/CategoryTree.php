@@ -19,6 +19,14 @@ class CategoryTree
         $this->categories = Category::query()->get()->keyBy('id');
     }
 
+    /**
+     * @return list<int>
+     */
+    public function ids(): array
+    {
+        return array_values($this->categories->modelKeys());
+    }
+
     public function path(int $id): string
     {
         $names = [];

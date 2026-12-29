@@ -85,3 +85,18 @@ export function inputToCents(value: string): number | null {
 export function formatLabels(labels: number): string {
     return labels === 1 ? '1 etichetta' : `${labels} etichette`;
 }
+
+const decimal = new Intl.NumberFormat('it-IT', {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+});
+
+/** Una media in decimi: 42 → "4,2". */
+export function formatTenths(tenths: number): string {
+    return decimal.format(tenths / 10);
+}
+
+/** Una percentuale in decimi, senza lo zero inutile: 40 → "4%", 33 → "3,3%". */
+export function formatPercent(tenths: number): string {
+    return `${tenths % 10 === 0 ? tenths / 10 : formatTenths(tenths)}%`;
+}

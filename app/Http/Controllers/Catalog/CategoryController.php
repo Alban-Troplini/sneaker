@@ -8,9 +8,11 @@ use App\Models\Category;
 use App\Models\PromotionItem;
 use App\Models\SizeSystem;
 use App\Services\PricingService;
+use App\Services\RatingService;
 use App\Support\CategoryTree;
 use App\Support\PromotionScope;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -79,7 +81,7 @@ class CategoryController extends Controller
         return to_route('categories.index');
     }
 
-    public function destroy(Category $category): RedirectResponse
+    public function destroy(Category $category, RatingService $ratings): RedirectResponse
     {
         if ($category->products()->exists() || $category->children()->exists()) {
             Inertia::flash('toast', ['type' => 'error', 'message' => "La categoria {$category->name} contiene prodotti o sottocategorie e non si può eliminare."]);
@@ -93,7 +95,11 @@ class CategoryController extends Controller
             return back();
         }
 
-        $category->delete();
+        // Con i criteri vanno via solo quelli mai usati: se hanno dei voti la categoria resta.
+        DB::transaction(function () use ($category, $ratings): void {
+            $ratings->deleteCriteriaOf($category);
+            $category->delete();
+        });
 
         Inertia::flash('toast', ['type' => 'success', 'message' => "Categoria {$category->name} eliminata."]);
 

@@ -35,6 +35,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property-read Collection<int, Variant> $variants
  * @property-read Collection<int, PriceHistory> $priceHistory
  * @property-read Collection<int, Supplier> $suppliers
+ * @property-read Collection<int, ProductRating> $ratings
  */
 #[Fillable([
     'name', 'brand_id', 'category_id', 'season', 'materials', 'description',
@@ -95,6 +96,17 @@ class Product extends Model
     public function priceHistory(): HasMany
     {
         return $this->hasMany(PriceHistory::class);
+    }
+
+    /**
+     * Anche i voti che adesso non contano. Solo per chi ha `ratings.manage`; le
+     * medie le calcola RatingStats.
+     *
+     * @return HasMany<ProductRating, $this>
+     */
+    public function ratings(): HasMany
+    {
+        return $this->hasMany(ProductRating::class);
     }
 
     /**

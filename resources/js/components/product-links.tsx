@@ -1,9 +1,10 @@
 import { Link, usePage } from '@inertiajs/react';
-import { Calculator, Euro, Palette, Shirt, Truck } from 'lucide-react';
+import { Calculator, Euro, Palette, Shirt, Star, Truck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { edit } from '@/routes/products';
 import { show as showCosts } from '@/routes/products/costs';
 import { edit as editPrices } from '@/routes/products/prices';
+import { edit as editRatings } from '@/routes/products/ratings';
 import { edit as editSuppliers } from '@/routes/products/suppliers';
 import { edit as editVariants } from '@/routes/products/variants';
 import type { Permission } from '@/types';
@@ -43,6 +44,13 @@ const pages = [
         icon: Calculator,
         href: showCosts,
         permission: 'costs.view',
+    },
+    {
+        key: 'ratings',
+        label: 'Rating',
+        icon: Star,
+        href: editRatings,
+        permission: 'ratings.manage',
     },
 ] as const satisfies readonly {
     permission: Permission;

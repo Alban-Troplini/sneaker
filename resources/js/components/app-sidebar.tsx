@@ -17,6 +17,7 @@ import {
     Settings,
     Shirt,
     ShoppingBag,
+    Star,
     Tag,
     Tags,
     Truck,
@@ -49,6 +50,7 @@ import { index as printersIndex } from '@/routes/printers';
 import { index as printsIndex } from '@/routes/prints';
 import { index as productsIndex } from '@/routes/products';
 import { index as promotionsIndex } from '@/routes/promotions';
+import { index as ratingsIndex } from '@/routes/ratings';
 import { index as receiptsIndex } from '@/routes/receipts';
 import { index as registersIndex } from '@/routes/registers';
 import { index as returnsIndex } from '@/routes/returns';
@@ -163,6 +165,12 @@ const menu: AppNavEntry[] = [
                 href: promotionsIndex(),
                 icon: BadgePercent,
                 permission: 'catalog.manage',
+            },
+            {
+                title: 'Rating',
+                href: ratingsIndex(),
+                icon: Star,
+                permission: 'ratings.manage',
             },
             {
                 title: 'Categorie',

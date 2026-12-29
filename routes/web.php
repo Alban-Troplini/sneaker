@@ -18,6 +18,9 @@ use App\Http\Controllers\Invoices\SaleInvoiceController;
 use App\Http\Controllers\Printing\LabelController;
 use App\Http\Controllers\Printing\PrinterController;
 use App\Http\Controllers\Printing\PrintJobController;
+use App\Http\Controllers\Ratings\CriteriaController;
+use App\Http\Controllers\Ratings\ProductRatingController;
+use App\Http\Controllers\Ratings\RatingController;
 use App\Http\Controllers\SaleController;
 use App\Http\Controllers\ShopSettingsController;
 use App\Http\Controllers\Stock\AdjustmentController;
@@ -172,6 +175,15 @@ Route::middleware(['auth', RequirePasswordAfterPin::class])->group(function () {
         Route::get('taglie/{sizeSystem}', [SizeSystemController::class, 'edit'])->name('size-systems.edit');
         Route::put('taglie/{sizeSystem}', [SizeSystemController::class, 'update'])->name('size-systems.update');
         Route::delete('taglie/{sizeSystem}', [SizeSystemController::class, 'destroy'])->name('size-systems.destroy');
+    });
+
+    Route::middleware('can:'.Permission::ManageRatings->value)->group(function () {
+        Route::get('rating', [RatingController::class, 'index'])->name('ratings.index');
+        Route::get('rating/confronto', [RatingController::class, 'compare'])->name('ratings.compare');
+        Route::get('prodotti/{product}/rating', [ProductRatingController::class, 'edit'])->name('products.ratings.edit');
+        Route::put('prodotti/{product}/rating', [ProductRatingController::class, 'update'])->name('products.ratings.update');
+        Route::get('categorie/{category}/criteri', [CriteriaController::class, 'edit'])->name('categories.criteria.edit');
+        Route::put('categorie/{category}/criteri', [CriteriaController::class, 'update'])->name('categories.criteria.update');
     });
 
     Route::middleware('can:'.Permission::ViewCosts->value)->group(function () {

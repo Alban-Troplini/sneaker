@@ -2,7 +2,7 @@
 
 Specifiche: https://claude.ai/artifact/9fXsTV5FzrHeThonPA5Z31
 
-**Prossimo passo: tappa 14, Rating**
+**Prossimo passo: tappa 15, Report**
 
 ## Tappe
 
@@ -20,7 +20,7 @@ Specifiche: https://claude.ai/artifact/9fXsTV5FzrHeThonPA5Z31
 - [x] 11. Fatture
 - [x] 12. Resi e cambi
 - [x] 13. Promozioni
-- [ ] 14. Rating
+- [x] 14. Rating
 - [ ] 15. Report
 - [ ] 16. Installazione
 
@@ -278,6 +278,28 @@ I primi cinque si vedono con dati di esempio su `/componenti`, solo in sviluppo.
 - Nei test, `MakesPromotions` crea promozioni e `assertSalesMatchHistory` confronta le vendite con lo storico.
 - Provato su MySQL 8.0 con processi separati: sei casse che vendono e cambiano mentre tre amministratori creano, fermano e spostano promozioni e cambiano il listino, anche a Capodanno e al cambio dell'ora; quattro promozioni salvate insieme sugli stessi articoli. Prezzi, storico, pagamenti, attesi e giacenze coincidono sempre.
 - Mancano la prova su carta delle etichette in promozione e quella con un lettore, un tablet e un telefono veri.
+
+## Rating (tappa 14)
+
+- `/rating`, in Catalogo: prodotti con media e resi per difetto, ricerca, categoria, ordine, "Non votati" e scelta di quelli da confrontare. `/prodotti/{id}/rating`: i voti. `/categorie/{id}/criteri`: i criteri, dal pulsante nella categoria. Tutto con `ratings.manage`.
+- `RatingService` è l'unico punto che scrive `rating_criteria` e `product_ratings`. Ordine dei blocchi: categoria o prodotto, criteri, voti.
+- Criteri con più livelli (`CriteriaTree`): si parte dalla categoria del prodotto e si sale; valgono quelli della prima che ne ha almeno uno attivo, e solo quelli. Due elenchi non si sommano. Disattivandoli tutti, una sottocategoria torna a usare quelli di sopra.
+- Gli elenchi per scarpe e vestiti sono solo proposti, in `CriteriaController::PROPOSALS`: non si creano da soli e non creano categorie.
+- Un criterio con dei voti non si elimina: si disattiva. Una categoria con criteri votati non si elimina, anche se è vuota; i criteri mai usati vanno via con lei.
+- Un voto resta legato al suo criterio. Se il prodotto cambia categoria, o la categoria si sposta, i voti restano salvati ma contano solo quelli sui criteri che valgono adesso. Gli altri si vedono in "Voti che ora non contano" e tornano da soli nella media se quei criteri tornano a valere. Due criteri con lo stesso nome in categorie diverse sono due criteri.
+- Togliere un voto elimina la riga, con la nota: chi e quando restano solo per i voti che ci sono.
+- La pagina manda solo i voti toccati e ciò che mostrava prima (`seen`): due persone su criteri diversi non si cancellano il lavoro; sullo stesso criterio la seconda viene avvisata, non si salva niente e salvando di nuovo vale il suo.
+- `RatingStats` è l'unico punto che calcola, da riusare nella tappa 15: `scores` e `defects` per un elenco di prodotti, `scoreQuery` e `defectQuery` da unire a una query. Due query per elenco, quanti che siano i prodotti: un test lo controlla.
+- Media (`RatingScore`): somma ÷ voti, arrotondata una volta sola al decimo più vicino, con il mezzo decimo in su (4,25 → 4,3). Interi in decimi: 43. L'ordine dell'elenco usa la media non arrotondata; a pari media viene prima chi ha più criteri votati.
+- Resi per difetto (`DefectRate`): da sempre, su tutte le vendite, perché la garanzia dura due anni e un difetto torna anche molto dopo. Conta il motivo, non la condizione. La nuova vendita di un cambio è una vendita. Un decimale, tolto se è zero.
+- "Pochi dati" sotto 20 pezzi venduti (`RELIABLE_FROM`): lì un reso in più sposta la percentuale di oltre 5 punti. Ordinando per difetti vengono prima i dati affidabili, poi i pochi dati, poi chi non ha vendite.
+- Confronto (`RatingComparison`): `/rating/confronto?prodotti=12,34`, da 2 a 4 prodotti, solo se i criteri vengono dalla stessa categoria. "Più alto" compare anche a pari merito, ma non se i voti della riga sono tutti uguali o ce n'è uno solo.
+- Prezzo del confronto: da `PricingService`, sulle varianti attive; se sono diversi, "da … a …".
+- Costo e margine (`ProductMargin`): solo con `costs.view`, altrimenti non arrivano alla pagina. Senza IVA, sul prezzo di adesso. Le varianti pesano per i pezzi rimasti, tutte uguali se non ne resta nessuno. Mai caricato: "Costo non conosciuto".
+- Fino a 1023 px il confronto è un riquadro per criterio con il nome accanto a ogni voto; da 1024 px una tabella con i nomi fermi in alto.
+- `Average`, `Defects` e `ScoreField` sono i componenti di media, resi e voto. Nei test, `MakesRatings` scrive criteri e voti.
+- Provato su MySQL 8.4 con sei processi separati: stesso voto da sei persone insieme, voti misti mentre due cambiano i criteri. Nessun voto doppio, coperto senza avviso o perso, nessun blocco incrociato.
+- Manca la prova su un tablet e un telefono veri.
 
 ## Rimandato
 

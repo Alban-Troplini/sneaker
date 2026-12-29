@@ -1,8 +1,10 @@
-import { Head, useForm } from '@inertiajs/react';
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { Star } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { FormActions } from '@/components/form-actions';
 import { FormField } from '@/components/form-field';
 import { PageHeader } from '@/components/page-header';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
     Select,
@@ -12,6 +14,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { destroy, index, store, update } from '@/routes/categories';
+import { edit as editCriteria } from '@/routes/categories/criteria';
 import type { CategoryOption, SizeSystem } from '@/types';
 
 type Props = {
@@ -38,6 +41,7 @@ export default function CategoryForm({
         parent_id: category?.parent_id ? String(category.parent_id) : '',
         size_system_id: category ? String(category.size_system_id) : '',
     });
+    const { permissions } = usePage().props.auth.user;
     const title = category?.name ?? 'Nuova categoria';
     const sizes = sizeSystems.find(
         (system) => String(system.id) === data.size_system_id,
@@ -65,7 +69,20 @@ export default function CategoryForm({
         <>
             <Head title={title} />
             <div className="flex flex-col gap-6 p-4 md:p-6">
-                <PageHeader title={title} />
+                <PageHeader
+                    title={title}
+                    actions={
+                        category &&
+                        permissions.includes('ratings.manage') && (
+                            <Button size="lg" variant="outline" asChild>
+                                <Link href={editCriteria(category.id)}>
+                                    <Star />
+                                    Criteri di rating
+                                </Link>
+                            </Button>
+                        )
+                    }
+                />
                 <form
                     onSubmit={save}
                     className="grid max-w-xl gap-6"
