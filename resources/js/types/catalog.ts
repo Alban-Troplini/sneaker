@@ -1,3 +1,5 @@
+import type { LowestPrice, PriceQuote } from './promotions';
+
 export type Brand = {
     id: number;
     name: string;
@@ -69,17 +71,22 @@ export type VariantPrice = {
     price_cents: number | null;
 };
 
-/** `variant` è vuoto per il prezzo base, `valid_to` se il prezzo è in vigore. */
+/**
+ * `variant` è vuoto per il prezzo base, `valid_to` se non si sa quando finisce,
+ * `promotion` se è un prezzo di listino.
+ */
 export type PriceChange = {
     id: number;
     variant: string | null;
     price_cents: number;
+    promotion: string | null;
+    in_force: boolean;
     valid_from: string;
     valid_to: string | null;
     user: string | null;
 };
 
-export type Article = {
+export type Article = PriceQuote & {
     id: number;
     code: string;
     product_id: number;
@@ -88,7 +95,7 @@ export type Article = {
     category: string;
     color: string;
     size: string;
-    price_cents: number;
+    lowest: LowestPrice | null;
     active: boolean;
     photo_url: string | null;
 };

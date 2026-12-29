@@ -29,7 +29,10 @@ export type SaleLine = VariantLabel & {
     id: number;
     qty: number;
     returned: number;
+    list_price_cents: number;
     unit_price_cents: number;
+    /** La promozione applicata, se c'è. */
+    promotion: string | null;
     total_cents: number;
     /** In negozio ne risultavano meno di quelli venduti. */
     stock_anomaly: boolean;

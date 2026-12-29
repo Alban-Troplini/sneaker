@@ -3,11 +3,11 @@ import { ScanLine, SearchX } from 'lucide-react';
 import { EmptyState } from '@/components/empty-state';
 import { PageHeader } from '@/components/page-header';
 import { Pagination } from '@/components/pagination';
+import { LowestPrice, Price } from '@/components/price';
 import { ProductPhoto } from '@/components/product-photo';
 import { ScanField } from '@/components/scan-field';
 import { StockBySize } from '@/components/stock-by-size';
 import { Badge } from '@/components/ui/badge';
-import { formatCents } from '@/lib/format';
 import { index } from '@/routes/articles';
 import type { PaginationData, StockLocation, StockProduct } from '@/types';
 
@@ -57,6 +57,17 @@ export default function ArticlesIndex({
                                     className="flex flex-col gap-4 rounded-xl border bg-card p-4"
                                 >
                                     <ProductHeader product={product} />
+                                    {product.promotion && (
+                                        <p className="rounded-lg bg-success px-3 py-2 text-sm wrap-anywhere text-success-foreground">
+                                            In promozione:{' '}
+                                            <strong>{product.promotion}</strong>
+                                            .{' '}
+                                            <LowestPrice
+                                                lowest={product.lowest}
+                                            />
+                                            .
+                                        </p>
+                                    )}
                                     <StockBySize
                                         product={product}
                                         locations={locations}
@@ -85,8 +96,8 @@ function ProductHeader({ product }: { product: StockProduct }) {
                     <Badge variant="destructive">Disattivato</Badge>
                 )}
             </div>
-            <p className="text-lg font-semibold whitespace-nowrap tabular-nums">
-                {formatCents(product.price_cents)}
+            <p className="text-right text-lg font-semibold tabular-nums">
+                <Price price={product} stacked />
             </p>
         </div>
     );

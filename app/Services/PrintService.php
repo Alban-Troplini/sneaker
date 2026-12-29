@@ -16,6 +16,7 @@ use App\Models\User;
 use App\Models\Variant;
 use App\Support\InvoicePdf;
 use App\Support\LabelPdf;
+use App\Support\PriceQuote;
 use App\Support\ReceiptPdf;
 use App\Support\ReturnReceiptPdf;
 use App\Support\ShopSettings;
@@ -56,8 +57,9 @@ class PrintService
      * torna in stato di errore e si può ripetere.
      *
      * @param  array<int, int>  $quantities  etichette per id della variante
+     * @param  bool  $promotionPrices  falso per il prezzo pieno anche durante una promozione
      */
-    public function printLabels(Printer $printer, array $quantities, User $user, ?GoodsReceipt $receipt = null): PrintJob
+    public function printLabels(Printer $printer, array $quantities, User $user, ?GoodsReceipt $receipt = null, bool $promotionPrices = false): PrintJob
     {
         return $this->send((new PrintJob)->forceFill([
             'printer_id' => $printer->id,
@@ -68,6 +70,7 @@ class PrintService
                 array_keys($quantities),
                 $quantities,
             ),
+            'promotion_prices' => $promotionPrices,
             'user_id' => $user->id,
         ]));
     }
@@ -401,7 +404,7 @@ class PrintService
     private function receipt(PrintJob $job): string
     {
         $sale = Sale::query()
-            ->with(['session.register', 'user', 'payments', 'exchangedFrom', 'lines.variant.size', 'lines.variant.product.brand'])
+            ->with(['session.register', 'user', 'payments', 'exchangedFrom', 'lines.variant.size', 'lines.variant.product.brand', 'lines.promotion'])
             ->findOrFail($job->document_id);
 
         return (new ReceiptPdf($job->printer()->firstOrFail(), $sale, $this->settings->company()))->output();
@@ -444,8 +447,18 @@ class PrintService
             ->get()
             ->sortBy([['product.name', 'asc'], ['product_id', 'asc'], ['color', 'asc'], ['size.sort_order', 'asc']]);
 
+        $quotes = $this->pricing->quotes($variants);
+        $lowest = $job->promotion_prices ? $this->pricing->lowest($variants) : [];
+
         foreach ($variants as $variant) {
-            $pdf->add($variant->label(), $this->pricing->priceCents($variant), $variant->qr_code, $copies[$variant->id]);
+            $quote = $quotes[$variant->id];
+            $pdf->add(
+                $variant->label(),
+                $job->promotion_prices ? $quote : new PriceQuote($quote->listCents, $quote->listCents),
+                $variant->qr_code,
+                $copies[$variant->id],
+                $lowest[$variant->id] ?? null,
+            );
         }
 
         return $pdf->output();

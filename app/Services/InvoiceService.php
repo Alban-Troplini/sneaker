@@ -80,7 +80,7 @@ class InvoiceService
         }
 
         // Riletti tutti: chi chiama può avere in mano la vendita appena creata.
-        $sale->load(['session.register', 'payments', 'lines.variant.size', 'lines.variant.product.brand']);
+        $sale->load(['session.register', 'payments', 'lines.variant.size', 'lines.variant.product.brand', 'lines.promotion']);
         $lines = $this->lines($sale);
         $vat = VatSummary::of($lines);
 
@@ -201,7 +201,7 @@ class InvoiceService
     /**
      * Le righe della fattura con i soli pezzi resi.
      *
-     * @return list<array{code: string, name: string, brand: string, color: string, size: string, qty: int, unit_price_cents: int, total_cents: int, vat_rate: int}>
+     * @return list<array{code: string, name: string, brand: string, color: string, size: string, qty: int, unit_price_cents: int, total_cents: int, vat_rate: int, list_price_cents?: int, promotion?: string}>
      */
     private function creditLines(SaleReturn $return, Invoice $invoice): array
     {
@@ -247,9 +247,11 @@ class InvoiceService
     }
 
     /**
-     * Niente costi: una fattura la leggono venditori e clienti.
+     * Niente costi: una fattura la leggono venditori e clienti. Il prezzo è quello
+     * pagato, da cui nasce l'IVA; prezzo pieno e promozione sono una nota, solo
+     * per gli articoli scontati.
      *
-     * @return list<array{code: string, name: string, brand: string, color: string, size: string, qty: int, unit_price_cents: int, total_cents: int, vat_rate: int}>
+     * @return list<array{code: string, name: string, brand: string, color: string, size: string, qty: int, unit_price_cents: int, total_cents: int, vat_rate: int, list_price_cents?: int, promotion?: string}>
      */
     private function lines(Sale $sale): array
     {
@@ -260,6 +262,10 @@ class InvoiceService
             'unit_price_cents' => $line->unit_price_cents,
             'total_cents' => $line->qty * $line->unit_price_cents,
             'vat_rate' => $line->vat_rate,
+            ...($line->promotion === null ? [] : [
+                'list_price_cents' => $line->list_price_cents,
+                'promotion' => $line->promotion->name,
+            ]),
         ])->all());
     }
 }

@@ -47,6 +47,22 @@ class CategoryTree
     }
 
     /**
+     * La categoria stessa e tutte quelle che la contengono.
+     *
+     * @return list<int>
+     */
+    public function withAncestors(int $id): array
+    {
+        $ids = [];
+
+        for ($category = $this->categories->get($id); $category !== null; $category = $this->parentOf($category)) {
+            $ids[] = $category->id;
+        }
+
+        return $ids;
+    }
+
+    /**
      * Scelte per i menu a tendina, in ordine di percorso.
      *
      * @return list<array{id: int, path: string, size_system_id: int}>

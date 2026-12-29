@@ -1,7 +1,7 @@
 import { Badge } from '@/components/ui/badge';
 import { emailStatuses } from '@/lib/invoices';
 import { cn } from '@/lib/utils';
-import type { EmailStatus, PrintStatus } from '@/types';
+import type { EmailStatus, PrintStatus, PromotionStatus } from '@/types';
 
 const printStatuses: Record<PrintStatus, string> = {
     in_attesa: 'In attesa',
@@ -9,7 +9,17 @@ const printStatuses: Record<PrintStatus, string> = {
     errore: 'Non stampata',
 };
 
-type Tone = 'success' | 'warning' | 'problem';
+const promotionStatuses: Record<
+    PromotionStatus,
+    { label: string; tone: Tone }
+> = {
+    non_attiva: { label: 'Non attiva', tone: 'neutral' },
+    futura: { label: 'Futura', tone: 'warning' },
+    in_corso: { label: 'In corso', tone: 'success' },
+    finita: { label: 'Finita', tone: 'neutral' },
+};
+
+type Tone = 'success' | 'warning' | 'problem' | 'neutral';
 
 function StatusBadge({ label, tone }: { label: string; tone: Tone }) {
     return (
@@ -74,4 +84,8 @@ export function EmailStatusBadge({ status }: { status: EmailStatus | null }) {
             }
         />
     );
+}
+
+export function PromotionStatusBadge({ status }: { status: PromotionStatus }) {
+    return <StatusBadge {...promotionStatuses[status]} />;
 }

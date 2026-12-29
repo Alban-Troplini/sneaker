@@ -133,7 +133,7 @@ class ReturnController extends Controller
             'variant_id' => $variant->id,
             'code' => $variant->qr_code,
             ...$label,
-            'price_cents' => $pricing->priceCents($variant),
+            ...$pricing->quote($variant)->toArray(),
             'in_shop' => (int) StockLevel::query()
                 ->where('variant_id', $variant->id)
                 ->where('location_id', Location::ofType(LocationType::Shop)->id)

@@ -30,7 +30,7 @@ use Illuminate\Support\Str;
  *
  * L'ordine dei blocchi è quello di SaleService, con la vendita di partenza al
  * posto del carrello: cassa, apertura, vendita, varianti in ordine di id,
- * prodotti e, per ultima, la numerazione. Con la vendita bloccata due resi
+ * prodotti, storico dei prezzi, promozioni e, per ultima, la numerazione. Con la vendita bloccata due resi
  * insieme si mettono in fila, e così un reso e la fattura della stessa vendita.
  */
 class ReturnService

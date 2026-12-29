@@ -32,7 +32,7 @@ class ReturnOverview
     public function returnable(Sale $sale): array
     {
         $balance = SaleBalance::of($sale);
-        $sale->load(['invoice', 'lines.variant.size', 'lines.variant.product.brand']);
+        $sale->load(['invoice', 'lines.variant.size', 'lines.variant.product.brand', 'lines.promotion']);
 
         return [
             'id' => $sale->id,
@@ -45,7 +45,9 @@ class ReturnOverview
                 'qty' => $line->qty,
                 'returned' => $balance->returned($line->id),
                 'remaining' => $balance->remaining($line->id),
+                'list_price_cents' => $line->list_price_cents,
                 'unit_price_cents' => $line->unit_price_cents,
+                'promotion' => $line->promotion?->name,
             ])->all(),
             'refundable' => [
                 'contanti' => $balance->refundable(PaymentMethod::Cash),

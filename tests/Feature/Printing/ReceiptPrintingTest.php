@@ -88,7 +88,8 @@ class ReceiptPrintingTest extends TestCase
         $short = $this->pages(File::get($this->printPath(PrintJob::query()->sole())))[0]['height'];
 
         foreach (range(1, 12) as $number) {
-            $product = Product::factory()->create(['name' => "Modello {$number} ".str_repeat('lunghissimo', 8)]);
+            // Con una marca lunga il nome andrebbe a capo a metà di "Modello 12".
+            $product = Product::factory()->for($this->shoe->product->brand)->create(['name' => "Modello {$number} ".str_repeat('lunghissimo', 8)]);
             $this->fill($this->one, Variant::factory()->for($product)->create());
         }
         $this->sellCart($this->one);

@@ -28,7 +28,7 @@ use LogicException;
  * @property string $customer_name
  * @property array<string, string|null> $company_data
  * @property array<string, string|null> $customer_data
- * @property list<array{code: string, name: string, brand: string, color: string, size: string, qty: int, unit_price_cents: int, total_cents: int, vat_rate: int}> $lines_data
+ * @property list<array{code: string, name: string, brand: string, color: string, size: string, qty: int, unit_price_cents: int, total_cents: int, vat_rate: int, list_price_cents?: int, promotion?: string}> $lines_data
  * @property array{total_cents: int, vat: list<array{rate: int, taxable_cents: int, vat_cents: int, total_cents: int}>, payments: list<array{method: string, amount_cents: int}>, sale: array{code: string, sold_at: string, register: string}, return?: array{code: string, returned_at: string, register: string}, invoice?: array{label: string, issued_at: string}} $totals_data
  * @property int $user_id
  * @property-read Sale|null $sale

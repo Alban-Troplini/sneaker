@@ -1,3 +1,5 @@
+import type { LowestPrice, PriceQuote } from './promotions';
+
 export type StockLocation = {
     id: number;
     name: string;
@@ -5,22 +7,22 @@ export type StockLocation = {
 };
 
 /** `stock` contiene solo le sedi in cui la merce è passata: le altre valgono zero. */
-export type StockVariant = {
+export type StockVariant = PriceQuote & {
     id: number;
     code: string;
     color: string;
     size: string;
     active: boolean;
-    price_cents: number;
+    lowest: LowestPrice | null;
     stock: { location_id: number; qty: number }[];
 };
 
 /** Un modello con prezzo e pezzi per taglia e sede: lo vedono tutti, quindi niente costi. */
-export type StockProduct = {
+export type StockProduct = PriceQuote & {
     id: number;
     name: string;
     brand: string;
-    price_cents: number;
+    lowest: LowestPrice | null;
     active: boolean;
     photo_url: string | null;
     variants: StockVariant[];

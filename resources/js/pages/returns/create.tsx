@@ -3,6 +3,7 @@ import { Undo2 } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { EmptyState } from '@/components/empty-state';
 import { PageHeader } from '@/components/page-header';
+import { Price } from '@/components/price';
 import { ProductPicker } from '@/components/product-picker';
 import type { ReturnSettlement } from '@/components/return-confirm-dialog';
 import { ReturnConfirmDialog } from '@/components/return-confirm-dialog';
@@ -504,9 +505,9 @@ function ReturnForm({
                                 url={products.url}
                                 search={search}
                                 emptyText="Nessun articolo in vendita: servono prodotti attivi con colori e taglie."
-                                aside={(product) =>
-                                    formatCents(product.price_cents)
-                                }
+                                aside={(product) => (
+                                    <Price price={product} stacked />
+                                )}
                                 details={(product) => (
                                     <SizeButtons
                                         product={product}

@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Enums\PaymentMethod;
 use App\Models\Printer;
 use App\Models\Sale;
+use App\Models\SaleLine;
 
 /**
  * La ricevuta di una vendita. Prezzi, pagamenti e resto sono quelli salvati con
@@ -14,7 +15,8 @@ class ReceiptPdf extends RollPdf
 {
     /**
      * Servono già caricati `session.register`, `user`, `payments`,
-     * `exchangedFrom` e, per le righe, `variant.size` e `variant.product.brand`.
+     * `exchangedFrom` e, per le righe, `promotion`, `variant.size` e
+     * `variant.product.brand`.
      */
     public function __construct(Printer $printer, Sale $sale, InvoiceCompany $company)
     {
@@ -29,11 +31,21 @@ class ReceiptPdf extends RollPdf
         $this->rule();
 
         foreach ($sale->lines->values() as $index => $line) {
-            $this->article($line->variant, $line->qty, $line->unit_price_cents, $index === 0);
+            if ($line->promotion !== null) {
+                $this->discountedArticle($line->variant, $line->qty, $line->list_price_cents, $line->unit_price_cents, $line->promotion->name, $index === 0);
+            } else {
+                $this->article($line->variant, $line->qty, $line->unit_price_cents, $index === 0);
+            }
         }
 
         $this->rule();
         $this->pair('TOTALE', Money::format($sale->total_cents), $this->bold, 13);
+        $saved = (int) $sale->lines->sum(fn (SaleLine $line) => $line->savedCents());
+
+        if ($saved > 0) {
+            $this->pair('Risparmio in promozione', Money::format($saved));
+        }
+
         $this->rule();
 
         if ($sale->exchangedCents() > 0) {

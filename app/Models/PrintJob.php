@@ -19,6 +19,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int|null $document_id
  * @property string $file_name
  * @property list<array{variant_id: int, qty: int}>|null $labels etichette richieste, per rifare il PDF
+ * @property bool $promotion_prices etichette con il prezzo in promozione, se c'è, invece di quello pieno
  * @property PrintStatus $status
  * @property string|null $error perché il file non è arrivato nella cartella
  * @property CarbonImmutable $sent_at
@@ -42,6 +43,7 @@ class PrintJob extends Model
             'document_type' => PrintedDocument::class,
             'document_id' => 'integer',
             'labels' => 'array',
+            'promotion_prices' => 'boolean',
             'status' => PrintStatus::class,
             'sent_at' => 'immutable_datetime',
             'user_id' => 'integer',

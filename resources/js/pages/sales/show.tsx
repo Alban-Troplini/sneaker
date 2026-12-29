@@ -9,6 +9,7 @@ import {
     ReprintInvoiceButton,
 } from '@/components/invoice-panels';
 import { PageHeader } from '@/components/page-header';
+import { Price } from '@/components/price';
 import { SendInvoiceDialog } from '@/components/send-invoice-dialog';
 import { AmountRow } from '@/components/till-dialog';
 import { Badge } from '@/components/ui/badge';
@@ -49,7 +50,21 @@ const columns: Column<SaleLine>[] = [
         key: 'price',
         header: 'Prezzo',
         numeric: true,
-        cell: (line) => formatCents(line.unit_price_cents),
+        cell: (line) => (
+            <>
+                <Price
+                    price={{
+                        price_cents: line.unit_price_cents,
+                        list_price_cents: line.list_price_cents,
+                    }}
+                />
+                {line.promotion && (
+                    <span className="block text-xs wrap-anywhere text-muted-foreground">
+                        {line.promotion}
+                    </span>
+                )}
+            </>
+        ),
     },
     {
         key: 'qty',

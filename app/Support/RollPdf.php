@@ -75,12 +75,28 @@ abstract class RollPdf extends DrawnPdf
      */
     protected function article(Variant $variant, int $qty, int $unitCents, bool $first): void
     {
+        $this->articleName($variant, $first);
+        $this->pair("{$qty} × ".Money::format($unitCents), Money::format($qty * $unitCents));
+    }
+
+    /**
+     * Un articolo venduto in promozione: prezzo pieno, sconto e prezzo pagato.
+     */
+    protected function discountedArticle(Variant $variant, int $qty, int $listCents, int $unitCents, string $promotion, bool $first): void
+    {
+        $this->articleName($variant, $first);
+        $this->pair("Prezzo pieno {$qty} × ".Money::format($listCents), Money::format($qty * $listCents));
+        $this->pair("Sconto {$promotion}", '−'.Money::format($qty * ($listCents - $unitCents)));
+        $this->pair("Prezzo pagato {$qty} × ".Money::format($unitCents), Money::format($qty * $unitCents));
+    }
+
+    private function articleName(Variant $variant, bool $first): void
+    {
         ['name' => $name, 'brand' => $brand, 'color' => $color, 'size' => $size] = $variant->label();
 
         $this->y += $first ? 0 : 1.5;
         $this->left("{$brand} {$name}", $this->bold);
         $this->left("{$color}, taglia {$size}");
-        $this->pair("{$qty} × ".Money::format($unitCents), Money::format($qty * $unitCents));
     }
 
     /**

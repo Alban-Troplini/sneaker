@@ -1,5 +1,5 @@
+import { Price } from '@/components/price';
 import { Button } from '@/components/ui/button';
-import { formatCents } from '@/lib/format';
 import { byColor, stockAt } from '@/lib/stock';
 import type { StockProduct, StockVariant } from '@/types';
 
@@ -43,9 +43,10 @@ export function SizeButtons({ product, shopId, onSelect }: Props) {
                                         {variant.price_cents !==
                                             product.price_cents && (
                                             <span className="text-xs tabular-nums">
-                                                {formatCents(
-                                                    variant.price_cents,
-                                                )}
+                                                <Price
+                                                    price={variant}
+                                                    stacked
+                                                />
                                             </span>
                                         )}
                                     </span>

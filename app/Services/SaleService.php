@@ -30,9 +30,10 @@ use LogicException;
  * ReturnService, che per un cambio registra qui la nuova vendita.
  *
  * L'ordine dei blocchi è sempre lo stesso: cassa, apertura, carrello (o, per un
- * reso, la vendita di partenza), varianti in ordine di id, prodotti e, per
- * ultima, la numerazione delle fatture. Così due casse che vendono gli stessi
- * articoli si aspettano, senza bloccarsi a vicenda.
+ * reso, la vendita di partenza), varianti in ordine di id, prodotti, storico dei
+ * prezzi, promozioni e, per ultima, la numerazione delle fatture. Così due casse
+ * che vendono gli stessi articoli si aspettano, senza bloccarsi a vicenda, e chi
+ * cambia prezzi o promozioni aspetta le vendite in corso.
  */
 class SaleService
 {
@@ -96,18 +97,21 @@ class SaleService
     }
 
     /**
-     * Gli articoli con i prezzi di adesso. Va chiamato dopo `StockService::lock`,
-     * con almeno le stesse varianti.
+     * Gli articoli con i prezzi di adesso, promozioni comprese. Va chiamato dopo
+     * `StockService::lock`, con almeno le stesse varianti. L'ora si legge una
+     * volta sola, dopo i blocchi: la vendita avrà proprio quella, così una
+     * promozione che comincia o finisce nel frattempo sta tutta prima o tutta dopo.
      *
      * @param  array<int, int>  $quantities  pezzi per id della variante
      */
     public function price(array $quantities): SaleItems
     {
         $variants = $this->variants(array_keys($quantities));
-        $prices = $variants->map(fn (Variant $variant) => $this->pricing->priceCents($variant))->all();
-        $total = array_sum(array_map(fn (int $id, int $qty) => $prices[$id] * $qty, array_keys($quantities), $quantities));
+        $now = now()->toImmutable();
+        $prices = $this->pricing->quotesForSale($variants, $now);
+        $total = array_sum(array_map(fn (int $id, int $qty) => $prices[$id]->cents * $qty, array_keys($quantities), $quantities));
 
-        return new SaleItems($quantities, $variants, $prices, $total);
+        return new SaleItems($quantities, $variants, $prices, $total, $now);
     }
 
     /**
@@ -132,7 +136,7 @@ class SaleService
             'user_id' => $user->id,
             'total_cents' => $items->totalCents,
             'cash_received_cents' => $hasCash ? $cashReceivedCents : null,
-            'sold_at' => now(),
+            'sold_at' => $items->at,
         ]);
         $sale->save();
 
@@ -143,10 +147,11 @@ class SaleService
                 'sale_id' => $sale->id,
                 'variant_id' => $id,
                 'qty' => $qty,
-                'list_price_cents' => $items->prices[$id],
-                'unit_price_cents' => $items->prices[$id],
+                'list_price_cents' => $items->prices[$id]->listCents,
+                'unit_price_cents' => $items->prices[$id]->cents,
                 'vat_rate' => $variant->product->vat_rate,
                 'unit_cost' => $variant->avg_cost,
+                'promotion_id' => $items->prices[$id]->promotionId,
                 'stock_anomaly' => $qty > $available[$id],
                 'inactive' => ! $variant->active || ! $variant->product->active,
             ])->save();

@@ -1,11 +1,11 @@
 import { Head, Link, usePage } from '@inertiajs/react';
 import { PageHeader } from '@/components/page-header';
+import { LowestPrice, Price } from '@/components/price';
 import { ProductPhoto } from '@/components/product-photo';
 import { ScanField } from '@/components/scan-field';
 import { StockBySize } from '@/components/stock-by-size';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { formatCents } from '@/lib/format';
 import { index, qr } from '@/routes/articles';
 import { edit as editVariants } from '@/routes/products/variants';
 import type { Article, StockLocation, StockProduct } from '@/types';
@@ -23,7 +23,7 @@ export default function ShowArticle({ article, product, locations }: Props) {
     const details = [
         { label: 'Colore', value: article.color },
         { label: 'Taglia', value: article.size },
-        { label: 'Prezzo', value: formatCents(article.price_cents) },
+        { label: 'Prezzo', value: <Price price={article} /> },
     ];
 
     return (
@@ -64,6 +64,12 @@ export default function ShowArticle({ article, product, locations }: Props) {
                         </div>
                     ))}
                 </dl>
+                {article.promotion && (
+                    <p className="max-w-3xl rounded-lg bg-success px-4 py-3 text-sm wrap-anywhere text-success-foreground">
+                        In promozione: <strong>{article.promotion}</strong>.{' '}
+                        <LowestPrice lowest={article.lowest} />.
+                    </p>
+                )}
                 <section className="flex flex-col gap-3">
                     <h2 className="text-lg font-semibold">Dove si trova</h2>
                     <StockBySize

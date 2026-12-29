@@ -57,7 +57,7 @@ class LabelController extends Controller
 
     public function store(LabelsRequest $request, PrintService $prints): RedirectResponse
     {
-        $job = $prints->printLabels($request->printer(), $request->quantities(), $request->user(), $request->receipt());
+        $job = $prints->printLabels($request->printer(), $request->quantities(), $request->user(), $request->receipt(), $request->boolean('promotion_prices'));
 
         Inertia::flash('toast', $job->status === PrintStatus::Failed
             ? ['type' => 'error', 'message' => 'Etichette non stampate: '.$job->error]

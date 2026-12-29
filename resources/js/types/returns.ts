@@ -1,5 +1,6 @@
 import type { InvoiceDocument } from './invoices';
 import type { PrintOutcome } from './printing';
+import type { PriceQuote } from './promotions';
 import type { VariantLabel } from './stock';
 import type { PaymentMethod } from './till';
 
@@ -18,7 +19,10 @@ export type ReturnableLine = VariantLabel & {
     qty: number;
     returned: number;
     remaining: number;
+    list_price_cents: number;
     unit_price_cents: number;
+    /** La promozione applicata, se c'è. */
+    promotion: string | null;
 };
 
 /** Una vendita da cui rendere, anche di un altro: solo ciò che serve. */
@@ -43,12 +47,12 @@ export type ReturnableSale = {
 };
 
 /** Un nuovo articolo di un cambio, al prezzo di adesso. */
-export type ExchangeItem = VariantLabel & {
-    variant_id: number;
-    code: string;
-    price_cents: number;
-    in_shop: number;
-};
+export type ExchangeItem = VariantLabel &
+    PriceQuote & {
+        variant_id: number;
+        code: string;
+        in_shop: number;
+    };
 
 /** Il reso da registrare, con gli importi mostrati. */
 export type ReturnRequest = {

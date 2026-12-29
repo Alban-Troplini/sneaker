@@ -13,7 +13,6 @@ use App\Support\PageLinks;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -66,11 +65,14 @@ class ProductController extends Controller
 
     public function store(ProductRequest $request, PricingService $pricing): RedirectResponse
     {
-        $product = new Product([
-            ...$request->attributesToSave(),
-            'image_path' => $this->storePhoto($request),
-        ]);
-        $pricing->setBasePrice($product, $request->basePriceCents(), $request->user());
+        $photo = $this->storePhoto($request);
+
+        $product = $pricing->change(function () use ($request, $pricing, $photo): Product {
+            $product = new Product([...$request->attributesToSave(), 'image_path' => $photo]);
+            $pricing->setBasePrice($product, $request->basePriceCents(), $request->user());
+
+            return $product;
+        });
 
         Inertia::flash('toast', ['type' => 'success', 'message' => "Prodotto {$product->name} creato. Ora scegli colori e taglie."]);
 
@@ -96,15 +98,20 @@ class ProductController extends Controller
         $oldPhoto = $product->image_path;
         $newPhoto = $this->storePhoto($request);
 
-        $product->fill($request->attributesToSave());
+        $product = $pricing->change(function () use ($request, $product, $pricing, $newPhoto): Product {
+            $pricing->lock([$product->id]);
+            $current = Product::query()->findOrFail($product->id)->fill($request->attributesToSave());
 
-        if ($newPhoto !== null || $request->boolean('remove_photo')) {
-            $product->image_path = $newPhoto;
-        }
+            if ($newPhoto !== null || $request->boolean('remove_photo')) {
+                $current->image_path = $newPhoto;
+            }
 
-        DB::transaction(function () use ($request, $product, $pricing): void {
-            $product->save();
-            $pricing->setBasePrice($product, $request->basePriceCents(), $request->user());
+            $current->save();
+            $pricing->setBasePrice($current, $request->basePriceCents(), $request->user());
+            // In un'altra categoria possono valere altre promozioni.
+            $pricing->syncPromotions([$current->id], $request->user());
+
+            return $current;
         });
 
         if ($oldPhoto !== null && $oldPhoto !== $product->image_path) {

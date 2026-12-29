@@ -46,7 +46,7 @@ class SaleOverview
      */
     public function detail(Sale $sale, ?PrintJob $receipt, callable $canSeeReturn): array
     {
-        $sale->load([...self::RELATIONS, 'lines.variant.size', 'lines.variant.product.brand', 'returns.creditNote', 'exchangedFrom']);
+        $sale->load([...self::RELATIONS, 'lines.variant.size', 'lines.variant.product.brand', 'lines.promotion', 'returns.creditNote', 'exchangedFrom']);
         $balance = SaleBalance::of($sale);
 
         return [
@@ -58,7 +58,9 @@ class SaleOverview
                 ...$line->variant->label(),
                 'qty' => $line->qty,
                 'returned' => $balance->returned($line->id),
+                'list_price_cents' => $line->list_price_cents,
                 'unit_price_cents' => $line->unit_price_cents,
+                'promotion' => $line->promotion?->name,
                 'total_cents' => $line->qty * $line->unit_price_cents,
                 'stock_anomaly' => $line->stock_anomaly,
                 'inactive' => $line->inactive,

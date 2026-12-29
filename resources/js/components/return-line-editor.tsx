@@ -1,8 +1,8 @@
 import { Minus, Plus } from 'lucide-react';
+import { Price } from '@/components/price';
 import { Button } from '@/components/ui/button';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { VariantName } from '@/components/variant-name';
-import { formatCents } from '@/lib/format';
 import { returnConditions, returnReasons } from '@/lib/returns';
 import type {
     ReturnableLine,
@@ -52,7 +52,12 @@ export function ReturnLineEditor({
                 <VariantName variant={line} withSize />
                 <p className="shrink-0 text-right text-sm">
                     <span className="block font-semibold tabular-nums">
-                        {formatCents(line.unit_price_cents)}
+                        <Price
+                            price={{
+                                price_cents: line.unit_price_cents,
+                                list_price_cents: line.list_price_cents,
+                            }}
+                        />
                     </span>
                     <span className="block text-xs text-muted-foreground">
                         al pezzo

@@ -3,6 +3,7 @@ export type * from './catalog';
 export type * from './invoices';
 export type * from './navigation';
 export type * from './printing';
+export type * from './promotions';
 export type * from './receipts';
 export type * from './returns';
 export type * from './sales';

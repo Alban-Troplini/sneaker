@@ -1,4 +1,4 @@
-import { Head, useForm } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import type { Column } from '@/components/data-table';
 import { DataTable } from '@/components/data-table';
@@ -6,13 +6,21 @@ import { FormActions } from '@/components/form-actions';
 import { FormField } from '@/components/form-field';
 import { PageHeader } from '@/components/page-header';
 import { Pagination } from '@/components/pagination';
+import { LowestPrice, Price } from '@/components/price';
 import { ProductLinks } from '@/components/product-links';
+import { PromotionStatusBadge } from '@/components/status-badge';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { centsToInput, formatCents, formatDateTime } from '@/lib/format';
 import { index } from '@/routes/products';
 import { update } from '@/routes/products/prices';
-import type { PaginationData, PriceChange, VariantPrice } from '@/types';
+import { edit as editPromotion } from '@/routes/promotions';
+import type {
+    PaginationData,
+    PriceChange,
+    ProductPromotion,
+    VariantPrice,
+} from '@/types';
 
 type Props = {
     product: {
@@ -22,6 +30,8 @@ type Props = {
         base_price_cents: number;
     };
     variants: VariantPrice[];
+    /** In corso e già decise, dalla più vicina. */
+    promotions: ProductPromotion[];
     history: PriceChange[];
     pagination: PaginationData;
 };
@@ -30,7 +40,16 @@ const columns: Column<PriceChange>[] = [
     {
         key: 'variant',
         header: 'Prezzo di',
-        cell: (change) => change.variant ?? 'Prezzo base',
+        cell: (change) => (
+            <>
+                {change.variant ?? 'Prezzo base'}
+                {change.promotion && (
+                    <span className="block min-w-24 text-xs font-normal wrap-break-word text-success-foreground">
+                        Promozione {change.promotion}
+                    </span>
+                )}
+            </>
+        ),
     },
     {
         key: 'price',
@@ -46,12 +65,17 @@ const columns: Column<PriceChange>[] = [
     {
         key: 'to',
         header: 'Al',
-        cell: (change) =>
-            change.valid_to ? (
-                formatDateTime(change.valid_to)
-            ) : (
-                <Badge>In vigore</Badge>
-            ),
+        cell: (change) => (
+            <>
+                {change.in_force && <Badge>In vigore</Badge>}
+                {change.valid_to && (
+                    <span className="block">
+                        {change.in_force && 'fino al '}
+                        {formatDateTime(change.valid_to)}
+                    </span>
+                )}
+            </>
+        ),
     },
     {
         key: 'user',
@@ -61,7 +85,7 @@ const columns: Column<PriceChange>[] = [
 ];
 
 export default function ProductPrices(props: Props) {
-    const { product, variants, history, pagination } = props;
+    const { product, variants, promotions, history, pagination } = props;
 
     return (
         <>
@@ -74,6 +98,7 @@ export default function ProductPrices(props: Props) {
                         <ProductLinks productId={product.id} current="prices" />
                     }
                 />
+                {promotions.length > 0 && <Promotions rows={promotions} />}
                 {/* La chiave fa ripartire i campi dai prezzi appena salvati. */}
                 <Fields
                     key={JSON.stringify([product.base_price_cents, variants])}
@@ -91,6 +116,50 @@ export default function ProductPrices(props: Props) {
                 </section>
             </div>
         </>
+    );
+}
+
+/** Il prezzo da pagare adesso o tra poco: il listino sta nei campi sotto. */
+function Promotions({ rows }: { rows: ProductPromotion[] }) {
+    return (
+        <section className="flex flex-col gap-3">
+            <h2 className="text-lg font-semibold">Promozioni</h2>
+            <ul className="grid gap-3 lg:grid-cols-2">
+                {rows.map((row) => (
+                    <li
+                        key={row.id}
+                        className="flex items-start justify-between gap-4 rounded-xl border bg-card p-4"
+                    >
+                        <div className="min-w-0 text-sm">
+                            <p className="flex flex-wrap items-center gap-2">
+                                <Link
+                                    href={editPromotion(row.promotion_id)}
+                                    className="inline-flex min-h-11 items-center font-medium wrap-anywhere text-primary underline underline-offset-4"
+                                >
+                                    {row.name}
+                                </Link>
+                                <PromotionStatusBadge
+                                    status={row.running ? 'in_corso' : 'futura'}
+                                />
+                            </p>
+                            <p>{row.variant ?? 'Prezzo base'}</p>
+                            <p className="text-muted-foreground">
+                                Dal {formatDateTime(row.valid_from)} al{' '}
+                                {formatDateTime(row.valid_to)}
+                            </p>
+                            {row.running && (
+                                <p className="text-muted-foreground">
+                                    <LowestPrice lowest={row.lowest} />
+                                </p>
+                            )}
+                        </div>
+                        <p className="text-right text-lg">
+                            <Price price={row} stacked />
+                        </p>
+                    </li>
+                ))}
+            </ul>
+        </section>
     );
 }
 

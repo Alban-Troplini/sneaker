@@ -27,6 +27,7 @@ class LabelsRequest extends QuantitiesRequest
         return [
             'printer_id' => ['bail', 'required', 'integer', Rule::in(Printer::query()->usable(PrinterType::Labels)->pluck('id'))],
             'receipt_id' => ['bail', 'nullable', 'integer', Rule::exists(GoodsReceipt::class, 'id')->where('status', ReceiptStatus::Confirmed)],
+            'promotion_prices' => ['boolean'],
             ...$this->quantityRules(),
         ];
     }

@@ -10,7 +10,7 @@ use App\Services\PricingService;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
- * Prezzo e pezzi per taglia e sede, per la ricerca, i trasferimenti, le
+ * Prezzo, con quello pieno se c'è una promozione, e pezzi per taglia e sede, per la ricerca, i trasferimenti, le
  * rettifiche e l'inventario. Lo vedono anche i venditori: niente costi e
  * fornitori.
  */
@@ -40,12 +40,18 @@ class StockOverview
     public function products(Collection $products, array $variantIds = []): array
     {
         $products->load(['brand', 'variants.size', 'variants.stockLevels']);
+        $variants = $products->flatMap(fn (Product $product) => $product->variants->each->setRelation('product', $product));
+        $quotes = $this->pricing->quotes($variants);
+        $productQuotes = $this->pricing->productQuotes($products);
+        $lowest = $this->pricing->lowest($variants);
+        $productLowest = $this->pricing->productLowest($products);
 
         return array_values($products->map(fn (Product $product) => [
             'id' => $product->id,
             'name' => $product->name,
             'brand' => $product->brand->name,
-            'price_cents' => $product->base_price_cents,
+            ...$productQuotes[$product->id]->toArray(),
+            'lowest' => ($productLowest[$product->id] ?? null)?->toArray(),
             'active' => $product->active,
             'photo_url' => $product->photoUrl(),
             'variants' => $product->variants
@@ -59,7 +65,8 @@ class StockOverview
                     'color' => $variant->color,
                     'size' => $variant->size->value,
                     'active' => $variant->active,
-                    'price_cents' => $this->pricing->priceCents($variant->setRelation('product', $product)),
+                    ...$quotes[$variant->id]->toArray(),
+                    'lowest' => ($lowest[$variant->id] ?? null)?->toArray(),
                     // Solo le sedi in cui la merce è passata: le altre valgono zero.
                     'stock' => $variant->stockLevels->map(fn (StockLevel $level) => [
                         'location_id' => $level->location_id,

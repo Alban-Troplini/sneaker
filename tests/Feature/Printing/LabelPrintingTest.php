@@ -271,7 +271,7 @@ class LabelPrintingTest extends TestCase
     public function test_the_default_folder_is_used_until_it_is_changed()
     {
         $this->assertSame($this->folder, app(ShopSettings::class)->printFolder());
-        $this->assertDatabaseCount('settings', 1);
+        $this->assertDatabaseHas('settings', ['value' => $this->folder]);
         $this->app['db']->table('settings')->delete();
         $this->assertSame('C:\scontrini', app(ShopSettings::class)->printFolder());
     }

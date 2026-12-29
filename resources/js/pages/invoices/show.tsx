@@ -22,7 +22,17 @@ const columns: Column<InvoiceLine>[] = [
     {
         key: 'name',
         header: 'Articolo',
-        cell: (line) => <VariantName variant={line} withSize />,
+        cell: (line) => (
+            <>
+                <VariantName variant={line} withSize />
+                {line.promotion && line.list_price_cents !== undefined && (
+                    <span className="block text-xs wrap-anywhere text-muted-foreground">
+                        Prezzo pieno {formatCents(line.list_price_cents)},
+                        sconto {line.promotion}
+                    </span>
+                )}
+            </>
+        ),
     },
     {
         key: 'price',

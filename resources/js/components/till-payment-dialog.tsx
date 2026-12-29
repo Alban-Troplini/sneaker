@@ -160,7 +160,7 @@ export function TillPaymentDialog({
                         {prices.map((line) => (
                             <AmountRow
                                 key={line.variant_id}
-                                label={`${line.name}, ${line.color} ${line.size}`}
+                                label={`${line.name}, ${line.color} ${line.size}${line.promotion ? `, ${line.promotion}` : ''}`}
                                 amount={
                                     <>
                                         {formatCents(line.old_price_cents)} →{' '}
@@ -234,7 +234,14 @@ export function TillPaymentDialog({
             <form onSubmit={submit} className="grid gap-4">
                 <Total
                     label="Da pagare"
-                    detail={`${formatPieces(cart.pieces)}, IVA inclusa`}
+                    detail={[
+                        `${formatPieces(cart.pieces)}, IVA inclusa`,
+                        ...(cart.saved_cents > 0
+                            ? [
+                                  `risparmio in promozione ${formatCents(cart.saved_cents)}`,
+                              ]
+                            : []),
+                    ].join(', ')}
                     cents={cart.total_cents}
                 />
                 {invoicing && (

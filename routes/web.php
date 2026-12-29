@@ -8,6 +8,7 @@ use App\Http\Controllers\Catalog\CategoryController;
 use App\Http\Controllers\Catalog\PriceController;
 use App\Http\Controllers\Catalog\ProductController;
 use App\Http\Controllers\Catalog\ProductPhotoController;
+use App\Http\Controllers\Catalog\PromotionController;
 use App\Http\Controllers\Catalog\SizeSystemController;
 use App\Http\Controllers\Catalog\VariantGridController;
 use App\Http\Controllers\DashboardController;
@@ -139,6 +140,17 @@ Route::middleware(['auth', RequirePasswordAfterPin::class])->group(function () {
         Route::put('prodotti/{product}/varianti', [VariantGridController::class, 'update'])->name('products.variants.update');
         Route::get('prodotti/{product}/prezzi', [PriceController::class, 'edit'])->name('products.prices.edit');
         Route::put('prodotti/{product}/prezzi', [PriceController::class, 'update'])->name('products.prices.update');
+
+        Route::get('promozioni', [PromotionController::class, 'index'])->name('promotions.index');
+        Route::get('promozioni/nuova', [PromotionController::class, 'create'])->name('promotions.create');
+        Route::get('promozioni/articoli', [PromotionController::class, 'products'])->name('promotions.products');
+        Route::post('promozioni', [PromotionController::class, 'store'])->name('promotions.store');
+        Route::post('promozioni/anteprima', [PromotionController::class, 'preview'])->name('promotions.preview');
+        Route::get('promozioni/{promotion}', [PromotionController::class, 'edit'])->whereNumber('promotion')->name('promotions.edit');
+        Route::put('promozioni/{promotion}', [PromotionController::class, 'update'])->name('promotions.update');
+        Route::delete('promozioni/{promotion}', [PromotionController::class, 'destroy'])->name('promotions.destroy');
+        Route::put('promozioni/{promotion}/fine', [PromotionController::class, 'moveEnd'])->name('promotions.end');
+        Route::post('promozioni/{promotion}/ferma', [PromotionController::class, 'stop'])->name('promotions.stop');
 
         Route::get('categorie', [CategoryController::class, 'index'])->name('categories.index');
         Route::get('categorie/nuova', [CategoryController::class, 'create'])->name('categories.create');

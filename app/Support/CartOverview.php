@@ -33,21 +33,24 @@ class CartOverview
      */
     public function state(Register $register): array
     {
+        $suspended = Cart::query()
+            ->where('status', CartStatus::Suspended)
+            ->with(['user', 'register', ...self::RELATIONS])
+            ->orderByDesc('suspended_at')
+            ->orderByDesc('id')
+            ->get();
+        $quotes = $this->pricing->quotes($suspended->flatMap(fn (Cart $cart) => $cart->lines->map(fn (CartLine $line) => $line->variant)));
+
         return [
             'session' => $this->session($register),
             'cart' => $this->cart($register),
-            'suspended' => array_values(Cart::query()
-                ->where('status', CartStatus::Suspended)
-                ->with(['user', 'register', ...self::RELATIONS])
-                ->orderByDesc('suspended_at')
-                ->orderByDesc('id')
-                ->get()
+            'suspended' => array_values($suspended
                 ->map(fn (Cart $cart) => [
                     'id' => $cart->id,
                     'suspended_at' => $cart->suspended_at?->toIso8601String(),
                     'user' => $cart->user->name,
                     'register' => $cart->register->name,
-                    ...$this->totals($cart),
+                    ...$this->totals($cart, $quotes),
                 ])
                 ->all()),
         ];
@@ -91,20 +94,21 @@ class CartOverview
             ->whereIn('variant_id', $cart->lines->pluck('variant_id'))
             ->pluck('qty', 'variant_id');
         $before = $this->pricesAtSuspension($cart);
+        $quotes = $this->pricing->quotes($cart->lines->map(fn (CartLine $line) => $line->variant));
 
         return [
             'id' => $cart->id,
             // L'ultimo articolo aggiunto sta in cima.
-            'lines' => $cart->lines->sortByDesc('id')->values()->map(function (CartLine $line) use ($inShop, $before): array {
+            'lines' => $cart->lines->sortByDesc('id')->values()->map(function (CartLine $line) use ($inShop, $before, $quotes): array {
                 $variant = $line->variant;
-                $price = $this->pricing->priceCents($variant);
+                $price = $quotes[$variant->id]->cents;
                 $old = $before[$variant->id] ?? $price;
 
                 return [
                     'variant_id' => $variant->id,
                     ...$variant->label(),
                     'qty' => $line->qty,
-                    'price_cents' => $price,
+                    ...$quotes[$variant->id]->toArray(),
                     'total_cents' => $price * $line->qty,
                     // Solo se è cambiato dopo la sospensione.
                     'old_price_cents' => $old === $price ? null : $old,
@@ -112,7 +116,7 @@ class CartOverview
                     'active' => $variant->active && $variant->product->active,
                 ];
             }),
-            ...$this->totals($cart),
+            ...$this->totals($cart, $quotes),
         ];
     }
 
@@ -135,14 +139,19 @@ class CartOverview
     }
 
     /**
-     * @return array{pieces: int, total_cents: int}
+     * @param  array<int, PriceQuote>  $quotes  per id della variante
+     * @return array{pieces: int, total_cents: int, saved_cents: int}
      */
-    private function totals(Cart $cart): array
+    private function totals(Cart $cart, array $quotes): array
     {
         return [
             'pieces' => (int) $cart->lines->sum('qty'),
             'total_cents' => (int) $cart->lines->sum(
-                fn (CartLine $line) => $this->pricing->priceCents($line->variant) * $line->qty,
+                fn (CartLine $line) => $quotes[$line->variant_id]->cents * $line->qty,
+            ),
+            // Quanto costerebbe in più senza promozioni.
+            'saved_cents' => (int) $cart->lines->sum(
+                fn (CartLine $line) => ($quotes[$line->variant_id]->listCents - $quotes[$line->variant_id]->cents) * $line->qty,
             ),
         ];
     }

@@ -4,6 +4,7 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { MouseEvent } from 'react';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { EmptyState } from '@/components/empty-state';
+import { Price } from '@/components/price';
 import { ProductPicker } from '@/components/product-picker';
 import { ScanField } from '@/components/scan-field';
 import { SizeButtons } from '@/components/size-buttons';
@@ -339,9 +340,9 @@ function Till({ registers, register, initial, shopId, invoicing }: TillProps) {
                             url={products.url}
                             search={search}
                             emptyText="Nessun articolo in vendita: servono prodotti attivi con colori e taglie."
-                            aside={(product) =>
-                                formatCents(product.price_cents)
-                            }
+                            aside={(product) => (
+                                <Price price={product} stacked />
+                            )}
                             details={(product) => (
                                 <SizeButtons
                                     product={product}
@@ -419,6 +420,14 @@ function Till({ registers, register, initial, shopId, invoicing }: TillProps) {
                                 {formatCents(cart?.total_cents ?? 0)}
                             </p>
                         </div>
+                        {cart !== null && cart.saved_cents > 0 && (
+                            <p className="flex justify-between gap-2 text-sm font-medium text-success-foreground">
+                                <span>Risparmio in promozione</span>
+                                <span className="tabular-nums">
+                                    {formatCents(cart.saved_cents)}
+                                </span>
+                            </p>
+                        )}
                         <div className="grid grid-cols-2 gap-2">
                             <Button
                                 variant="outline"

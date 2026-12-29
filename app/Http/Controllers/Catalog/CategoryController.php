@@ -5,8 +5,11 @@ namespace App\Http\Controllers\Catalog;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Catalog\CategoryRequest;
 use App\Models\Category;
+use App\Models\PromotionItem;
 use App\Models\SizeSystem;
+use App\Services\PricingService;
 use App\Support\CategoryTree;
+use App\Support\PromotionScope;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -55,9 +58,21 @@ class CategoryController extends Controller
         ]);
     }
 
-    public function update(CategoryRequest $request, Category $category): RedirectResponse
+    /**
+     * Spostandola in un'altra categoria, per i suoi prodotti possono valere altre promozioni.
+     */
+    public function update(CategoryRequest $request, Category $category, PricingService $pricing): RedirectResponse
     {
-        $category->update($request->validated());
+        $category = $pricing->change(function () use ($request, $category, $pricing): Category {
+            $current = Category::query()->findOrFail($category->id)->fill($request->validated());
+            $moved = $current->isDirty('parent_id');
+            $products = $moved ? PromotionScope::products([], [$current->id])->pluck('id')->all() : [];
+            $pricing->lock($products);
+            $current->save();
+            $pricing->syncPromotions($products, $request->user());
+
+            return $current;
+        });
 
         Inertia::flash('toast', ['type' => 'success', 'message' => "Categoria {$category->name} aggiornata."]);
 
@@ -68,6 +83,12 @@ class CategoryController extends Controller
     {
         if ($category->products()->exists() || $category->children()->exists()) {
             Inertia::flash('toast', ['type' => 'error', 'message' => "La categoria {$category->name} contiene prodotti o sottocategorie e non si può eliminare."]);
+
+            return back();
+        }
+
+        if (PromotionItem::query()->where('category_id', $category->id)->exists()) {
+            Inertia::flash('toast', ['type' => 'error', 'message' => "La categoria {$category->name} è in una promozione e non si può eliminare."]);
 
             return back();
         }

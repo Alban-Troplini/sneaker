@@ -2,7 +2,7 @@
 
 Specifiche: https://claude.ai/artifact/9fXsTV5FzrHeThonPA5Z31
 
-**Prossimo passo: tappa 13, Promozioni**
+**Prossimo passo: tappa 14, Rating**
 
 ## Tappe
 
@@ -19,7 +19,7 @@ Specifiche: https://claude.ai/artifact/9fXsTV5FzrHeThonPA5Z31
 - [x] 10. Vendita
 - [x] 11. Fatture
 - [x] 12. Resi e cambi
-- [ ] 13. Promozioni
+- [x] 13. Promozioni
 - [ ] 14. Rating
 - [ ] 15. Report
 - [ ] 16. Installazione
@@ -252,20 +252,45 @@ I primi cinque si vedono con dati di esempio su `/componenti`, solo in sviluppo.
 - Provato su MySQL 8.0 con processi separati: stesso pezzo da tre casse, stessa conferma cinque volte insieme, reso e fattura insieme in tutti e due gli ordini, resi durante la chiusura, 150 note da sei casse con un guasto ogni quattro, errori a metà di un cambio, circa 1500 operazioni miste su sei casse. Nessun numero saltato, nessun blocco incrociato; giacenze, pagamenti, attesi, note e valore del magazzino coincidono sempre.
 - Mancano la prova su carta e quella con un lettore, un tablet e un telefono veri.
 
+## Promozioni (tappa 13)
+
+- `/promozioni`, in Catalogo: in corso, future, non attive e finite. Solo `catalog.manage`. `PromotionService` è l'unico punto che scrive `promotions` e `promotion_items`.
+- Come parte e finisce da sola: salvandola, `PricingService::syncPromotions` scrive subito in `price_history` le righe `promozione` con inizio e fine già decisi. Il prezzo di adesso è la riga che contiene l'ora di adesso: niente attività pianificate.
+- `syncPromotions` riscrive solo da adesso in poi. Va chiamato ogni volta che cambia ciò da cui dipendono gli sconti: promozioni, listino, categoria di un prodotto, posto di una categoria. Chi aggiunge un modo nuovo di cambiarli deve chiamarlo.
+- `valid_from` è compreso, `valid_to` escluso: all'ora di fine vale già il prezzo pieno. Una riga senza variante vale per le varianti senza un prezzo loro.
+- In ogni momento c'è una sola promozione per articolo, la più conveniente; a pari prezzo la più vecchia (`PromotionTimeline`). Se quella lunga è interrotta da una più forte, nello storico ha due righe.
+- Percentuale: `(listino × (100 − sconto) + 50) ÷ 100` con numeri interi, sul prezzo di un pezzo. È il centesimo più vicino e il mezzo centesimo va in su; mai sotto 1 centesimo. Poi si moltiplica per i pezzi.
+- Prima dell'inizio, o se non è attiva, si cambia tutto e si può eliminare. Da cominciata si può solo spostare la fine o fermarla: nome, sconto e articoli compaiono in vendite, ricevute e storico. Da finita non si tocca. Per il resto c'è "Copia in una nuova".
+- Se l'ora di inizio è già passata comincia al salvataggio, mai nel passato. I prodotti messi in una categoria in promozione vi entrano subito.
+- Ora legale: l'ora che non esiste e quella che si ripete si rifiutano (`ShopTime`). `ShopMoment` legge un'ora ripetuta come la prima delle due: PHP leggerebbe la seconda, e una promozione fermata alle 2:50 durerebbe un'altra ora.
+- Minimo a 30 giorni (`lowest`, `lowestBefore`): il prezzo più basso davvero praticato, altre promozioni comprese, nei 30 giorni prima che la promozione cominci a valere per quel modello. Il listino cambiato dopo non conta. In vendita da meno di 30 giorni: si guarda da quando c'è e si scrive la data. Mai in vendita prima: nessun minimo.
+- Una variante con un prezzo suo ha il suo minimo; per i giorni in cui non lo aveva conta quello del modello. Due promozioni vicine o sovrapposte: la seconda conta anche il prezzo scontato della prima. L'eccezione di legge per i ribassi progressivi non è usata: da chiedere al commercialista.
+- `quote` e `quotes` danno prezzo pieno, prezzo da pagare e promozione; `quotesForSale` è per vendere, dopo i blocchi. L'ora si legge una volta sola e diventa `sold_at`: ogni vendita ha il prezzo di quel secondo.
+- `pricesAt`: in un secondo con un cambio fatto a mano dà il prezzo di prima; un inizio o una fine programmati valgono dal loro secondo esatto.
+- Ordine dei blocchi: `price_lock` (una riga vuota in `settings`, che mette in fila le modifiche ai prezzi), varianti in ordine di `id`, prodotti, storico, promozioni. Chi cambia un prezzo usa `PricingService::change`, che può ripartire da capo, e `lock` prima di scrivere sui prodotti.
+- Le vendite leggono lo storico con un blocco, un prodotto per volta e dall'indice: altrimenti MySQL blocca anche i prodotti vicini.
+- Anteprima (`PromotionPreview`): obbligatoria prima di salvare, da rifare se si cambia qualcosa. Il confronto con il costo medio è senza IVA e arriva solo a chi ha `costs.view`; il costo non si manda mai.
+- Ricevuta: prezzo pieno, sconto con il nome, prezzo pagato e risparmio. Fattura: il prezzo della riga è quello pagato, da cui nasce l'IVA; prezzo pieno e sconto sono una nota sotto l'articolo, salvata in `lines_data` solo se c'è lo sconto e utile per l'XML.
+- Etichette: si sceglie prezzo pieno (proposto) o in promozione; la scelta sta in `print_jobs.promotion_prices`. Ripetendo la stampa valgono i prezzi di adesso.
+- In `promotions` ci sono in più, rispetto alle specifiche, `stopped_at` e `user_id`; in `price_history` `promotion_id`.
+- `Price` e `LowestPrice` sono i componenti per i prezzi. Una categoria usata da una promozione non si elimina.
+- Nei test, `MakesPromotions` crea promozioni e `assertSalesMatchHistory` confronta le vendite con lo storico.
+- Provato su MySQL 8.0 con processi separati: sei casse che vendono e cambiano mentre tre amministratori creano, fermano e spostano promozioni e cambiano il listino, anche a Capodanno e al cambio dell'ora; quattro promozioni salvate insieme sugli stessi articoli. Prezzi, storico, pagamenti, attesi e giacenze coincidono sempre.
+- Mancano la prova su carta delle etichette in promozione e quella con un lettore, un tablet e un telefono veri.
+
 ## Rimandato
 
 - Appena si conoscono: modelli e formati veri delle stampanti, da scrivere in `/stampanti`, e chi sviluppa il servizio di stampa.
 - Tappa 16: scansione con la fotocamera del telefono. Il browser la permette solo in HTTPS, quindi si prova davvero alla tappa 16.
 
-- Tappa 13: aggiungere il tipo `promozione` a `PriceKind` e il minimo degli ultimi 30 giorni a `PricingService`.
 - Tappa 16: nel backup va anche `storage/app/private/products`, non solo il database.
 - Tappa 16: utente MySQL dedicato con password al posto di `root`.
 - Tappa 16: attività pianificata per `app:clean-prints` e cartella di stampa sul server definitivo.
-- Tappa 13: in `sale_lines` aggiungere `promotion_id` e scrivere in `unit_price_cents` il prezzo scontato; `list_price_cents` resta il listino.
 - Tappa 15: una variante mai caricata ha `unit_cost` zero: nei margini va segnalata, non contata come guadagno pieno. Le anomalie sono le righe con `stock_anomaly` o `inactive`.
 - Da decidere: prelievi e versamenti durante il giorno. Oggi chi toglie contanti dal cassetto trova una differenza alla chiusura.
-- Tappa 13: `PricingService::pricesAt` legge solo il listino; con le promozioni deve dare il prezzo che valeva davvero.
 - Quando c'è la casella vera: scriverla in `/impostazioni`, inviare l'email di prova, provare una fattura e il recupero password.
 - Commercialista, prima dell'apertura: nota di credito e ricevuta di reso, regime fiscale, dicitura di cortesia, fattura chiesta dopo la ricevuta. In regime forfettario la fattura va rifatta senza IVA.
 - Tappa 16: partire da un database senza vendite e fatture di prova, altrimenti la numerazione non comincia da 1.
 - Tappa 16: attività pianificata per la coda (comandi nella sezione Fatture). La `APP_KEY` va conservata con il backup: senza, la password della casella non si legge più e va riscritta.
+- Da decidere: etichette stampate la sera prima con il prezzo di una promozione che comincia domani. Oggi si stampa solo il prezzo di adesso.
+- Con molte vendite nello stesso istante, due casse si possono bloccare a vicenda su `stock_levels` (dalla tappa 10): MySQL ne annulla una e l'app riprova da sola. Nelle prove non si è mai persa una vendita.

@@ -1,26 +1,29 @@
 import type { InvoiceResult } from './invoices';
+import type { PriceQuote } from './promotions';
 import type { VariantLabel } from './stock';
 
 export type RegisterOption = { id: number; name: string };
 
 /** Prezzi e totali li calcola il server, in centesimi. */
-export type CartLine = VariantLabel & {
-    variant_id: number;
-    qty: number;
-    price_cents: number;
-    total_cents: number;
-    /** Il prezzo alla sospensione, solo se da allora è cambiato. */
-    old_price_cents: number | null;
-    /** I pezzi che risultano in negozio: può essere negativo. */
-    in_shop: number;
-    active: boolean;
-};
+export type CartLine = VariantLabel &
+    PriceQuote & {
+        variant_id: number;
+        qty: number;
+        total_cents: number;
+        /** Il prezzo alla sospensione, solo se da allora è cambiato. */
+        old_price_cents: number | null;
+        /** I pezzi che risultano in negozio: può essere negativo. */
+        in_shop: number;
+        active: boolean;
+    };
 
 export type Cart = {
     id: number;
     lines: CartLine[];
     pieces: number;
     total_cents: number;
+    /** Quanto costerebbe in più senza promozioni. */
+    saved_cents: number;
 };
 
 export type SuspendedCart = {

@@ -11,6 +11,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Warning } from '@/components/warning';
 import { useStockItems } from '@/hooks/use-stock-items';
 import { formatLabels } from '@/lib/format';
@@ -20,6 +21,9 @@ import { index as printersIndex } from '@/routes/printers';
 import { index as printsIndex } from '@/routes/prints';
 import { show as showReceipt } from '@/routes/receipts';
 import type { LabelPrinter, StockProduct } from '@/types';
+
+const choice =
+    'h-11 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground';
 
 type Props = {
     receipt_id: number | null;
@@ -53,6 +57,7 @@ export default function LabelsForm({
     const { data, setData, errors, processing, submit, transform } = useForm({
         // Con più stampanti la scelta è di chi stampa.
         printer_id: first && printers.length === 1 ? String(first.id) : '',
+        promotion_prices: false,
     });
     // Le quantità non sono campi del modulo, ma gli errori arrivano qui.
     const messages: Record<string, string | undefined> = errors;
@@ -133,6 +138,43 @@ export default function LabelsForm({
                             </FormField>
                         </div>
                     )}
+                    <fieldset className="grid max-w-xl gap-2">
+                        <legend className="mb-2 text-sm font-medium">
+                            Prezzo sull’etichetta
+                        </legend>
+                        <ToggleGroup
+                            type="single"
+                            variant="outline"
+                            aria-label="Prezzo sull’etichetta"
+                            className="grid grid-cols-2"
+                            value={
+                                data.promotion_prices ? 'promozione' : 'pieno'
+                            }
+                            onValueChange={(value) => {
+                                if (value !== '') {
+                                    setData(
+                                        'promotion_prices',
+                                        value === 'promozione',
+                                    );
+                                }
+                            }}
+                        >
+                            <ToggleGroupItem value="pieno" className={choice}>
+                                Pieno
+                            </ToggleGroupItem>
+                            <ToggleGroupItem
+                                value="promozione"
+                                className={choice}
+                            >
+                                In promozione
+                            </ToggleGroupItem>
+                        </ToggleGroup>
+                        <p className="text-sm text-muted-foreground">
+                            {data.promotion_prices
+                                ? 'Per gli articoli in promozione adesso: prezzo pieno barrato, prezzo scontato e prezzo più basso dei 30 giorni prima. Gli altri hanno il prezzo pieno.'
+                                : 'Il prezzo di listino, anche per gli articoli in promozione.'}
+                        </p>
+                    </fieldset>
                     <StockItemsField stock={stock} errors={messages} />
                     {stock.items.length > 0 && (
                         <p className="font-medium tabular-nums">

@@ -10,6 +10,8 @@ export type JsonAnswer<Data> =
           message: string;
           /** Gli importi mostrati non valgono più: vanno riletti e confermati. */
           changed: boolean;
+          /** Cosa correggere, campo per campo. */
+          errors: Record<string, string>;
       };
 
 /**
@@ -42,6 +44,7 @@ export async function requestJson<Data>(
                 ? (JSON.parse(response.data) as {
                       message: string;
                       changed?: boolean;
+                      errors?: Record<string, string[]>;
                   })
                 : null;
 
@@ -50,6 +53,11 @@ export async function requestJson<Data>(
             status,
             message: refused?.message ?? lost,
             changed: refused?.changed ?? false,
+            errors: Object.fromEntries(
+                Object.entries(refused?.errors ?? {}).map(
+                    ([field, messages]) => [field, messages[0] ?? ''],
+                ),
+            ),
         };
     }
 }

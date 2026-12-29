@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { formatCents } from '@/lib/format';
+import { Price } from '@/components/price';
 import { byColor, formatStock, stockAt } from '@/lib/stock';
 import { cn } from '@/lib/utils';
 import { show } from '@/routes/articles';
@@ -61,9 +61,10 @@ export function StockBySize({ product, locations, currentId }: Props) {
                                         {variant.price_cents !==
                                             product.price_cents && (
                                             <span className="font-medium whitespace-nowrap tabular-nums">
-                                                {formatCents(
-                                                    variant.price_cents,
-                                                )}
+                                                <Price
+                                                    price={variant}
+                                                    stacked
+                                                />
                                             </span>
                                         )}
                                     </Link>

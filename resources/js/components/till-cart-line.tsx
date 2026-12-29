@@ -1,5 +1,6 @@
 import { Minus, Plus } from 'lucide-react';
 import { useState } from 'react';
+import { Price } from '@/components/price';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { formatCents } from '@/lib/format';
@@ -39,11 +40,22 @@ export function TillCartLine({ line, onChange, onSetQty, onRemove }: Props) {
                         {line.brand} · {line.color} · Taglia {line.size}
                     </p>
                     <p className="text-xs text-muted-foreground tabular-nums">
-                        {formatCents(line.price_cents)} al pezzo
+                        <Price price={line} /> al pezzo
                     </p>
+                    {line.promotion && (
+                        <p className="text-xs font-medium wrap-anywhere text-success-foreground">
+                            {line.promotion}
+                        </p>
+                    )}
                 </div>
-                <p className="font-semibold whitespace-nowrap tabular-nums">
-                    {formatCents(line.total_cents)}
+                <p className="text-right font-semibold tabular-nums">
+                    <Price
+                        price={{
+                            price_cents: line.total_cents,
+                            list_price_cents: line.qty * line.list_price_cents,
+                        }}
+                        stacked
+                    />
                 </p>
             </div>
             <div className="flex items-center gap-2">
@@ -101,7 +113,8 @@ export function TillCartLine({ line, onChange, onSetQty, onRemove }: Props) {
                 <Note>
                     Prezzo cambiato dopo la sospensione: era{' '}
                     {formatCents(line.old_price_cents)}, ora{' '}
-                    {formatCents(line.price_cents)}.
+                    {formatCents(line.price_cents)}
+                    {line.promotion && ` con ${line.promotion}`}.
                 </Note>
             )}
             {line.qty > line.in_shop && (

@@ -88,6 +88,9 @@ export type InvoiceLine = VariantLabel & {
     unit_price_cents: number;
     total_cents: number;
     vat_rate: number;
+    /** Solo per un articolo venduto in promozione. */
+    list_price_cents?: number;
+    promotion?: string;
 };
 
 export type VatRow = {

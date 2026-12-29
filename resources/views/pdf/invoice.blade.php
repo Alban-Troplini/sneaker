@@ -90,6 +90,7 @@
                 <td>
                     <div style="font-weight: bold">{{ $line['brand'] }} {{ $line['name'] }}</div>
                     <div class="small">{{ $line['color'] }}, taglia {{ $line['size'] }}</div>
+                    @isset($line['promotion'])<div class="small">Prezzo pieno {{ Money::format($line['list_price_cents']) }}, sconto {{ $line['promotion'] }} −{{ Money::format($line['list_price_cents'] - $line['unit_price_cents']) }}</div>@endisset
                 </td>
                 <td class="right">{{ $line['qty'] }}</td>
                 <td class="right">{{ Money::format($line['unit_price_cents']) }}</td>

@@ -11,7 +11,9 @@ use LogicException;
  * pensate per 50 × 30 mm e si adattano agli altri formati.
  *
  * In alto marca e modello; in basso a sinistra colore, taglia e prezzo, a
- * destra il QR con sotto il suo codice. Niente costi e niente fornitori.
+ * destra il QR con sotto il suo codice. In promozione il prezzo pieno barrato sta
+ * sopra quello scontato e, sotto, c'è il minimo dei 30 giorni prima. Niente costi
+ * e niente fornitori.
  */
 class LabelPdf extends DrawnPdf
 {
@@ -42,10 +44,11 @@ class LabelPdf extends DrawnPdf
 
     /**
      * @param  array{name: string, brand: string, color: string, size: string}  $label
+     * @param  LowestPrice|null  $lowest  solo per un prezzo in promozione
      */
-    public function add(array $label, int $priceCents, string $code, int $copies): void
+    public function add(array $label, PriceQuote $price, string $code, int $copies, ?LowestPrice $lowest = null): void
     {
-        $draw = $this->layout($label, $priceCents, $code);
+        $draw = $this->layout($label, $price, $code, $lowest);
 
         for ($i = 0; $i < $copies; $i++) {
             if (! $this->empty) {
@@ -68,7 +71,7 @@ class LabelPdf extends DrawnPdf
      * @param  array{name: string, brand: string, color: string, size: string}  $label
      * @return list<Closure(): void>
      */
-    private function layout(array $label, int $priceCents, string $code): array
+    private function layout(array $label, PriceQuote $price, string $code, ?LowestPrice $lowest): array
     {
         $unit = $this->scale;
         $modules = QrCode::modules($code);
@@ -89,12 +92,56 @@ class LabelPdf extends DrawnPdf
         return [
             $this->line($left, 1.4 * $unit, mb_strtoupper($label['brand']), $this->bold, 6.5, 5, $full),
             ...$this->name($left, 4.1 * $unit, $label['name'], $full),
-            $this->line($left, $this->height - 17 * $unit, $label['color'], $this->regular, 7, 5.5, $beside),
-            // Taglia e prezzo si rimpiccioliscono, ma non si tagliano mai.
-            $this->line($left, $this->height - 13.6 * $unit, 'Tg. '.$label['size'], $this->bold, 12, null, $beside),
-            $this->line($left, $this->height - 8 * $unit, Money::format($priceCents), $this->bold, 15, null, $beside),
+            ...($price->cents < $price->listCents
+                ? $this->promotion($left, $label, $price, $lowest, $beside)
+                : [
+                    $this->line($left, $this->height - 17 * $unit, $label['color'], $this->regular, 7, 5.5, $beside),
+                    // Taglia e prezzo si rimpiccioliscono, ma non si tagliano mai.
+                    $this->line($left, $this->height - 13.6 * $unit, 'Tg. '.$label['size'], $this->bold, 12, null, $beside),
+                    $this->line($left, $this->height - 8 * $unit, Money::format($price->cents), $this->bold, 15, null, $beside),
+                ]),
             $this->squares($qrLeft, $qrTop, $modules, $module),
             $this->text($codeLeft, $this->height - 3.3 * $unit, $code, $this->regular, $codeSize),
+        ];
+    }
+
+    /**
+     * Colore, taglia e prezzi di un'etichetta in promozione.
+     *
+     * @param  array{name: string, brand: string, color: string, size: string}  $label
+     * @return list<Closure(): void>
+     */
+    private function promotion(float $left, array $label, PriceQuote $price, ?LowestPrice $lowest, float $width): array
+    {
+        $unit = $this->scale;
+        $full = Money::format($price->listCents);
+        $fullTop = $this->height - 12.4 * $unit;
+        $size = 7.0;
+
+        while ($size > 1 && $this->textWidth($full, $this->regular, $size * $unit) > $width) {
+            $size -= 0.25;
+        }
+
+        $fullWidth = $this->textWidth($full, $this->regular, $size * $unit) * self::POINTS;
+        // A metà delle cifre: il testo comincia più in alto, con lo spazio degli accenti.
+        $strike = $fullTop * self::POINTS + 0.8 * $size * $unit;
+
+        return [
+            $this->line($left, $this->height - 18.6 * $unit, $label['color'], $this->regular, 7, 5.5, $width),
+            $this->line($left, $this->height - 16.1 * $unit, 'Tg. '.$label['size'], $this->bold, 9, null, $width),
+            $this->text($left, $fullTop, $full, $this->regular, $size * $unit),
+            fn () => $this->canvas->line($left * self::POINTS, $strike, $left * self::POINTS + $fullWidth, $strike, [0, 0, 0], 0.7 * $unit),
+            $this->line($left, $this->height - 10.1 * $unit, Money::format($price->cents), $this->bold, 13.5, null, $width),
+            // Come taglia e prezzo: si rimpicciolisce, ma non si taglia.
+            ...($lowest === null ? [] : [$this->line(
+                $left,
+                $this->height - 3.3 * $unit,
+                ($lowest->since === null ? 'Minimo 30 gg prima: ' : "Minimo dal {$lowest->since->format('d/m')}: ").Money::format($lowest->cents),
+                $this->regular,
+                5.5,
+                null,
+                $width,
+            )]),
         ];
     }
 
