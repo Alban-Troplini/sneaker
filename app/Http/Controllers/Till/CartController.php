@@ -49,7 +49,7 @@ class CartController extends Controller
         }
 
         $variant = Variant::query()->where('qr_code', $code)->first()
-            ?? throw new CartRefused("Nessun articolo con il codice {$code}.");
+            ?? throw new CartRefused(__('Nessun articolo con il codice :code.', ['code' => $code]));
 
         return $this->add($request, $register, $variant);
     }
@@ -60,11 +60,11 @@ class CartController extends Controller
     private function openReturn(string $code): JsonResponse
     {
         if (! Gate::allows(Permission::HandleReturns->value)) {
-            throw new CartRefused("{$code} è il codice di una vendita, ma non hai il permesso di fare resi.");
+            throw new CartRefused(__(':code è il codice di una vendita, ma non hai il permesso di fare resi.', ['code' => $code]));
         }
 
         if (Sale::query()->where('code', $code)->doesntExist()) {
-            throw new CartRefused("Nessuna vendita con il codice {$code}.");
+            throw new CartRefused(__('Nessuna vendita con il codice :code.', ['code' => $code]));
         }
 
         return response()->json(['return_url' => route('returns.create', ['vendita' => $code])]);
@@ -87,7 +87,7 @@ class CartController extends Controller
             'change' => ['required_without:qty', 'integer', 'in:-1,1'],
             'qty' => ['required_without:change', 'integer', 'between:1,'.CartService::MAX_QTY],
         ], [
-            'qty.*' => 'Scrivi un numero di pezzi da 1 a '.CartService::MAX_QTY.'.',
+            'qty.*' => __('Scrivi un numero di pezzi da 1 a :max.', ['max' => CartService::MAX_QTY]),
         ]);
 
         isset($data['qty'])

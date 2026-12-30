@@ -1,3 +1,4 @@
+import { rich, t, tn } from '@/lib/i18n';
 import { Head, router, usePage } from '@inertiajs/react';
 import { Check, ChevronDown, ShoppingBag } from 'lucide-react';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
@@ -32,7 +33,7 @@ import { useSidebar } from '@/components/ui/sidebar';
 import { Warning } from '@/components/warning';
 import { useScanner } from '@/hooks/use-scanner';
 import { useTill } from '@/hooks/use-till';
-import { formatCents, formatDateTime, formatPieces } from '@/lib/format';
+import { formatCents, formatDateTime } from '@/lib/format';
 import { createUuid } from '@/lib/payments';
 import { scanCode } from '@/lib/scan';
 import { cn } from '@/lib/utils';
@@ -65,7 +66,7 @@ export default function TillShow({
 }: Props) {
     return (
         <>
-            <Head title="Cassa" />
+            <Head title={t('Cassa')} />
             {register && state ? (
                 // Un'altra cassa è un altro carrello: si riparte da capo.
                 <Till
@@ -90,18 +91,24 @@ function openRegister(id: number) {
 function ChooseRegister({ registers }: { registers: RegisterOption[] }) {
     return (
         <div className="flex flex-col gap-6 p-4 md:p-6">
-            <h1 className="text-2xl font-semibold tracking-tight">Cassa</h1>
+            <h1 className="text-2xl font-semibold tracking-tight">
+                {t('Cassa')}
+            </h1>
             {registers.length === 0 ? (
                 <EmptyState
                     icon={ShoppingBag}
-                    title="Nessuna cassa attiva"
-                    description="L’amministratore può attivarne una dalla pagina Casse."
+                    title={t('Nessuna cassa attiva')}
+                    description={t(
+                        'L’amministratore può attivarne una dalla pagina Casse.',
+                    )}
                 />
             ) : (
                 <EmptyState
                     icon={ShoppingBag}
-                    title="Quale cassa è questa?"
-                    description="Questo dispositivo la ricorda. Si può cambiare quando si vuole."
+                    title={t('Quale cassa è questa?')}
+                    description={t(
+                        'Questo dispositivo la ricorda. Si può cambiare quando si vuole.',
+                    )}
                     action={
                         <div className="flex flex-wrap justify-center gap-2">
                             {registers.map(({ id, name }) => (
@@ -152,7 +159,9 @@ function Till({ registers, register, initial, shopId, invoicing }: TillProps) {
         // Mentre si incassa il totale non deve cambiare; dopo, la cassa è pronta.
         if (paying) {
             setNotice(
-                'Articolo non aggiunto: annulla l’incasso e scansionalo di nuovo.',
+                t(
+                    'Articolo non aggiunto: annulla l’incasso e scansionalo di nuovo.',
+                ),
             );
 
             return;
@@ -213,7 +222,7 @@ function Till({ registers, register, initial, shopId, invoicing }: TillProps) {
         >
             <header className="flex items-center gap-2">
                 <h1 className="mr-auto text-2xl font-semibold tracking-tight">
-                    Cassa
+                    {t('Cassa')}
                 </h1>
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
@@ -231,7 +240,7 @@ function Till({ registers, register, initial, shopId, invoicing }: TillProps) {
                                 {register.name}
                             </span>
                             <span className="text-muted-foreground max-sm:sr-only">
-                                {till.session ? 'aperta' : 'chiusa'}
+                                {till.session ? t('aperta') : t('chiusa')}
                             </span>
                             <ChevronDown />
                         </Button>
@@ -259,7 +268,13 @@ function Till({ registers, register, initial, shopId, invoicing }: TillProps) {
                                 setPanel(till.session ? 'close' : 'open');
                             }}
                         >
-                            {till.session ? 'Chiudi' : 'Apri'} {register.name}
+                            {till.session
+                                ? t('Chiudi :register', {
+                                      register: register.name,
+                                  })
+                                : t('Apri :register', {
+                                      register: register.name,
+                                  })}
                         </DropdownMenuItem>
                     </DropdownMenuContent>
                 </DropdownMenu>
@@ -273,21 +288,25 @@ function Till({ registers, register, initial, shopId, invoicing }: TillProps) {
             </header>
             {till.session?.old && (
                 <p className="rounded-lg bg-warning px-3 py-2 text-sm text-warning-foreground">
-                    {register.name} è aperta dal{' '}
-                    {formatDateTime(till.session.opened_at)}: conviene contare i
-                    contanti e chiuderla, poi riaprirla. Puoi comunque vendere.
+                    {t(
+                        ':register è aperta dal :when: conviene contare i contanti e chiuderla, poi riaprirla. Puoi comunque vendere.',
+                        {
+                            register: register.name,
+                            when: formatDateTime(till.session.opened_at),
+                        },
+                    )}
                 </p>
             )}
             <div className="grid items-start gap-4 md:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_26rem] lg:gap-6">
                 <section
-                    aria-label="Aggiungi articoli"
+                    aria-label={t('Aggiungi articoli')}
                     className="flex min-w-0 flex-col gap-3 *:max-w-none [&_form_button]:size-11 [&_form_input]:h-11"
                 >
                     <ScanField
                         inputRef={field}
                         quietKeyboard
                         continuousCamera
-                        placeholder="Scansiona il QR o cerca"
+                        placeholder={t('Scansiona il QR o cerca')}
                         onSearch={(text) => {
                             const code = scanCode(text);
 
@@ -311,7 +330,7 @@ function Till({ registers, register, initial, shopId, invoicing }: TillProps) {
                                 className="h-11 self-start"
                                 onClick={till.dismissErrors}
                             >
-                                Ho capito
+                                {t('Ho capito')}
                             </Button>
                         </div>
                     )}
@@ -323,9 +342,15 @@ function Till({ registers, register, initial, shopId, invoicing }: TillProps) {
                                     aria-hidden="true"
                                 />
                                 <span className="wrap-anywhere">
-                                    Aggiunto <strong>{added.name}</strong>,{' '}
-                                    {added.color} {added.size}. Nel carrello:{' '}
-                                    {added.qty}.
+                                    {rich(
+                                        'Aggiunto :name, :color :size. Nel carrello: :qty.',
+                                        {
+                                            name: <strong>{added.name}</strong>,
+                                            color: added.color,
+                                            size: added.size,
+                                            qty: added.qty,
+                                        },
+                                    )}
                                 </span>
                             </p>
                         )}
@@ -340,7 +365,9 @@ function Till({ registers, register, initial, shopId, invoicing }: TillProps) {
                         <ProductPicker<StockProduct>
                             url={products.url}
                             search={search}
-                            emptyText="Nessun articolo in vendita: servono prodotti attivi con colori e taglie."
+                            emptyText={t(
+                                'Nessun articolo in vendita: servono prodotti attivi con colori e taglie.',
+                            )}
                             aside={(product) => (
                                 <Price price={product} stacked />
                             )}
@@ -355,11 +382,13 @@ function Till({ registers, register, initial, shopId, invoicing }: TillProps) {
                     </div>
                 </section>
                 <section
-                    aria-label="Carrello"
+                    aria-label={t('Carrello')}
                     className="flex min-w-0 flex-col rounded-xl border bg-card md:sticky md:top-4 md:max-h-[calc(100svh-12rem)]"
                 >
                     <div className="flex min-h-14 items-center gap-2 px-4 py-1">
-                        <h2 className="text-lg font-semibold">Carrello</h2>
+                        <h2 className="text-lg font-semibold">
+                            {t('Carrello')}
+                        </h2>
                         <span className="mr-auto">
                             {till.busy && <Spinner />}
                         </span>
@@ -370,12 +399,15 @@ function Till({ registers, register, initial, shopId, invoicing }: TillProps) {
                                         variant="ghost"
                                         className="h-11 text-muted-foreground"
                                     >
-                                        Svuota
+                                        {t('Svuota')}
                                     </Button>
                                 }
-                                title="Svuotare il carrello?"
-                                description={`Si tolgono ${formatPieces(cart.pieces)}. Se il cliente torna, conviene sospenderlo.`}
-                                confirmLabel="Svuota"
+                                title={t('Svuotare il carrello?')}
+                                description={tn(
+                                    'Si toglie :count pezzo. Se il cliente torna, conviene sospenderlo.|Si tolgono :count pezzi. Se il cliente torna, conviene sospenderlo.',
+                                    cart.pieces,
+                                )}
+                                confirmLabel={t('Svuota')}
                                 destructive
                                 onConfirm={() => void till.clear()}
                             />
@@ -404,17 +436,22 @@ function Till({ registers, register, initial, shopId, invoicing }: TillProps) {
                         </ul>
                     ) : (
                         <p className="border-t px-4 py-10 text-center text-sm text-muted-foreground">
-                            Il carrello è vuoto. Scansiona un articolo per
-                            iniziare.
+                            {t(
+                                'Il carrello è vuoto. Scansiona un articolo per iniziare.',
+                            )}
                         </p>
                     )}
                     <div className="flex flex-col gap-3 border-t bg-sidebar p-4 max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-10 max-md:pb-[max(1rem,env(safe-area-inset-bottom))] md:rounded-b-xl">
                         <div className="flex items-end gap-2">
                             <p className="mr-auto">
-                                <span className="font-semibold">Totale</span>{' '}
+                                <span className="font-semibold">
+                                    {t('Totale')}
+                                </span>{' '}
                                 <span className="text-xs text-muted-foreground">
-                                    {formatPieces(cart?.pieces ?? 0)}, IVA
-                                    inclusa
+                                    {tn(
+                                        ':count pezzo, IVA inclusa|:count pezzi, IVA inclusa',
+                                        cart?.pieces ?? 0,
+                                    )}
                                 </span>
                             </p>
                             <p className="text-2xl leading-none font-semibold whitespace-nowrap tabular-nums">
@@ -423,7 +460,7 @@ function Till({ registers, register, initial, shopId, invoicing }: TillProps) {
                         </div>
                         {cart !== null && cart.saved_cents > 0 && (
                             <p className="flex justify-between gap-2 text-sm font-medium text-success-foreground">
-                                <span>Risparmio in promozione</span>
+                                <span>{t('Risparmio in promozione')}</span>
                                 <span className="tabular-nums">
                                     {formatCents(cart.saved_cents)}
                                 </span>
@@ -436,7 +473,7 @@ function Till({ registers, register, initial, shopId, invoicing }: TillProps) {
                                 disabled={!cart || till.busy}
                                 onClick={() => void till.suspend()}
                             >
-                                Sospendi
+                                {t('Sospendi')}
                             </Button>
                             {till.session ? (
                                 <Button
@@ -447,7 +484,7 @@ function Till({ registers, register, initial, shopId, invoicing }: TillProps) {
                                         setPaying(cart);
                                     }}
                                 >
-                                    Incassa
+                                    {t('Incassa')}
                                 </Button>
                             ) : (
                                 <Button
@@ -455,14 +492,15 @@ function Till({ registers, register, initial, shopId, invoicing }: TillProps) {
                                     disabled={till.busy}
                                     onClick={() => setPanel('open')}
                                 >
-                                    Apri cassa
+                                    {t('Apri cassa')}
                                 </Button>
                             )}
                         </div>
                         {!till.session && (
                             <p className="text-xs text-muted-foreground">
-                                La cassa è chiusa: puoi preparare il carrello,
-                                ma per incassare va aperta.
+                                {t(
+                                    'La cassa è chiusa: puoi preparare il carrello, ma per incassare va aperta.',
+                                )}
                             </p>
                         )}
                     </div>

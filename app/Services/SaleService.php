@@ -67,13 +67,13 @@ class SaleService
             }
 
             if (! $register->active) {
-                throw new RegisterUnavailable("{$register->name} è disattivata: scegli un'altra cassa.");
+                throw new RegisterUnavailable(__(':register è disattivata: scegli un\'altra cassa.', ['register' => $register->name]));
             }
 
             $session = $this->sessions->current($register, lock: true)
-                ?? throw new TillRefused("{$register->name} è chiusa: per incassare va aperta. Il carrello è rimasto com'era.");
+                ?? throw new TillRefused(__(':register è chiusa: per incassare va aperta. Il carrello è rimasto com\'era.', ['register' => $register->name]));
             $cart = $this->carts->activeCart($register)
-                ?? throw new TillRefused('Il carrello è vuoto: non c\'è niente da incassare.', changed: true);
+                ?? throw new TillRefused(__('Il carrello è vuoto: non c\'è niente da incassare.'), changed: true);
 
             $quantities = $cart->lines()->orderBy('variant_id')->pluck('qty', 'variant_id')->all();
             $this->stock->lock(array_keys($quantities));
@@ -181,15 +181,15 @@ class SaleService
     private function check(SalePayment $payment, Cart $cart, int $total): void
     {
         if ($cart->id !== $payment->cartId || $total !== $payment->totalCents) {
-            throw new TillRefused('Il totale è cambiato: ora è '.Money::format($total).'. Controlla e conferma.', changed: true);
+            throw new TillRefused(__('Il totale è cambiato: ora è :total. Controlla e conferma.', ['total' => Money::format($total)]), changed: true);
         }
 
         if ($payment->cashCents + $payment->cardCents !== $total) {
-            throw new TillRefused('I pagamenti non sommano al totale di '.Money::format($total).'.');
+            throw new TillRefused(__('I pagamenti non sommano al totale di :total.', ['total' => Money::format($total)]));
         }
 
         if ($payment->cashCents > 0 && ($payment->cashReceivedCents ?? 0) < $payment->cashCents) {
-            throw new TillRefused('I contanti ricevuti non bastano: ne servono '.Money::format($payment->cashCents).'.');
+            throw new TillRefused(__('I contanti ricevuti non bastano: ne servono :amount.', ['amount' => Money::format($payment->cashCents)]));
         }
     }
 

@@ -84,12 +84,12 @@ class SummaryController extends Controller
         ];
 
         return CsvTable::download("report-{$period->fileName()}", [
-            ['ora' => 'Ora', 'giorno' => 'Giorno', 'mese' => 'Mese'][$timeline->unit],
-            'Vendite', 'Di cui da cambi', 'Venduto', 'Resi', 'Reso', 'Incasso netto',
-            ...($all ? ['Incassato', 'Rimborsato', 'Contanti netti', 'Carta netta', 'Cambi coperti da resi'] : []),
+            ['ora' => __('Ora'), 'giorno' => __('Giorno'), 'mese' => __('Mese')][$timeline->unit],
+            __('Vendite'), __('Di cui da cambi'), __('Venduto'), __('Resi'), __('Reso [valore]'), __('Incasso netto'),
+            ...($all ? [__('Incassato'), __('Rimborsato'), __('Contanti netti'), __('Carta netta'), __('Cambi coperti da resi')] : []),
         ], [
             ...array_map(fn (string $key, Figures $figures) => $row($timeline->csvLabel($key), $figures), array_keys($timeline->figures), array_values($timeline->figures)),
-            $row('Totale', $timeline->total()),
+            $row(__('Totale'), $timeline->total()),
         ]);
     }
 }

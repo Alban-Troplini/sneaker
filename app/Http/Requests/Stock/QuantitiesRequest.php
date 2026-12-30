@@ -16,7 +16,10 @@ use Illuminate\Validation\Validator;
 abstract class QuantitiesRequest extends FormRequest
 {
     /** Cosa dire se non c'è nemmeno un pezzo. */
-    protected const EMPTY = 'Scrivi almeno un pezzo.';
+    protected function emptyMessage(): string
+    {
+        return __('Scrivi almeno un pezzo.');
+    }
 
     /**
      * @return array<string, ValidationRule|array<mixed>|string>
@@ -44,7 +47,7 @@ abstract class QuantitiesRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'quantities.*.qty.min' => 'I pezzi si scrivono senza segno.',
+            'quantities.*.qty.min' => __('I pezzi si scrivono senza segno.'),
         ];
     }
 
@@ -56,7 +59,7 @@ abstract class QuantitiesRequest extends FormRequest
         return [
             function (Validator $validator): void {
                 if ($validator->errors()->isEmpty() && array_sum(array_column($this->input('quantities'), 'qty')) === 0) {
-                    $validator->errors()->add('quantities', static::EMPTY);
+                    $validator->errors()->add('quantities', $this->emptyMessage());
                 }
             },
         ];

@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n';
 import { useState } from 'react';
 import { MoneyField } from '@/components/money-field';
 import { AmountRow, BigAmount } from '@/components/till-dialog';
@@ -5,16 +6,18 @@ import { Button } from '@/components/ui/button';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { centsToInput, formatCents, inputToCents } from '@/lib/format';
 import { roundAmounts } from '@/lib/payments';
+import { cn } from '@/lib/utils';
 
 type Method = 'contanti' | 'carta' | 'misto';
 
-export const paymentChoice =
-    'h-12 text-base data-[state=on]:bg-primary data-[state=on]:text-primary-foreground';
+export const paymentChoice = cn(
+    'h-12 px-1 text-sm data-[state=on]:bg-primary data-[state=on]:text-primary-foreground sm:text-base',
+);
 
 const methods: { value: Method; label: string }[] = [
-    { value: 'contanti', label: 'Contanti' },
-    { value: 'carta', label: 'Carta' },
-    { value: 'misto', label: 'Misto' },
+    { value: 'contanti', label: t('Contanti') },
+    { value: 'carta', label: t('Carta') },
+    { value: 'misto', label: t('Misto') },
 ];
 
 /** Come paga il cliente: ciò che è scritto e come divide un totale. */
@@ -75,7 +78,7 @@ export function PaymentFields({
             <ToggleGroup
                 type="single"
                 variant="outline"
-                aria-label="Metodo di pagamento"
+                aria-label={t('Metodo di pagamento')}
                 className="grid grid-cols-3"
                 value={method}
                 onValueChange={(value) => {
@@ -99,19 +102,21 @@ export function PaymentFields({
                 <>
                     <MoneyField
                         key="card"
-                        label="Con carta"
+                        label={t('Con carta')}
                         autoFocus
                         value={card}
                         onChange={setCard}
                         error={
                             cardWrong
-                                ? `Scrivi un importo più basso di ${formatCents(total)}.`
+                                ? t('Scrivi un importo più basso di :amount.', {
+                                      amount: formatCents(total),
+                                  })
                                 : undefined
                         }
                     />
                     <AmountRow
                         strong
-                        label="In contanti"
+                        label={t('In contanti')}
                         amount={cash === null ? '–' : formatCents(cash)}
                     />
                 </>
@@ -120,7 +125,7 @@ export function PaymentFields({
                 <>
                     <MoneyField
                         key={`received-${method}`}
-                        label="Contanti ricevuti"
+                        label={t('Contanti ricevuti')}
                         autoFocus={method === 'contanti'}
                         value={received}
                         onChange={setReceived}
@@ -139,7 +144,7 @@ export function PaymentFields({
                                         }
                                     >
                                         {index === 0
-                                            ? 'Esatti'
+                                            ? t('Esatti')
                                             : `${amount / 100} €`}
                                     </Button>
                                 ),
@@ -151,7 +156,9 @@ export function PaymentFields({
             )}
             {method !== 'contanti' && (
                 <p className="text-sm text-muted-foreground">
-                    Fai prima il pagamento sul POS, poi premi {confirm}.
+                    {t('Fai prima il pagamento sul POS, poi premi :button.', {
+                        button: confirm,
+                    })}
                 </p>
             )}
         </>
@@ -166,13 +173,13 @@ export function PaymentChange({ change }: { change: number | null }) {
 
     return change < 0 ? (
         <BigAmount
-            label="Mancano"
+            label={t('Mancano')}
             amount={formatCents(-change)}
             tone="warning"
         />
     ) : (
         <BigAmount
-            label="Resto da dare"
+            label={t('Resto da dare')}
             amount={formatCents(change)}
             tone="success"
         />

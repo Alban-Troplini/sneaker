@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n';
 import { FileText, Mail, Printer } from 'lucide-react';
 import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
@@ -69,10 +70,10 @@ export function ReturnConfirmDialog({
         difference > 0 ? paying.ready : difference === 0 || !cardWrong;
     const action =
         difference > 0
-            ? `Incassa ${formatCents(toPay)}`
+            ? t('Incassa :amount', { amount: formatCents(toPay) })
             : difference < 0
-              ? `Rimborsa ${formatCents(refund)}`
-              : 'Conferma il cambio';
+              ? t('Rimborsa :amount', { amount: formatCents(refund) })
+              : t('Conferma il cambio');
 
     const submit = async (event: FormEvent) => {
         event.preventDefault();
@@ -110,8 +111,8 @@ export function ReturnConfirmDialog({
 
     return (
         <TillDialog
-            title={newCents === null ? 'Rimborso' : 'Cambio'}
-            description="Dopo la conferma il reso non si può più cambiare."
+            title={newCents === null ? t('Rimborso') : t('Cambio')}
+            description={t('Dopo la conferma il reso non si può più cambiare.')}
             onClose={onClose}
             onClosed={onClosed}
         >
@@ -121,12 +122,12 @@ export function ReturnConfirmDialog({
             >
                 <div className="grid gap-2">
                     <AmountRow
-                        label="Valore del reso"
+                        label={t('Valore del reso')}
                         amount={formatCents(returnCents)}
                     />
                     {newCents !== null && (
                         <AmountRow
-                            label="Nuovi articoli"
+                            label={t('Nuovi articoli')}
                             amount={formatCents(newCents)}
                         />
                     )}
@@ -134,10 +135,10 @@ export function ReturnConfirmDialog({
                 <BigAmount
                     label={
                         difference > 0
-                            ? 'Il cliente paga'
+                            ? t('Il cliente paga')
                             : difference < 0
-                              ? 'Il cliente riceve'
-                              : 'Alla pari'
+                              ? t('Il cliente riceve')
+                              : t('Alla pari')
                     }
                     amount={formatCents(Math.abs(difference))}
                     tone={difference < 0 ? 'warning' : 'success'}
@@ -146,7 +147,7 @@ export function ReturnConfirmDialog({
                     <PaymentFields
                         total={toPay}
                         payment={payment}
-                        confirm="Incassa"
+                        confirm={t('Incassa')}
                         onMethodChange={() => setError(null)}
                     />
                 )}
@@ -156,19 +157,31 @@ export function ReturnConfirmDialog({
                             proposal.card > 0 && (
                                 <AmountRow
                                     strong
-                                    label="Su carta"
+                                    label={t('Su carta')}
                                     amount={formatCents(proposal.card)}
                                 />
                             )
                         ) : (
                             <MoneyField
-                                label="Su carta"
-                                hint="Prima sulla carta, il resto in contanti. Puoi cambiare."
+                                label={t('Su carta')}
+                                hint={t(
+                                    'Prima sulla carta, il resto in contanti. Puoi cambiare.',
+                                )}
                                 value={card}
                                 onChange={setCard}
                                 error={
                                     cardWrong
-                                        ? `Scrivi un importo da ${formatCents(proposal.min)} a ${formatCents(proposal.max)}: si rimborsa come ha pagato il cliente.`
+                                        ? t(
+                                              'Scrivi un importo da :min a :max: si rimborsa come ha pagato il cliente.',
+                                              {
+                                                  min: formatCents(
+                                                      proposal.min,
+                                                  ),
+                                                  max: formatCents(
+                                                      proposal.max,
+                                                  ),
+                                              },
+                                          )
                                         : undefined
                                 }
                             />
@@ -176,7 +189,7 @@ export function ReturnConfirmDialog({
                         {proposal.min < refund && (
                             <AmountRow
                                 strong
-                                label="In contanti"
+                                label={t('In contanti')}
                                 amount={
                                     cashBack === null
                                         ? '–'
@@ -186,15 +199,17 @@ export function ReturnConfirmDialog({
                         )}
                         {cashBack !== null && cashBack > drawerCents && (
                             <p className="rounded-lg bg-warning px-4 py-3 text-sm text-warning-foreground">
-                                Nel cassetto risultano{' '}
-                                {formatCents(drawerCents)}: controlla che i
-                                contanti bastino.
+                                {t(
+                                    'Nel cassetto risultano :amount: controlla che i contanti bastino.',
+                                    { amount: formatCents(drawerCents) },
+                                )}
                             </p>
                         )}
                         {cardBack !== null && cardBack > 0 && (
                             <p className="text-sm text-muted-foreground">
-                                Fai prima il rimborso sul POS, poi premi
-                                Rimborsa.
+                                {t(
+                                    'Fai prima il rimborso sul POS, poi premi Rimborsa.',
+                                )}
                             </p>
                         )}
                     </>
@@ -206,25 +221,29 @@ export function ReturnConfirmDialog({
                                 className="size-4 shrink-0"
                                 aria-hidden="true"
                             />
-                            Si crea la nota di credito della fattura{' '}
-                            {sale.invoice.label}.
+                            {t(
+                                'Si crea la nota di credito della fattura :number.',
+                                { number: sale.invoice.label },
+                            )}
                         </p>
                         <div className="grid gap-2 sm:grid-cols-2">
                             <OptionRow
-                                label="Stampa la nota"
-                                detail="In A4"
+                                label={t('Stampa la nota')}
+                                detail={t('In A4')}
                                 icon={<Printer />}
                                 checked={printNote}
                                 onChange={setPrintNote}
                             />
                             <OptionRow
-                                label="Invia per email"
+                                label={t('Invia per email')}
                                 detail={
                                     !mailReady
-                                        ? 'La casella del negozio non è impostata.'
+                                        ? t(
+                                              'La casella del negozio non è impostata.',
+                                          )
                                         : sale.invoice.has_email
-                                          ? 'All’indirizzo della fattura'
-                                          : 'Nella fattura non c’è l’email.'
+                                          ? t('All’indirizzo della fattura')
+                                          : t('Nella fattura non c’è l’email.')
                                 }
                                 icon={<Mail />}
                                 checked={canEmail && emailNote}
@@ -243,7 +262,7 @@ export function ReturnConfirmDialog({
                         disabled={sending}
                         onClick={onClose}
                     >
-                        Annulla
+                        {t('Annulla')}
                     </Button>
                     <Button
                         type="submit"

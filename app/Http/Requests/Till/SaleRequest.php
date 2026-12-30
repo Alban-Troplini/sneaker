@@ -59,7 +59,7 @@ class SaleRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'cash_received_cents.*' => 'I contanti ricevuti vanno da zero a 99.999,99 €.',
+            'cash_received_cents.*' => __('I contanti ricevuti vanno da zero a 99.999,99 €.'),
             ...InvoiceFields::messages('customer.'),
         ];
     }

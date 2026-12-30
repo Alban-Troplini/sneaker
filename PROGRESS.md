@@ -23,7 +23,7 @@ Specifiche: https://claude.ai/artifact/9fXsTV5FzrHeThonPA5Z31
 - [x] 14. Rating
 - [x] 15. Report
 - [ ] 16. Installazione
-- [ ] 17. Lingue (sessione 1 di 5 fatta)
+- [ ] 17. Lingue (sessione 2 di 5 fatta)
 
 ## Come lavorare
 
@@ -358,7 +358,7 @@ Italiano e albanese per chi lavora. L'inglese per ora no, ma basterà aggiungere
 ### Sessioni
 
 - [x] 1. Struttura, scelta della lingua, PIN, accesso, menu, profilo, componenti comuni, errori dei campi, test.
-- [ ] 2. Venditore: cassa, incasso, sospesi, apertura e chiusura, vendite, resi, articoli, trasferimenti, i suoi report. Con i messaggi del server di queste pagine.
+- [x] 2. Venditore: cassa, incasso, sospesi, apertura e chiusura, vendite, resi, articoli, trasferimenti, i suoi report. Con i messaggi del server di queste pagine.
 - [ ] 3. Documenti: fatture, note di credito, ricevute, etichette, email, pagina Stampe. Da qui un venditore lavora tutto in albanese.
 - [ ] 4. Amministratore: dashboard, carichi, rettifiche, inventari, catalogo, prezzi, fornitori.
 - [ ] 5. Amministratore: promozioni, rating, report, CSV, chiusure, utenti, impostazioni. Poi la prova su due casse e l'elenco dei testi per il madrelingua.
@@ -384,14 +384,28 @@ Italiano e albanese per chi lavora. L'inglese per ora no, ma basterà aggiungere
 - Le sedi si mostrano con `Location::title()`, non con `name`.
 - Importi e numeri restano sempre in formato `it-IT`.
 
+- Un messaggio non va mai in una costante (`protected const EMPTY`), che non si può tradurre, ma in un metodo (`emptyMessage()` in `QuantitiesRequest`).
+- Nelle pagine nuove di report si usa `tn(':count vendita|:count vendite', n)`. `count` di `lib/reports.ts` resta solo per le pagine non ancora tradotte: si toglie nella sessione 5.
+
 ### Test
 
+- `SellerLanguageTest`: un venditore in albanese e uno in italiano su due casse, con vendite, resi, trasferimenti, report e CSV.
 - `TranslationsTest` legge il codice: fallisce se manca una traduzione, se ce n'è una non più usata, se cambiano i nomi con i due punti o i plurali, se un messaggio del server è fuori da `__()`.
 - `npm run check` esegue anche `scripts/check-texts.mjs`, che trova i testi fuori da `t()` nelle pagine.
 - `scripts/pending-texts.json` elenca i file ancora da tradurre. Un file tradotto va tolto da lì, altrimenti il controllo fallisce. A fine tappa i due elenchi devono essere vuoti.
 
+### Fatto nella sessione 2
+
+- Tradotti anche il CSV dei report del venditore, le finestre "Incasso" e "Vendita registrata" (comprese le scritte su ricevuta e fattura) e gli avvisi della cassa quando manca la rete.
+- `TranslationsTest` saltava per errore ogni file con "actions" o "routes" nel nome, come `form-actions.tsx`: corretto, e aggiunta la traduzione che mancava.
+- Pulsanti di `PageHeader`: da tablet vanno a capo se non ci stanno. Gli articoli di un reso sono schede fino a 1280 px. "Para në dorë" sta su una riga anche a 375 px.
+- Provato su MySQL 8.0 nel browser: due venditori insieme, uno in albanese su Cassa 1 e uno in italiano su Cassa 2, dall'accesso con il PIN alla chiusura, con sospesi, totale cambiato, cambio, rimborso e trasferimento. 38 schermate per lingua a 375, 768 e 1280 px, senza testi tagliati né italiano nelle pagine in albanese.
+- **Non provato**: lettore, tablet e telefono veri. L'albanese nuovo (circa 400 testi) va riletto da un madrelingua.
+
 ### Da ricordare
 
+- Sessione 3, ancora in italiano nelle pagine del venditore: dati del cliente e loro errori (`customer-fields.tsx`, `InvoiceFields`), pannelli e invio della fattura (`invoice-panels.tsx`, `send-invoice-dialog.tsx`), pagina "Fai la fattura", messaggi di `PrintService`, `InvoiceService` e `InvoiceMailService`. Per questo un avviso di stampa può essere metà in albanese e metà in italiano.
+- I nomi di casse e stampanti (Cassa 1, Ricevute) sono dati: si cambiano in `/casse` e `/stampanti`, non si traducono.
 - Sessione 3: gli errori di stampa ed email oggi si salvano già scritti (`print_jobs.error`, `email_logs.error`). Vanno salvati come tipo e dati, così ognuno li legge nella sua lingua; quelli vecchi restano in italiano. Fino ad allora anche `ShopMailService::explain` è in italiano, pure nel recupero password.
 - Sessione 4: la nota "Inventario del …" in `stock_movements` resta in italiano nel database; nella pagina Rettifiche il testo si ricava dall'inventario collegato.
 - Ricontrollare le schermate a 375, 768 e 1280 px nelle due lingue: l'albanese è spesso più lungo.
@@ -402,38 +416,38 @@ Italiano e albanese per chi lavora. L'inglese per ora no, ma basterà aggiungere
 
 Confermate da Alban. Sempre queste, anche nelle frasi.
 
-| Italiano | Albanese |
-|---|---|
-| Cassa; apri, chiudi cassa | Arka; Hap, Mbyll arkën |
-| Chiusura | Mbyllja e arkës |
-| Fondo iniziale | Fondi fillestar |
-| Attesi / Contati | Të pritshme / Të numëruara |
-| Differenza; mancano, in più | Diferenca; Mungojnë, Tepër |
-| Vendita, carrello | Shitje, Shporta |
-| Sospeso, in attesa | Në pritje |
-| Incasso / Incassa | Arkëtim / Arkëto |
-| Contanti, carta, misto | Para në dorë, Kartë, E përzier |
-| Resto | Kusuri |
-| Ricevuta | Kupon shitjeje |
-| Scontrino medio | Vlera mesatare e shitjes |
-| Fattura, nota di credito | Faturë, Notë krediti |
-| Reso, cambio, rimborso | Kthim, Ndërrim, Rimbursim |
-| Ripensamento | Ndryshim mendimi |
-| Difetto, difettoso, vendibile | Defekt, Me defekt, I shitshëm |
-| Negozio, Magazzino, Difettosi | Dyqani, Magazina, Me defekt |
-| Giacenza, sotto scorta, soglia | Gjendja, Gjendje e ulët, Minimumi |
-| Carico, trasferimento | Hyrje malli, Transferim |
-| Rettifica, inventario | Korrigjim, Inventar |
-| Bozza, confermato | Draft, Konfirmuar |
-| Pezzo / pezzi | copë |
-| Taglia (anche sull'etichetta) | Masa |
-| Etichetta | Etiketë |
-| Prezzo pieno, sconto, promozione | Çmimi i plotë, Ulje, Promocion |
-| Fornitore | Furnitor |
-| IVA, imponibile | TVSH, Vlera pa TVSH |
-| Totale | Totali |
-| Annulla (pulsante) | Anulo |
-| Venditore, amministratore | Shitës, Administrator |
+| Italiano                         | Albanese                          |
+| -------------------------------- | --------------------------------- |
+| Cassa; apri, chiudi cassa        | Arka; Hap, Mbyll arkën            |
+| Chiusura                         | Mbyllja e arkës                   |
+| Fondo iniziale                   | Fondi fillestar                   |
+| Attesi / Contati                 | Të pritshme / Të numëruara        |
+| Differenza; mancano, in più      | Diferenca; Mungojnë, Tepër        |
+| Vendita, carrello                | Shitje, Shporta                   |
+| Sospeso, in attesa               | Në pritje                         |
+| Incasso / Incassa                | Arkëtim / Arkëto                  |
+| Contanti, carta, misto           | Para në dorë, Kartë, E përzier    |
+| Resto                            | Kusuri                            |
+| Ricevuta                         | Kupon shitjeje                    |
+| Scontrino medio                  | Vlera mesatare e shitjes          |
+| Fattura, nota di credito         | Faturë, Notë krediti              |
+| Reso, cambio, rimborso           | Kthim, Ndërrim, Rimbursim         |
+| Ripensamento                     | Ndryshim mendimi                  |
+| Difetto, difettoso, vendibile    | Defekt, Me defekt, I shitshëm     |
+| Negozio, Magazzino, Difettosi    | Dyqani, Magazina, Me defekt       |
+| Giacenza, sotto scorta, soglia   | Gjendja, Gjendje e ulët, Minimumi |
+| Carico, trasferimento            | Hyrje malli, Transferim           |
+| Rettifica, inventario            | Korrigjim, Inventar               |
+| Bozza, confermato                | Draft, Konfirmuar                 |
+| Pezzo / pezzi                    | copë                              |
+| Taglia (anche sull'etichetta)    | Masa                              |
+| Etichetta                        | Etiketë                           |
+| Prezzo pieno, sconto, promozione | Çmimi i plotë, Ulje, Promocion    |
+| Fornitore                        | Furnitor                          |
+| IVA, imponibile                  | TVSH, Vlera pa TVSH               |
+| Totale                           | Totali                            |
+| Annulla (pulsante)               | Anulo                             |
+| Venditore, amministratore        | Shitës, Administrator             |
 
 ## Rimandato
 

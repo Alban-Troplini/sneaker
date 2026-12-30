@@ -21,7 +21,7 @@ export function PageHeader({ title, description, actions }: Props) {
                 )}
             </div>
             {actions && (
-                <div className="flex flex-col gap-2 sm:flex-row md:shrink-0">
+                <div className="flex flex-col gap-2 sm:flex-row md:max-w-2/3 md:shrink-0 md:flex-wrap md:justify-end">
                     {actions}
                 </div>
             )}

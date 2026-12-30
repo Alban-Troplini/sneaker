@@ -1,9 +1,11 @@
+import { t } from '@/lib/i18n';
 import { Minus, Plus } from 'lucide-react';
 import { Price } from '@/components/price';
 import { Button } from '@/components/ui/button';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { VariantName } from '@/components/variant-name';
 import { returnConditions, returnReasons } from '@/lib/returns';
+import { cn } from '@/lib/utils';
 import type {
     ReturnableLine,
     ReturnableSale,
@@ -20,8 +22,9 @@ export type ReturnRow = {
     condition: ReturnCondition | null;
 };
 
-const choice =
-    'h-11 flex-auto px-2 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground';
+const choice = cn(
+    'h-11 flex-auto px-2 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground',
+);
 
 type Props = {
     line: ReturnableLine;
@@ -60,20 +63,24 @@ export function ReturnLineEditor({
                         />
                     </span>
                     <span className="block text-xs text-muted-foreground">
-                        al pezzo
+                        {t('al pezzo')}
                     </span>
                 </p>
             </div>
             <dl className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-                <Count label="Venduti" value={line.qty} />
-                <Count label="Già resi" value={line.returned} />
-                <Count label="Da rendere" value={line.remaining} />
+                <Count label={t('Venduti')} value={line.qty} />
+                <Count label={t('Già resi')} value={line.returned} />
+                <Count label={t('Da rendere')} value={line.remaining} />
             </dl>
             {rows.map((row) => (
                 <div
                     key={row.key}
                     role="group"
-                    aria-label={`Reso di ${line.name} ${line.color} ${line.size}`}
+                    aria-label={t('Reso di :name :color :size', {
+                        name: line.name,
+                        color: line.color,
+                        size: line.size,
+                    })}
                     className="grid gap-3 rounded-lg border bg-muted/40 p-3"
                 >
                     <div className="flex items-center gap-2">
@@ -82,7 +89,7 @@ export function ReturnLineEditor({
                             variant="outline"
                             size="icon"
                             className="size-11"
-                            aria-label="Un pezzo in meno"
+                            aria-label={t('Un pezzo in meno')}
                             disabled={row.qty <= 1}
                             onClick={() =>
                                 onChange(row.key, { qty: row.qty - 1 })
@@ -101,7 +108,7 @@ export function ReturnLineEditor({
                             variant="outline"
                             size="icon"
                             className="size-11"
-                            aria-label="Un pezzo in più"
+                            aria-label={t('Un pezzo in più')}
                             disabled={left <= 0}
                             onClick={() =>
                                 onChange(row.key, { qty: row.qty + 1 })
@@ -115,18 +122,18 @@ export function ReturnLineEditor({
                             className="ml-auto h-11 text-muted-foreground"
                             onClick={() => onRemove(row.key)}
                         >
-                            Togli
+                            {t('Togli')}
                         </Button>
                     </div>
                     <Choice
-                        label="Motivo"
+                        label={t('Motivo')}
                         value={row.reason}
                         options={returnReasons}
                         allowed={allowed}
                         onChange={(reason) => onChange(row.key, { reason })}
                     />
                     <Choice
-                        label="Condizione"
+                        label={t('Condizione')}
                         value={row.condition}
                         options={returnConditions}
                         onChange={(condition) =>
@@ -140,12 +147,16 @@ export function ReturnLineEditor({
                     type="button"
                     variant="outline"
                     className="h-11 sm:self-start"
-                    aria-label={`Rendi ${line.name} ${line.color} ${line.size}`}
+                    aria-label={t('Rendi :name :color :size', {
+                        name: line.name,
+                        color: line.color,
+                        size: line.size,
+                    })}
                     onClick={onAdd}
                 >
                     {rows.length === 0
-                        ? 'Rendi'
-                        : 'Rendi altri per un motivo diverso'}
+                        ? t('Rendi')
+                        : t('Rendi altri per un motivo diverso')}
                 </Button>
             )}
         </li>

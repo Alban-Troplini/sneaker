@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { MoneyField } from '@/components/money-field';
@@ -36,15 +37,15 @@ export function OpenRegisterDialog({
 
     return (
         <TillDialog
-            title={`Apri ${register}`}
-            description="Conta i contanti che lasci nel cassetto."
+            title={t('Apri :register', { register })}
+            description={t('Conta i contanti che lasci nel cassetto.')}
             onClose={onClose}
             onClosed={onClosed}
         >
             <form onSubmit={submit} className="grid gap-4">
                 <MoneyField
-                    label="Fondo iniziale"
-                    hint="Se il cassetto è vuoto, scrivi 0."
+                    label={t('Fondo iniziale')}
+                    hint={t('Se il cassetto è vuoto, scrivi 0.')}
                     autoFocus
                     value={amount}
                     onChange={setAmount}
@@ -56,7 +57,7 @@ export function OpenRegisterDialog({
                     disabled={sending || cents === null}
                 >
                     {sending && <Spinner />}
-                    Apri cassa
+                    {t('Apri cassa')}
                 </Button>
             </form>
         </TillDialog>
@@ -90,22 +91,25 @@ export function CloseRegisterDialog({
     if (result) {
         return (
             <TillDialog
-                title={`${register} chiusa`}
-                description={`${formatDayAndTime(result.closed_at)}, da ${result.user}`}
+                title={t(':register chiusa', { register })}
+                description={t(':when, da :user', {
+                    when: formatDayAndTime(result.closed_at),
+                    user: result.user,
+                })}
                 onClose={onClose}
                 onClosed={onClosed}
             >
                 <Expected {...result} />
                 <AmountRow
                     strong
-                    label="Contati"
+                    label={t('Contati')}
                     amount={formatCents(result.counted_cents)}
                 />
                 <Difference
                     cents={result.counted_cents - result.expected_cents}
                 />
                 <Button className="h-12 text-base" autoFocus onClick={onClose}>
-                    Ho finito
+                    {t('Ho finito')}
                 </Button>
             </TillDialog>
         );
@@ -114,14 +118,14 @@ export function CloseRegisterDialog({
     if (session === null) {
         return (
             <TillDialog
-                title={`${register} è già chiusa`}
-                description="L’ha chiusa qualcuno da un altro dispositivo."
+                title={t(':register è già chiusa', { register })}
+                description={t('L’ha chiusa qualcuno da un altro dispositivo.')}
                 onClose={onClose}
                 onClosed={onClosed}
             >
                 {error && <Warning title={error} />}
                 <Button className="h-12 text-base" onClick={onClose}>
-                    Ho capito
+                    {t('Ho capito')}
                 </Button>
             </TillDialog>
         );
@@ -145,16 +149,19 @@ export function CloseRegisterDialog({
 
     return (
         <TillDialog
-            title={`Chiudi ${register}`}
-            description={`Aperta: ${formatDayAndTime(session.opened_at)}, da ${session.user}`}
+            title={t('Chiudi :register', { register })}
+            description={t('Aperta: :when, da :user', {
+                when: formatDayAndTime(session.opened_at),
+                user: session.user,
+            })}
             onClose={onClose}
             onClosed={onClosed}
         >
             <form onSubmit={submit} className="grid gap-4">
                 <Expected {...session} />
                 <MoneyField
-                    label="Contanti contati nel cassetto"
-                    hint="Conta tutto, fondo compreso."
+                    label={t('Contanti contati nel cassetto')}
+                    hint={t('Conta tutto, fondo compreso.')}
                     autoFocus
                     value={amount}
                     onChange={setAmount}
@@ -163,7 +170,7 @@ export function CloseRegisterDialog({
                     <Difference cents={cents - session.expected_cents} />
                 )}
                 <p className="rounded-lg bg-warning px-4 py-3 text-sm text-warning-foreground">
-                    Dopo la chiusura l’importo non si può più cambiare.
+                    {t('Dopo la chiusura l’importo non si può più cambiare.')}
                 </p>
                 {error && <Warning title={error} />}
                 <div className="grid grid-cols-2 gap-2">
@@ -174,7 +181,7 @@ export function CloseRegisterDialog({
                         disabled={sending}
                         onClick={onClose}
                     >
-                        Annulla
+                        {t('Annulla')}
                     </Button>
                     <Button
                         type="submit"
@@ -182,7 +189,7 @@ export function CloseRegisterDialog({
                         disabled={sending || cents === null}
                     >
                         {sending && <Spinner />}
-                        Chiudi cassa
+                        {t('Chiudi cassa')}
                     </Button>
                 </div>
             </form>
@@ -201,21 +208,24 @@ function Expected({
 }) {
     return (
         <div className="grid gap-2">
-            <AmountRow label="Fondo iniziale" amount={formatCents(opening)} />
             <AmountRow
-                label="Contanti incassati"
+                label={t('Fondo iniziale')}
+                amount={formatCents(opening)}
+            />
+            <AmountRow
+                label={t('Contanti incassati')}
                 amount={formatCents(expected - opening + refunds)}
             />
             {refunds > 0 && (
                 <AmountRow
-                    label="Rimborsi in contanti"
+                    label={t('Rimborsi in contanti')}
                     amount={formatCents(-refunds)}
                 />
             )}
             <div className="border-t pt-2">
                 <AmountRow
                     strong
-                    label="Attesi"
+                    label={t('Attesi')}
                     amount={formatCents(expected)}
                 />
             </div>
@@ -227,7 +237,7 @@ function Difference({ cents }: { cents: number }) {
     if (cents === 0) {
         return (
             <BigAmount
-                label="Differenza"
+                label={t('Differenza')}
                 amount={formatCents(0)}
                 tone="success"
             />
@@ -236,7 +246,7 @@ function Difference({ cents }: { cents: number }) {
 
     return (
         <BigAmount
-            label={cents < 0 ? 'Mancano' : 'In più'}
+            label={cents < 0 ? t('Mancano') : t('In più')}
             amount={formatCents(Math.abs(cents))}
             tone="warning"
         />

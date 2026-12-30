@@ -40,7 +40,7 @@ class CheckoutController extends Controller
 
     public function open(Request $request, Register $register): JsonResponse
     {
-        $data = $request->validate(...$this->amount('opening_cents', 'il fondo iniziale'));
+        $data = $request->validate(...$this->amount('opening_cents', __('Scrivi il fondo iniziale in euro, da 0 a 99.999,99.')));
         $this->sessions->open($register, (int) $data['opening_cents'], $request->user());
 
         return response()->json(['state' => $this->overview->state($register)]);
@@ -48,7 +48,7 @@ class CheckoutController extends Controller
 
     public function close(Request $request, RegisterSession $session): JsonResponse
     {
-        [$rules, $messages] = $this->amount('counted_cents', 'i contanti contati');
+        [$rules, $messages] = $this->amount('counted_cents', __('Scrivi i contanti contati in euro, da 0 a 99.999,99.'));
         $data = $request->validate([...$rules, 'expected_cents' => ['required', 'integer']], $messages);
         $closed = $this->sessions->close($session, (int) $data['counted_cents'], (int) $data['expected_cents'], $request->user());
 
@@ -143,7 +143,7 @@ class CheckoutController extends Controller
         } catch (Throwable $exception) {
             report($exception);
 
-            return 'Il documento non è stato mandato in stampa per un errore dell\'app.';
+            return __('Il documento non è stato mandato in stampa per un errore dell\'app.');
         }
 
         return null;
@@ -154,7 +154,7 @@ class CheckoutController extends Controller
         $recipient ??= $invoice->customer()->email;
 
         if ($recipient === null) {
-            return 'Manca l\'indirizzo email del cliente.';
+            return __('Manca l\'indirizzo email del cliente.');
         }
 
         try {
@@ -164,7 +164,7 @@ class CheckoutController extends Controller
         } catch (Throwable $exception) {
             report($exception);
 
-            return 'L\'email non è stata messa in coda per un errore dell\'app.';
+            return __('L\'email non è stata messa in coda per un errore dell\'app.');
         }
 
         return null;
@@ -177,9 +177,13 @@ class CheckoutController extends Controller
     {
         $job = $this->prints->lastReceipt($sale);
 
+        if ($job === null) {
+            return ['printer' => null, 'problem' => $problem ?? __('La ricevuta non risulta mandata in stampa.')];
+        }
+
         return [
-            'printer' => $job?->printer->name,
-            'problem' => $problem ?? ($job === null ? 'La ricevuta non risulta mandata in stampa.' : $job->error),
+            'printer' => $job->printer->name,
+            'problem' => $problem ?? $job->error,
         ];
     }
 
@@ -213,11 +217,11 @@ class CheckoutController extends Controller
     /**
      * @return array{array<string, array<int, string>>, array<string, string>}
      */
-    private function amount(string $field, string $name): array
+    private function amount(string $field, string $message): array
     {
         return [
             [$field => ['required', 'integer', 'min:0', 'max:'.SaleRequest::MAX_CENTS]],
-            ["{$field}.*" => "Scrivi {$name} in euro, da 0 a 99.999,99."],
+            ["{$field}.*" => $message],
         ];
     }
 }

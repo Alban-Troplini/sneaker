@@ -52,7 +52,7 @@ class TillController extends Controller
     {
         $data = $request->validate(
             ['register_id' => ['bail', 'required', 'integer', Rule::exists(Register::class, 'id')->where('active', true)]],
-            ['register_id.*' => 'Scegli una cassa attiva.'],
+            ['register_id.*' => __('Scegli una cassa attiva.')],
         );
 
         Cookie::queue(Cookie::forever(self::COOKIE, (string) $data['register_id']));

@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n';
 import { Head, Link } from '@inertiajs/react';
 import { ArrowLeftRight, Plus } from 'lucide-react';
 import type { Column } from '@/components/data-table';
@@ -14,28 +15,28 @@ import type { PaginationData, TransferListItem } from '@/types';
 const columns: Column<TransferListItem>[] = [
     {
         key: 'route',
-        header: 'Trasferimento',
+        header: t('Trasferimento'),
         cell: (transfer) => (
             <RowLink
                 href={show(transfer.id)}
                 label={`${transfer.from} → ${transfer.to}`}
-                action="Apri"
+                action={t('Apri')}
             />
         ),
     },
     {
         key: 'created_at',
-        header: 'Data',
+        header: t('Data'),
         cell: (transfer) => formatDateTime(transfer.created_at),
     },
     {
         key: 'user',
-        header: 'Registrato da',
+        header: t('Registrato da'),
         cell: (transfer) => transfer.user,
     },
     {
         key: 'pieces',
-        header: 'Pezzi',
+        header: t('Pezzi'),
         numeric: true,
         cell: (transfer) => transfer.pieces,
     },
@@ -49,16 +50,16 @@ type Props = {
 export default function TransfersIndex({ transfers, pagination }: Props) {
     return (
         <>
-            <Head title="Trasferimenti" />
+            <Head title={t('Trasferimenti')} />
             <div className="flex flex-col gap-6 p-4 md:p-6">
                 <PageHeader
-                    title="Trasferimenti"
-                    description="La merce spostata da una sede all'altra."
+                    title={t('Trasferimenti')}
+                    description={t("La merce spostata da una sede all'altra.")}
                     actions={
                         <Button asChild>
                             <Link href={create()}>
                                 <Plus />
-                                Nuovo trasferimento
+                                {t('Nuovo trasferimento')}
                             </Link>
                         </Button>
                     }
@@ -68,13 +69,15 @@ export default function TransfersIndex({ transfers, pagination }: Props) {
                         columns={columns}
                         rows={transfers}
                         rowKey={(transfer) => transfer.id}
-                        caption="Trasferimenti"
+                        caption={t('Trasferimenti')}
                     />
                 ) : (
                     <EmptyState
                         icon={ArrowLeftRight}
-                        title="Nessun trasferimento"
-                        description="Registra il primo spostamento, per esempio dal magazzino al negozio."
+                        title={t('Nessun trasferimento')}
+                        description={t(
+                            'Registra il primo spostamento, per esempio dal magazzino al negozio.',
+                        )}
                     />
                 )}
                 <Pagination pagination={pagination} />
@@ -84,5 +87,5 @@ export default function TransfersIndex({ transfers, pagination }: Props) {
 }
 
 TransfersIndex.layout = {
-    breadcrumbs: [{ title: 'Trasferimenti', href: index() }],
+    breadcrumbs: [{ title: t('Trasferimenti'), href: index() }],
 };

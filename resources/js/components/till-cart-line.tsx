@@ -1,3 +1,4 @@
+import { rich, t, tn } from '@/lib/i18n';
 import { Minus, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Price } from '@/components/price';
@@ -37,10 +38,13 @@ export function TillCartLine({ line, onChange, onSetQty, onRemove }: Props) {
                 <div className="min-w-0 flex-1">
                     <p className="font-medium wrap-anywhere">{line.name}</p>
                     <p className="text-xs wrap-anywhere text-muted-foreground">
-                        {line.brand} · {line.color} · Taglia {line.size}
+                        {line.brand} · {line.color} ·{' '}
+                        {t('Taglia :size', { size: line.size })}
                     </p>
                     <p className="text-xs text-muted-foreground tabular-nums">
-                        <Price price={line} /> al pezzo
+                        {rich(':price al pezzo', {
+                            price: <Price price={line} />,
+                        })}
                     </p>
                     {line.promotion && (
                         <p className="text-xs font-medium wrap-anywhere text-success-foreground">
@@ -63,7 +67,7 @@ export function TillCartLine({ line, onChange, onSetQty, onRemove }: Props) {
                     variant="outline"
                     size="icon"
                     className="size-11"
-                    aria-label={`Un pezzo in meno di ${name}`}
+                    aria-label={t('Un pezzo in meno di :name', { name })}
                     disabled={line.qty <= 1}
                     onClick={() => onChange(-1)}
                 >
@@ -72,7 +76,7 @@ export function TillCartLine({ line, onChange, onSetQty, onRemove }: Props) {
                 <Input
                     inputMode="numeric"
                     autoComplete="off"
-                    aria-label={`Pezzi di ${name}`}
+                    aria-label={t('Pezzi di :name', { name })}
                     className="h-11 w-14 px-1 text-center tabular-nums"
                     value={draft ?? line.qty}
                     onFocus={(event) => event.target.select()}
@@ -88,7 +92,7 @@ export function TillCartLine({ line, onChange, onSetQty, onRemove }: Props) {
                     variant="outline"
                     size="icon"
                     className="size-11"
-                    aria-label={`Un pezzo in più di ${name}`}
+                    aria-label={t('Un pezzo in più di :name', { name })}
                     disabled={!line.active}
                     onClick={() => onChange(1)}
                 >
@@ -97,33 +101,45 @@ export function TillCartLine({ line, onChange, onSetQty, onRemove }: Props) {
                 <Button
                     variant="ghost"
                     className="ml-auto h-11 text-muted-foreground"
-                    aria-label={`Elimina ${name}`}
+                    aria-label={t('Elimina :name', { name })}
                     onClick={onRemove}
                 >
-                    Elimina
+                    {t('Elimina [riga]')}
                 </Button>
             </div>
             {!line.active && (
                 <Note>
-                    Articolo disattivato: puoi venderlo, ma non aggiungere
-                    pezzi. La vendita lo segnala.
+                    {t(
+                        'Articolo disattivato: puoi venderlo, ma non aggiungere pezzi. La vendita lo segnala.',
+                    )}
                 </Note>
             )}
             {line.old_price_cents !== null && (
                 <Note>
-                    Prezzo cambiato dopo la sospensione: era{' '}
-                    {formatCents(line.old_price_cents)}, ora{' '}
-                    {formatCents(line.price_cents)}
-                    {line.promotion && ` con ${line.promotion}`}.
+                    {line.promotion
+                        ? t(
+                              'Prezzo cambiato dopo la sospensione: era :old, ora :now con :promotion.',
+                              {
+                                  old: formatCents(line.old_price_cents),
+                                  now: formatCents(line.price_cents),
+                                  promotion: line.promotion,
+                              },
+                          )
+                        : t(
+                              'Prezzo cambiato dopo la sospensione: era :old, ora :now.',
+                              {
+                                  old: formatCents(line.old_price_cents),
+                                  now: formatCents(line.price_cents),
+                              },
+                          )}
                 </Note>
             )}
             {line.qty > line.in_shop && (
                 <Note>
-                    In negozio{' '}
-                    {line.in_shop === 1
-                        ? 'ne risulta 1'
-                        : `ne risultano ${Math.max(0, line.in_shop)}`}
-                    . Puoi continuare.
+                    {tn(
+                        'In negozio ne risulta :count. Puoi continuare.|In negozio ne risultano :count. Puoi continuare.',
+                        Math.max(0, line.in_shop),
+                    )}
                 </Note>
             )}
         </li>

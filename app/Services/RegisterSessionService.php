@@ -29,13 +29,18 @@ class RegisterSessionService
             $current = Register::query()->lockForUpdate()->findOrFail($register->id);
 
             if (! $current->active) {
-                throw new RegisterUnavailable("{$current->name} è disattivata: scegli un'altra cassa.");
+                throw new RegisterUnavailable(__(':register è disattivata: scegli un\'altra cassa.', ['register' => $current->name]));
             }
 
             $open = $this->current($current, lock: true);
 
             if ($open !== null) {
-                throw new TillRefused("{$current->name} è già aperta: l'ha aperta {$open->opener->name} alle {$open->opened_at->format('H:i')} con un fondo di ".Money::format($open->opening_cents).'.');
+                throw new TillRefused(__(':register è già aperta: l\'ha aperta :user alle :time con un fondo di :amount.', [
+                    'register' => $current->name,
+                    'user' => $open->opener->name,
+                    'time' => $open->opened_at->format('H:i'),
+                    'amount' => Money::format($open->opening_cents),
+                ]));
             }
 
             $session = (new RegisterSession)->forceFill([
@@ -66,13 +71,17 @@ class RegisterSessionService
                     return $current;
                 }
 
-                throw new TillRefused("{$register->name} è già stata chiusa da {$current->closer?->name} alle {$current->closed_at->format('H:i')}.");
+                throw new TillRefused(__(':register è già stata chiusa da :user alle :time.', [
+                    'register' => $register->name,
+                    'user' => $current->closer->name ?? '',
+                    'time' => $current->closed_at->format('H:i'),
+                ]));
             }
 
             $expected = $this->expectedCents($current, lock: true);
 
             if ($expected !== $shownCents) {
-                throw new TillRefused('Nel frattempo è stata registrata una vendita o un reso: ora gli attesi sono '.Money::format($expected).'. Ricontrolla i contanti e chiudi di nuovo.', changed: true);
+                throw new TillRefused(__('Nel frattempo è stata registrata una vendita o un reso: ora gli attesi sono :amount. Ricontrolla i contanti e chiudi di nuovo.', ['amount' => Money::format($expected)]), changed: true);
             }
 
             $current->forceFill([

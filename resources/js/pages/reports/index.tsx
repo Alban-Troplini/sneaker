@@ -1,3 +1,4 @@
+import { t, tn } from '@/lib/i18n';
 import { Link } from '@inertiajs/react';
 import { ChartNoAxesColumn } from 'lucide-react';
 import { BarList } from '@/components/bar-list';
@@ -7,7 +8,7 @@ import { FigureTiles, ReturnReasons } from '@/components/report-figures';
 import { ReportPage, ReportSection } from '@/components/report-page';
 import { StatTile } from '@/components/stat-tile';
 import { formatCents } from '@/lib/format';
-import { count, periodQuery } from '@/lib/reports';
+import { periodQuery } from '@/lib/reports';
 import { index, unlock } from '@/routes/reports';
 import type {
     ClosingCheck as Check,
@@ -33,9 +34,9 @@ type Props = {
 };
 
 const units: Record<ReportTimeline['unit'], string> = {
-    ora: 'Ora per ora',
-    giorno: 'Giorno per giorno',
-    mese: 'Mese per mese',
+    ora: t('Ora per ora'),
+    giorno: t('Giorno per giorno'),
+    mese: t('Mese per mese'),
 };
 
 export default function ReportsIndex({
@@ -54,23 +55,27 @@ export default function ReportsIndex({
     return (
         <ReportPage
             section="vendite"
-            title={all ? 'Report vendite' : 'Le tue vendite in numeri'}
+            title={all ? t('Report vendite') : t('Le tue vendite in numeri')}
             description={
                 all
-                    ? 'Incasso netto = vendite meno resi. Un reso conta nel giorno in cui si fa.'
-                    : 'Solo le tue vendite, meno i resi dei pezzi che hai venduto tu.'
+                    ? t(
+                          'Incasso netto = vendite meno resi. Un reso conta nel giorno in cui si fa.',
+                      )
+                    : t(
+                          'Solo le tue vendite, meno i resi dei pezzi che hai venduto tu.',
+                      )
             }
             period={period}
             all={all}
         >
             {locked && (
                 <p className="text-sm">
-                    Sei entrato con il PIN: vedi solo i tuoi numeri.{' '}
+                    {t('Sei entrato con il PIN: vedi solo i tuoi numeri.')}{' '}
                     <Link
                         href={unlock({ query: periodQuery(period) })}
                         className="inline-flex min-h-11 items-center text-primary underline underline-offset-4"
                     >
-                        Conferma la password per vedere quelli di tutti
+                        {t('Conferma la password per vedere quelli di tutti')}
                     </Link>
                 </p>
             )}
@@ -79,9 +84,14 @@ export default function ReportsIndex({
                 <FigureTiles figures={figures} previous={previous} />
                 {previous && (
                     <p className="text-sm text-muted-foreground">
-                        “Prima” è {period.previous_label}
-                        {period.running && ', cioè allo stesso punto di adesso'}
-                        .
+                        {period.running
+                            ? t(
+                                  '“Prima” è :period, cioè allo stesso punto di adesso.',
+                                  { period: period.previous_label ?? '' },
+                              )
+                            : t('“Prima” è :period.', {
+                                  period: period.previous_label ?? '',
+                              })}
                     </p>
                 )}
             </div>
@@ -89,8 +99,8 @@ export default function ReportsIndex({
             {empty ? (
                 <EmptyState
                     icon={ChartNoAxesColumn}
-                    title="Nessuna vendita e nessun reso"
-                    description="Prova con un altro periodo."
+                    title={t('Nessuna vendita e nessun reso')}
+                    description={t('Prova con un altro periodo.')}
                 />
             ) : (
                 <>
@@ -98,7 +108,7 @@ export default function ReportsIndex({
                     <ReportSection
                         id="andamento"
                         title={units[timeline.unit]}
-                        description="Incasso netto, IVA inclusa."
+                        description={t('Incasso netto, IVA inclusa.')}
                     >
                         <BarList
                             label={units[timeline.unit]}
@@ -110,13 +120,15 @@ export default function ReportsIndex({
                                 detail:
                                     row.sales + row.returns > 0 &&
                                     [
-                                        count(row.sales, 'vendita', 'vendite'),
+                                        tn(
+                                            ':count vendita|:count vendite',
+                                            row.sales,
+                                        ),
                                         ...(row.returns > 0
                                             ? [
-                                                  count(
+                                                  tn(
+                                                      ':count reso|:count resi',
                                                       row.returns,
-                                                      'reso',
-                                                      'resi',
                                                   ),
                                               ]
                                             : []),
@@ -127,8 +139,10 @@ export default function ReportsIndex({
                     {!all && figures.returns > 0 && (
                         <ReportSection
                             id="resi"
-                            title="Perché sono tornati"
-                            description="I pezzi venduti da te e resi nel periodo, chiunque abbia registrato il reso."
+                            title={t('Perché sono tornati')}
+                            description={t(
+                                'I pezzi venduti da te e resi nel periodo, chiunque abbia registrato il reso.',
+                            )}
                         >
                             <ReturnReasons reasons={reasons} />
                         </ReportSection>
@@ -139,8 +153,10 @@ export default function ReportsIndex({
             {check && (
                 <ReportSection
                     id="casse"
-                    title="Controllo con le chiusure"
-                    description="Il report conta il giorno, la chiusura tutto ciò che è passato dalla cassa: se una cassa resta aperta oltre la mezzanotte, la parte degli altri giorni è a parte."
+                    title={t('Controllo con le chiusure')}
+                    description={t(
+                        'Il report conta il giorno, la chiusura tutto ciò che è passato dalla cassa: se una cassa resta aperta oltre la mezzanotte, la parte degli altri giorni è a parte.',
+                    )}
                 >
                     <ClosingCheck check={check} />
                 </ReportSection>
@@ -154,33 +170,40 @@ function MoneyTiles({ money }: { money: ReportMoney }) {
     return (
         <ReportSection
             id="denaro"
-            title="Denaro"
-            description="Incassato meno rimborsato dà lo stesso incasso netto."
+            title={t('Denaro')}
+            description={t(
+                'Incassato meno rimborsato dà lo stesso incasso netto.',
+            )}
         >
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 <StatTile
-                    label="Incassato"
+                    label={t('Incassato')}
                     value={formatCents(money.taken_cents)}
                 >
                     {money.exchanged_cents > 0 && (
                         <span>
-                            Più {formatCents(money.exchanged_cents)} di cambi
-                            pagati con pezzi resi: non è denaro
+                            {t(
+                                'Più :amount di cambi pagati con pezzi resi: non è denaro',
+                                { amount: formatCents(money.exchanged_cents) },
+                            )}
                         </span>
                     )}
                 </StatTile>
                 <StatTile
-                    label="Rimborsato"
+                    label={t('Rimborsato')}
                     value={formatCents(money.refunded_cents)}
                 />
                 <StatTile
-                    label="Contanti"
+                    label={t('Contanti')}
                     value={formatCents(money.cash_cents)}
                 >
-                    Già tolti i rimborsi
+                    {t('Già tolti i rimborsi')}
                 </StatTile>
-                <StatTile label="Carta" value={formatCents(money.card_cents)}>
-                    Già tolti i rimborsi
+                <StatTile
+                    label={t('Carta')}
+                    value={formatCents(money.card_cents)}
+                >
+                    {t('Già tolti i rimborsi')}
                 </StatTile>
             </div>
         </ReportSection>
@@ -188,5 +211,5 @@ function MoneyTiles({ money }: { money: ReportMoney }) {
 }
 
 ReportsIndex.layout = {
-    breadcrumbs: [{ title: 'Report', href: index() }],
+    breadcrumbs: [{ title: t('Report'), href: index() }],
 };

@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n';
 import { Link } from '@inertiajs/react';
 import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
@@ -51,7 +52,7 @@ export function TillSaleDialog({
 
     return (
         <TillDialog
-            title="Vendita registrata"
+            title={t('Vendita registrata')}
             description={`${sale.code} · ${formatCents(sale.total_cents)} · ${describePayments(
                 [
                     ...(sale.has_cash ? (['contanti'] as const) : []),
@@ -63,23 +64,28 @@ export function TillSaleDialog({
         >
             {sale.has_cash && (
                 <BigAmount
-                    label="Resto da dare"
+                    label={t('Resto da dare')}
                     amount={formatCents(sale.change_cents)}
                     tone="success"
                 />
             )}
             <div role="status" className="grid gap-3">
                 {wantedInvoice && invoice === null && (
-                    <Notice title="Questa vendita era già registrata con la ricevuta">
+                    <Notice
+                        title={t(
+                            'Questa vendita era già registrata con la ricevuta',
+                        )}
+                    >
                         <p>
-                            La fattura si può fare oggi, dalla pagina della
-                            vendita.
+                            {t(
+                                'La fattura si può fare oggi, dalla pagina della vendita.',
+                            )}
                         </p>
                         <Link
                             href={showSale(sale.id)}
                             className="inline-flex min-h-11 items-center underline underline-offset-4"
                         >
-                            Apri la vendita
+                            {t('Apri la vendita')}
                         </Link>
                     </Notice>
                 )}
@@ -95,17 +101,19 @@ export function TillSaleDialog({
                 )}
                 {receipt && (
                     <Outcome
-                        done="Ricevuta mandata alla stampante"
-                        failed="Ricevuta non stampata"
+                        done={t('Ricevuta mandata alla stampante')}
+                        failed={t('Ricevuta non stampata')}
                         problem={receipt.problem}
-                        hint="La vendita è salva: puoi ristampare adesso o più tardi da Vendite."
-                        action="Ristampa"
+                        hint={t(
+                            'La vendita è salva: puoi ristampare adesso o più tardi da Vendite.',
+                        )}
+                        action={t('Ristampa')}
                         onAction={reprint}
                     />
                 )}
             </div>
             <Button className="h-12 text-base" autoFocus onClick={onClose}>
-                Nuova vendita
+                {t('Nuova vendita')}
             </Button>
         </TillDialog>
     );
@@ -165,7 +173,9 @@ function InvoiceOutcome({
     return (
         <>
             <div className="rounded-lg border px-4 py-3">
-                <p className="font-semibold">Fattura {invoice.label}</p>
+                <p className="font-semibold">
+                    {t('Fattura :number', { number: invoice.label })}
+                </p>
                 <p className="text-sm wrap-anywhere text-muted-foreground">
                     {invoice.customer}
                 </p>
@@ -173,13 +183,15 @@ function InvoiceOutcome({
             <Outcome
                 done={
                     print === null
-                        ? 'Fattura non stampata, come richiesto'
-                        : 'Fattura mandata alla stampante'
+                        ? t('Fattura non stampata, come richiesto')
+                        : t('Fattura mandata alla stampante')
                 }
-                failed="Fattura non stampata"
+                failed={t('Fattura non stampata')}
                 problem={print?.problem ?? null}
-                hint="La fattura è salva: puoi ristamparla adesso o più tardi da Vendite."
-                action={print === null ? 'Stampa' : 'Ristampa'}
+                hint={t(
+                    'La fattura è salva: puoi ristamparla adesso o più tardi da Vendite.',
+                )}
+                action={print === null ? t('Stampa') : t('Ristampa')}
                 onAction={reprint}
             />
             {writing ? (
@@ -193,15 +205,22 @@ function InvoiceOutcome({
                     <Outcome
                         done={
                             sending === null
-                                ? 'Email non inviata'
+                                ? t('Email non inviata')
                                 : sending.status === 'inviata'
-                                  ? `Email inviata a ${sending.recipient}`
-                                  : `Email per ${sending.recipient} in coda: parte da sola`
+                                  ? t('Email inviata a :email', {
+                                        email: sending.recipient ?? '',
+                                    })
+                                  : t(
+                                        'Email per :email in coda: parte da sola',
+                                        { email: sending.recipient ?? '' },
+                                    )
                         }
-                        failed="Email non inviata"
+                        failed={t('Email non inviata')}
                         problem={failed ? sending.problem : null}
-                        hint="La fattura è salva: puoi inviarla adesso o più tardi da Vendite."
-                        action={sending === null ? 'Invia' : 'Reinvia'}
+                        hint={t(
+                            'La fattura è salva: puoi inviarla adesso o più tardi da Vendite.',
+                        )}
+                        action={sending === null ? t('Invia') : t('Reinvia')}
                         onAction={() => setWriting(true)}
                     />
                 )
@@ -243,7 +262,7 @@ function SendForm({
         >
             <FormField
                 id="till-invoice-email"
-                label="Invia la fattura a"
+                label={t('Invia la fattura a')}
                 error={problem ?? undefined}
             >
                 <Input
@@ -266,11 +285,11 @@ function SendForm({
                     disabled={sending}
                     onClick={onCancel}
                 >
-                    Annulla
+                    {t('Annulla')}
                 </Button>
                 <Button type="submit" className="h-11" disabled={sending}>
                     {sending && <Spinner />}
-                    Invia
+                    {t('Invia')}
                 </Button>
             </div>
         </form>

@@ -37,7 +37,7 @@ export function formatChange(now: number, before: number): string | null {
         ? `+${formatPercent(tenths)}`
         : tenths < 0
           ? `−${formatPercent(-tenths)}`
-          : 'uguale';
+          : t('uguale');
 }
 
 /** "1 vendita", "3 vendite". */

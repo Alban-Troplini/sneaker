@@ -1,3 +1,4 @@
+import { rich, t, tn } from '@/lib/i18n';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { FileText, Printer, Undo2 } from 'lucide-react';
 import { useState } from 'react';
@@ -27,7 +28,7 @@ import type { InvoiceDetail, SaleDetail, SaleLine } from '@/types';
 const columns: Column<SaleLine>[] = [
     {
         key: 'name',
-        header: 'Articolo',
+        header: t('Articolo'),
         cell: (line) => (
             <>
                 <VariantName variant={line} withSize />
@@ -35,11 +36,13 @@ const columns: Column<SaleLine>[] = [
                     <span className="mt-1 flex flex-wrap gap-1">
                         {line.stock_anomaly && (
                             <Badge variant="outline">
-                                Giacenza non sufficiente
+                                {t('Giacenza non sufficiente')}
                             </Badge>
                         )}
                         {line.inactive && (
-                            <Badge variant="outline">Era disattivato</Badge>
+                            <Badge variant="outline">
+                                {t('Era disattivato')}
+                            </Badge>
                         )}
                     </span>
                 )}
@@ -48,7 +51,7 @@ const columns: Column<SaleLine>[] = [
     },
     {
         key: 'price',
-        header: 'Prezzo',
+        header: t('Prezzo'),
         numeric: true,
         cell: (line) => (
             <>
@@ -68,14 +71,14 @@ const columns: Column<SaleLine>[] = [
     },
     {
         key: 'qty',
-        header: 'Pezzi',
+        header: t('Pezzi'),
         numeric: true,
         cell: (line) => (
             <>
                 {line.qty}
                 {line.returned > 0 && (
                     <span className="block text-xs whitespace-nowrap text-muted-foreground">
-                        {line.returned === 1 ? 'reso' : 'resi'} {line.returned}
+                        {tn('reso :count|resi :count', line.returned)}
                     </span>
                 )}
             </>
@@ -83,7 +86,7 @@ const columns: Column<SaleLine>[] = [
     },
     {
         key: 'total',
-        header: 'Importo',
+        header: t('Importo'),
         numeric: true,
         cell: (line) => formatCents(line.total_cents),
     },
@@ -114,7 +117,11 @@ export default function ShowSale({
             <div className="flex flex-col gap-6 p-4 md:p-6">
                 <PageHeader
                     title={sale.code}
-                    description={`${formatDateTime(sale.sold_at)}, ${sale.register}, venduta da ${sale.user}.`}
+                    description={t(':when, :register, venduta da :user.', {
+                        when: formatDateTime(sale.sold_at),
+                        register: sale.register,
+                        user: sale.user,
+                    })}
                     actions={
                         <>
                             {canReturn && sale.remaining_pieces > 0 && (
@@ -125,7 +132,7 @@ export default function ShowSale({
                                         })}
                                     >
                                         <Undo2 />
-                                        Fai un reso
+                                        {t('Fai un reso')}
                                     </Link>
                                 </Button>
                             )}
@@ -133,7 +140,7 @@ export default function ShowSale({
                                 <Button asChild size="lg" variant="outline">
                                     <Link href={createInvoice(sale.id)}>
                                         <FileText />
-                                        Fai la fattura
+                                        {t('Fai la fattura')}
                                     </Link>
                                 </Button>
                             )}
@@ -158,8 +165,8 @@ export default function ShowSale({
                                 >
                                     {printing ? <Spinner /> : <Printer />}
                                     {sale.receipt === null
-                                        ? 'Stampa ricevuta'
-                                        : 'Ristampa ricevuta'}
+                                        ? t('Stampa ricevuta')
+                                        : t('Ristampa ricevuta')}
                                 </Button>
                             )}
                         </>
@@ -169,21 +176,23 @@ export default function ShowSale({
                     columns={columns}
                     rows={sale.lines}
                     rowKey={(line) => line.id}
-                    caption="Articoli venduti"
+                    caption={t('Articoli venduti')}
                 />
                 <div className="grid items-start gap-4 md:grid-cols-2">
                     <section className="grid gap-2 rounded-xl border bg-card p-4">
-                        <h2 className="font-semibold">Pagamento</h2>
+                        <h2 className="font-semibold">{t('Pagamento')}</h2>
                         {sale.exchanged_cents > 0 && (
                             <AmountRow
                                 label={
                                     <>
-                                        Coperto dal reso{' '}
-                                        {sale.exchanged_from && (
-                                            <ReturnLink
-                                                {...sale.exchanged_from}
-                                            />
-                                        )}
+                                        {' '}
+                                        {rich('Coperto dal reso :code', {
+                                            code: sale.exchanged_from && (
+                                                <ReturnLink
+                                                    {...sale.exchanged_from}
+                                                />
+                                            ),
+                                        })}{' '}
                                     </>
                                 }
                                 amount={formatCents(sale.exchanged_cents)}
@@ -199,27 +208,27 @@ export default function ShowSale({
                         <div className="border-t pt-2">
                             <AmountRow
                                 strong
-                                label="Totale"
+                                label={t('Totale')}
                                 amount={formatCents(sale.total_cents)}
                             />
                         </div>
                         {sale.cash_received_cents !== null && (
                             <>
                                 <AmountRow
-                                    label="Contanti ricevuti"
+                                    label={t('Contanti ricevuti')}
                                     amount={formatCents(
                                         sale.cash_received_cents,
                                     )}
                                 />
                                 <AmountRow
-                                    label="Resto"
+                                    label={t('Resto')}
                                     amount={formatCents(sale.change_cents)}
                                 />
                             </>
                         )}
                     </section>
                     <section className="grid gap-2 rounded-xl border bg-card p-4">
-                        <h2 className="font-semibold">Ricevuta</h2>
+                        <h2 className="font-semibold">{t('Ricevuta')}</h2>
                         <p className="text-sm wrap-anywhere">
                             {describePrint(sale.receipt)}
                         </p>
@@ -227,7 +236,7 @@ export default function ShowSale({
                 </div>
                 {sale.returns.length > 0 && (
                     <section className="grid gap-2 rounded-xl border bg-card p-4">
-                        <h2 className="font-semibold">Resi</h2>
+                        <h2 className="font-semibold">{t('Resi')}</h2>
                         <ul className="divide-y">
                             {sale.returns.map((record) => (
                                 <li
@@ -240,10 +249,10 @@ export default function ShowSale({
                                             {formatDateTime(record.returned_at)}
                                             ,{' '}
                                             {record.outcome === 'cambio'
-                                                ? 'cambio'
-                                                : 'rimborso'}
+                                                ? t('cambio')
+                                                : t('rimborso')}
                                             {record.credit_note &&
-                                                `, nota di credito ${record.credit_note}`}
+                                                `, ${t('nota di credito :number', { number: record.credit_note })}`}
                                         </span>
                                     </p>
                                     <span className="font-semibold whitespace-nowrap tabular-nums">
@@ -259,7 +268,9 @@ export default function ShowSale({
                         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                             <div className="min-w-0">
                                 <h2 className="text-lg font-semibold">
-                                    Fattura {invoice.label}
+                                    {t('Fattura :number', {
+                                        number: invoice.label,
+                                    })}
                                 </h2>
                                 <p className="text-sm wrap-anywhere text-muted-foreground">
                                     {invoice.customer},{' '}
@@ -286,7 +297,7 @@ export default function ShowSale({
                     </section>
                 )}
                 <p className="text-sm text-muted-foreground">
-                    Una vendita non si modifica e non si elimina.
+                    {t('Una vendita non si modifica e non si elimina.')}
                 </p>
             </div>
         </>
@@ -316,5 +327,5 @@ function ReturnLink({
 }
 
 ShowSale.layout = {
-    breadcrumbs: [{ title: 'Vendite', href: index() }],
+    breadcrumbs: [{ title: t('Vendite'), href: index() }],
 };

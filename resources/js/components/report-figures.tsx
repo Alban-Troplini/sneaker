@@ -1,6 +1,7 @@
+import { t, tn } from '@/lib/i18n';
 import { StatTile } from '@/components/stat-tile';
-import { formatCents, formatTenths } from '@/lib/format';
-import { count, formatChange } from '@/lib/reports';
+import { formatCents, formatPieces, formatTenths } from '@/lib/format';
+import { formatChange } from '@/lib/reports';
 import { returnReasons } from '@/lib/returns';
 import { BarList } from '@/components/bar-list';
 import type { ReportFigures, ReturnReasonRow } from '@/types';
@@ -23,8 +24,12 @@ export function Before({
 
     return (
         <span>
-            Prima: {format(before)}
-            {change && ` (${change})`}
+            {change
+                ? t('Prima: :value (:change)', {
+                      value: format(before),
+                      change,
+                  })
+                : t('Prima: :value', { value: format(before) })}
         </span>
     );
 }
@@ -40,12 +45,14 @@ export function FigureTiles({
     return (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <StatTile
-                label="Incasso netto"
+                label={t('Incasso netto')}
                 value={formatCents(figures.net_cents)}
             >
                 <span>
-                    Venduto {formatCents(figures.sold_cents)}, reso{' '}
-                    {formatCents(figures.returned_cents)}
+                    {t('Venduto :sold, reso :returned', {
+                        sold: formatCents(figures.sold_cents),
+                        returned: formatCents(figures.returned_cents),
+                    })}
                 </span>
                 <Before
                     now={figures.net_cents}
@@ -53,15 +60,15 @@ export function FigureTiles({
                     format={formatCents}
                 />
             </StatTile>
-            <StatTile label="Vendite" value={figures.sales}>
+            <StatTile label={t('Vendite')} value={figures.sales}>
                 <span>
-                    {count(figures.receipts, 'scontrino', 'scontrini')},{' '}
-                    {count(figures.exchanges, 'cambio', 'cambi')}
+                    {tn(':count scontrino|:count scontrini', figures.receipts)},{' '}
+                    {tn(':count cambio|:count cambi', figures.exchanges)}
                 </span>
                 <Before now={figures.sales} before={previous?.sales} />
             </StatTile>
             <StatTile
-                label="Scontrino medio"
+                label={t('Scontrino medio')}
                 value={
                     figures.average_receipt_cents === null
                         ? '–'
@@ -70,8 +77,12 @@ export function FigureTiles({
             >
                 <span>
                     {figures.pieces_per_receipt_tenths === null
-                        ? 'Nessuno scontrino nel periodo'
-                        : `${formatTenths(figures.pieces_per_receipt_tenths)} pezzi per scontrino`}
+                        ? t('Nessuno scontrino nel periodo')
+                        : t(':number pezzi per scontrino', {
+                              number: formatTenths(
+                                  figures.pieces_per_receipt_tenths,
+                              ),
+                          })}
                 </span>
                 <Before
                     now={figures.average_receipt_cents}
@@ -79,8 +90,12 @@ export function FigureTiles({
                     format={formatCents}
                 />
             </StatTile>
-            <StatTile label="Resi" value={figures.returns}>
-                <span>Valore {formatCents(figures.returned_cents)}</span>
+            <StatTile label={t('Resi')} value={figures.returns}>
+                <span>
+                    {t('Valore :amount', {
+                        amount: formatCents(figures.returned_cents),
+                    })}
+                </span>
                 <Before now={figures.returns} before={previous?.returns} />
             </StatTile>
         </div>
@@ -90,12 +105,12 @@ export function FigureTiles({
 export function ReturnReasons({ reasons }: { reasons: ReturnReasonRow[] }) {
     return (
         <BarList
-            label="Motivi dei resi"
+            label={t('Motivi dei resi')}
             bars={reasons.map(({ reason, pieces, value_cents: value }) => ({
                 key: reason,
                 label: returnReasons[reason],
                 value: pieces,
-                text: count(pieces, 'pezzo', 'pezzi'),
+                text: formatPieces(pieces),
                 detail: formatCents(value),
             }))}
         />

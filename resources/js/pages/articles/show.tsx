@@ -1,3 +1,4 @@
+import { rich, t } from '@/lib/i18n';
 import { Head, Link, usePage } from '@inertiajs/react';
 import { PageHeader } from '@/components/page-header';
 import { LowestPrice, Price } from '@/components/price';
@@ -21,9 +22,9 @@ export default function ShowArticle({ article, product, locations }: Props) {
     const canEdit = auth.user.permissions.includes('catalog.manage');
 
     const details = [
-        { label: 'Colore', value: article.color },
-        { label: 'Taglia', value: article.size },
-        { label: 'Prezzo', value: <Price price={article} /> },
+        { label: t('Colore'), value: article.color },
+        { label: t('Taglia'), value: article.size },
+        { label: t('Prezzo'), value: <Price price={article} /> },
     ];
 
     return (
@@ -38,7 +39,7 @@ export default function ShowArticle({ article, product, locations }: Props) {
                         canEdit && (
                             <Button variant="outline" asChild>
                                 <Link href={editVariants(article.product_id)}>
-                                    Colori e taglie
+                                    {t('Colori e taglie')}
                                 </Link>
                             </Button>
                         )
@@ -46,7 +47,7 @@ export default function ShowArticle({ article, product, locations }: Props) {
                 />
                 {!article.active && (
                     <Badge variant="destructive">
-                        Disattivato: non è in vendita
+                        {t('Disattivato: non è in vendita')}
                     </Badge>
                 )}
                 <dl className="grid max-w-3xl grid-cols-2 gap-3 md:grid-cols-3">
@@ -66,12 +67,16 @@ export default function ShowArticle({ article, product, locations }: Props) {
                 </dl>
                 {article.promotion && (
                     <p className="max-w-3xl rounded-lg bg-success px-4 py-3 text-sm wrap-anywhere text-success-foreground">
-                        In promozione: <strong>{article.promotion}</strong>.{' '}
+                        {rich('In promozione: :name.', {
+                            name: <strong>{article.promotion}</strong>,
+                        })}{' '}
                         <LowestPrice lowest={article.lowest} />.
                     </p>
                 )}
                 <section className="flex flex-col gap-3">
-                    <h2 className="text-lg font-semibold">Dove si trova</h2>
+                    <h2 className="text-lg font-semibold">
+                        {t('Dove si trova')}
+                    </h2>
                     <StockBySize
                         product={product}
                         locations={locations}
@@ -81,13 +86,15 @@ export default function ShowArticle({ article, product, locations }: Props) {
                 <div className="grid max-w-3xl grid-cols-2 gap-3">
                     <ProductPhoto
                         url={article.photo_url}
-                        alt={`Foto di ${article.name}`}
+                        alt={t('Foto di :name', { name: article.name })}
                         className="aspect-square size-full rounded-xl"
                     />
                     <figure className="flex flex-col items-center justify-center gap-1 rounded-xl border bg-white p-2 text-black">
                         <img
                             src={qr.url(article.code)}
-                            alt={`QR del codice ${article.code}`}
+                            alt={t('QR del codice :code', {
+                                code: article.code,
+                            })}
                             className="w-full max-w-56"
                         />
                         <figcaption className="font-mono text-sm">
@@ -101,5 +108,5 @@ export default function ShowArticle({ article, product, locations }: Props) {
 }
 
 ShowArticle.layout = {
-    breadcrumbs: [{ title: 'Cerca articolo', href: index() }],
+    breadcrumbs: [{ title: t('Cerca articolo'), href: index() }],
 };

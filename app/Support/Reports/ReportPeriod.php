@@ -145,10 +145,16 @@ readonly class ReportPeriod
         $last = $range->lastDay();
 
         if ($first->isSameDay($last)) {
-            return $first->translatedFormat('l d/m/Y').($whole ? '' : " fino alle {$range->to->format('H:i')}");
+            $day = $first->translatedFormat('l d/m/Y');
+
+            return $whole ? $day : __(':day fino alle :time', ['day' => $day, 'time' => $range->to->format('H:i')]);
         }
 
-        return "dal {$first->format('d/m/Y')} al {$last->format('d/m/Y')}".($whole ? '' : " alle {$range->to->format('H:i')}");
+        $dates = ['from' => $first->format('d/m/Y'), 'to' => $last->format('d/m/Y')];
+
+        return $whole
+            ? __('dal :from al :to', $dates)
+            : __('dal :from al :to alle :time', [...$dates, 'time' => $range->to->format('H:i')]);
     }
 
     private static function day(mixed $value): ?CarbonImmutable

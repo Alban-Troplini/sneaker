@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { Download } from 'lucide-react';
 import { useState } from 'react';
@@ -12,11 +13,11 @@ import { anomalies, index, margins, returns, sellers } from '@/routes/reports';
 import type { Permission, ReportPeriod, ReportPeriodKind } from '@/types';
 
 const sections = {
-    vendite: { title: 'Vendite', route: index },
-    venditori: { title: 'Venditori', route: sellers },
-    margini: { title: 'Margini', route: margins, permission: 'costs.view' },
-    resi: { title: 'Resi', route: returns },
-    anomalie: { title: 'Anomalie', route: anomalies },
+    vendite: { title: t('Vendite'), route: index },
+    venditori: { title: t('Venditori'), route: sellers },
+    margini: { title: t('Margini'), route: margins, permission: 'costs.view' },
+    resi: { title: t('Resi'), route: returns },
+    anomalie: { title: t('Anomalie'), route: anomalies },
 } satisfies Record<
     string,
     { title: string; route: typeof index; permission?: Permission }
@@ -70,14 +71,14 @@ export function ReportPage({
                                 download
                             >
                                 <Download />
-                                Esporta CSV
+                                {t('Esporta CSV')}
                             </a>
                         </Button>
                     }
                 />
                 {all && (
                     <nav
-                        aria-label="Report"
+                        aria-label={t('Report')}
                         className="flex flex-wrap gap-x-1 border-b"
                     >
                         {Object.entries(sections).map(([key, item]) =>
@@ -134,7 +135,7 @@ function PeriodPicker({
     };
 
     return (
-        <section aria-label="Periodo" className="flex flex-col gap-3">
+        <section aria-label={t('Periodo')} className="flex flex-col gap-3">
             <div className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap">
                 {(Object.keys(periodNames) as ReportPeriodKind[]).map((kind) =>
                     kind === 'date' ? (
@@ -176,7 +177,7 @@ function PeriodPicker({
                     onSubmit={submit}
                     className="grid grid-cols-2 items-end gap-2 sm:flex"
                 >
-                    <FormField label="Dal" id="dal">
+                    <FormField label={t('Dal')} id="dal">
                         <Input
                             id="dal"
                             type="date"
@@ -186,7 +187,7 @@ function PeriodPicker({
                             onChange={(event) => setFrom(event.target.value)}
                         />
                     </FormField>
-                    <FormField label="Al" id="al">
+                    <FormField label={t('Al')} id="al">
                         <Input
                             id="al"
                             type="date"
@@ -201,7 +202,7 @@ function PeriodPicker({
                         size="lg"
                         className="col-span-2 sm:col-span-1"
                     >
-                        Mostra
+                        {t('Mostra')}
                     </Button>
                 </form>
             )}
@@ -209,7 +210,7 @@ function PeriodPicker({
                 <span className="inline-block font-medium first-letter:uppercase">
                     {period.label}
                 </span>
-                {period.running && ', fino ad adesso'}
+                {period.running && `, ${t('fino ad adesso')}`}
             </p>
         </section>
     );

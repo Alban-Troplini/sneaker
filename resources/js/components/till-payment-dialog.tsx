@@ -1,3 +1,4 @@
+import { t, tn } from '@/lib/i18n';
 import { FileText, Mail, Pencil, Printer, ReceiptText } from 'lucide-react';
 import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
@@ -15,7 +16,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Warning } from '@/components/warning';
 import type { TillAnswer } from '@/hooks/use-till';
-import { formatCents, formatPieces } from '@/lib/format';
+import { formatCents } from '@/lib/format';
 import { emptyCustomer, invoicingProblem } from '@/lib/invoices';
 import { cartChanges } from '@/lib/payments';
 import type {
@@ -144,8 +145,8 @@ export function TillPaymentDialog({
 
         return (
             <TillDialog
-                title="Il totale è cambiato"
-                description="Non è stato ancora incassato niente."
+                title={t('Il totale è cambiato')}
+                description={t('Non è stato ancora incassato niente.')}
                 onClose={onClose}
                 onClosed={onClosed}
             >
@@ -153,8 +154,9 @@ export function TillPaymentDialog({
                     <div className="flex flex-col gap-2 rounded-lg bg-warning px-4 py-3 text-sm text-warning-foreground">
                         {!sameItems && (
                             <p>
-                                Gli articoli nel carrello non sono più gli
-                                stessi: controllali prima di incassare.
+                                {t(
+                                    'Gli articoli nel carrello non sono più gli stessi: controllali prima di incassare.',
+                                )}
                             </p>
                         )}
                         {prices.map((line) => (
@@ -174,18 +176,18 @@ export function TillPaymentDialog({
                     </div>
                 )}
                 <AmountRow
-                    label="Prima"
+                    label={t('Prima')}
                     amount={<s>{formatCents(cart.total_cents)}</s>}
                 />
-                <Total label="Nuovo totale" cents={changed.total_cents} />
+                <Total label={t('Nuovo totale')} cents={changed.total_cents} />
                 {method === 'misto' && parts.cash !== null && (
                     <>
                         <AmountRow
-                            label="Con carta"
+                            label={t('Con carta')}
                             amount={formatCents(parts.cardCents ?? 0)}
                         />
                         <AmountRow
-                            label="In contanti"
+                            label={t('In contanti')}
                             amount={formatCents(parts.cash)}
                         />
                     </>
@@ -193,8 +195,9 @@ export function TillPaymentDialog({
                 <PaymentChange change={parts.change} />
                 {method !== 'contanti' && (
                     <p className="text-sm text-muted-foreground">
-                        Se hai già usato il POS, controlla che l’importo sia
-                        ancora giusto.
+                        {t(
+                            'Se hai già usato il POS, controlla che l’importo sia ancora giusto.',
+                        )}
                     </p>
                 )}
                 {error && <Warning title={error} />}
@@ -204,7 +207,9 @@ export function TillPaymentDialog({
                     onClick={() => void pay(changed)}
                 >
                     {sending && <Spinner />}
-                    Incassa {formatCents(changed.total_cents)}
+                    {t('Incassa :amount', {
+                        amount: formatCents(changed.total_cents),
+                    })}
                 </Button>
                 <Button
                     variant="outline"
@@ -216,7 +221,7 @@ export function TillPaymentDialog({
                         setError(null);
                     }}
                 >
-                    Torna al pagamento
+                    {t('Torna al pagamento')}
                 </Button>
             </TillDialog>
         );
@@ -230,15 +235,20 @@ export function TillPaymentDialog({
     };
 
     return (
-        <TillDialog title="Incasso" onClose={onClose} onClosed={onClosed}>
+        <TillDialog title={t('Incasso')} onClose={onClose} onClosed={onClosed}>
             <form onSubmit={submit} className="grid gap-4">
                 <Total
-                    label="Da pagare"
+                    label={t('Da pagare')}
                     detail={[
-                        `${formatPieces(cart.pieces)}, IVA inclusa`,
+                        tn(
+                            ':count pezzo, IVA inclusa|:count pezzi, IVA inclusa',
+                            cart.pieces,
+                        ),
                         ...(cart.saved_cents > 0
                             ? [
-                                  `risparmio in promozione ${formatCents(cart.saved_cents)}`,
+                                  t('risparmio in promozione :amount', {
+                                      amount: formatCents(cart.saved_cents),
+                                  }),
                               ]
                             : []),
                     ].join(', ')}
@@ -248,7 +258,7 @@ export function TillPaymentDialog({
                     <ToggleGroup
                         type="single"
                         variant="outline"
-                        aria-label="Documento"
+                        aria-label={t('Documento')}
                         className="grid grid-cols-2"
                         value={invoice ? 'fattura' : 'ricevuta'}
                         onValueChange={(value) => {
@@ -268,11 +278,11 @@ export function TillPaymentDialog({
                     >
                         <ToggleGroupItem value="ricevuta" className={choice}>
                             <ReceiptText aria-hidden="true" />
-                            Ricevuta
+                            {t('Ricevuta')}
                         </ToggleGroupItem>
                         <ToggleGroupItem value="fattura" className={choice}>
                             <FileText aria-hidden="true" />
-                            Fattura
+                            {t('Fattura')}
                         </ToggleGroupItem>
                     </ToggleGroup>
                 )}
@@ -294,7 +304,7 @@ export function TillPaymentDialog({
                 <PaymentFields
                     total={cart.total_cents}
                     payment={payment}
-                    confirm="Incassa"
+                    confirm={t('Incassa')}
                     onMethodChange={() => setError(null)}
                 />
                 {notice && <Warning title={notice} />}
@@ -307,7 +317,7 @@ export function TillPaymentDialog({
                         disabled={sending}
                         onClick={onClose}
                     >
-                        Annulla
+                        {t('Annulla')}
                     </Button>
                     <Button
                         type="submit"
@@ -315,7 +325,9 @@ export function TillPaymentDialog({
                         disabled={sending || !ready}
                     >
                         {sending && <Spinner />}
-                        Incassa {formatCents(cart.total_cents)}
+                        {t('Incassa :amount', {
+                            amount: formatCents(cart.total_cents),
+                        })}
                     </Button>
                 </div>
             </form>
@@ -369,8 +381,8 @@ function CustomerDialog({
 
     return (
         <TillDialog
-            title="Dati del cliente"
-            description="Si salvano solo in questa fattura."
+            title={t('Dati del cliente')}
+            description={t('Si salvano solo in questa fattura.')}
             onClose={onClose}
             onClosed={onClosed}
         >
@@ -406,7 +418,7 @@ function CustomerDialog({
                         disabled={checking}
                         onClick={onBack}
                     >
-                        Indietro
+                        {t('Indietro')}
                     </Button>
                     <Button
                         type="submit"
@@ -414,7 +426,7 @@ function CustomerDialog({
                         disabled={checking}
                     >
                         {checking && <Spinner />}
-                        Continua
+                        {t('Continua')}
                     </Button>
                 </div>
             </form>
@@ -449,8 +461,10 @@ function InvoiceOptions({
                     </span>
                     <span className="block text-xs wrap-anywhere text-muted-foreground">
                         {data.vat_number
-                            ? `P. IVA ${data.vat_number}`
-                            : `C.F. ${data.tax_code}`}{' '}
+                            ? t('P. IVA :number', { number: data.vat_number })
+                            : t('C.F. :code', {
+                                  code: data.tax_code ?? '',
+                              })}{' '}
                         · {data.city} ({data.province})
                     </span>
                 </p>
@@ -461,19 +475,19 @@ function InvoiceOptions({
                     onClick={onEdit}
                 >
                     <Pencil />
-                    Modifica
+                    {t('Modifica')}
                 </Button>
             </div>
             <div className="grid gap-2 sm:grid-cols-2">
                 <OptionRow
-                    label="Stampa"
-                    detail="Fattura in A4"
+                    label={t('Stampa')}
+                    detail={t('Fattura in A4')}
                     icon={<Printer />}
                     checked={delivery.print_invoice}
                     onChange={(checked) => onChange({ print_invoice: checked })}
                 />
                 <OptionRow
-                    label="Invia per email"
+                    label={t('Invia per email')}
                     detail={emailDetail(data.email, mailReady)}
                     icon={<Mail />}
                     checked={delivery.email_invoice && canEmail}
@@ -482,7 +496,7 @@ function InvoiceOptions({
                 />
             </div>
             <OptionRow
-                label="Stampa anche la ricevuta"
+                label={t('Stampa anche la ricevuta')}
                 icon={<ReceiptText />}
                 checked={delivery.print_receipt}
                 onChange={(checked) => onChange({ print_receipt: checked })}

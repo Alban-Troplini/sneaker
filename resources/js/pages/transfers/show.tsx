@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n';
 import { Head } from '@inertiajs/react';
 import type { Column } from '@/components/data-table';
 import { DataTable } from '@/components/data-table';
@@ -10,11 +11,11 @@ import type { TransferRow, TransferSummary } from '@/types';
 const columns: Column<TransferRow>[] = [
     {
         key: 'name',
-        header: 'Articolo',
+        header: t('Articolo'),
         cell: (row) => <VariantName variant={row} />,
     },
-    { key: 'size', header: 'Taglia', cell: (row) => row.size },
-    { key: 'qty', header: 'Pezzi', numeric: true, cell: (row) => row.qty },
+    { key: 'size', header: t('Taglia'), cell: (row) => row.size },
+    { key: 'qty', header: t('Pezzi'), numeric: true, cell: (row) => row.qty },
 ];
 
 type Props = {
@@ -32,17 +33,22 @@ export default function ShowTransfer({ transfer, rows }: Props) {
             <div className="flex flex-col gap-6 p-4 md:p-6">
                 <PageHeader
                     title={title}
-                    description={`${formatPieces(pieces)}, ${formatDateTime(transfer.created_at)}, registrato da ${transfer.user}.`}
+                    description={t(':pieces, :when, registrato da :user.', {
+                        pieces: formatPieces(pieces),
+                        when: formatDateTime(transfer.created_at),
+                        user: transfer.user,
+                    })}
                 />
                 <DataTable
                     columns={columns}
                     rows={rows}
                     rowKey={(row) => row.id}
-                    caption="Articoli trasferiti"
+                    caption={t('Articoli trasferiti')}
                 />
                 <p className="text-sm text-muted-foreground">
-                    Un trasferimento non si modifica: se c'è un errore, registra
-                    quello contrario.
+                    {t(
+                        "Un trasferimento non si modifica: se c'è un errore, registra quello contrario.",
+                    )}
                 </p>
             </div>
         </>
@@ -50,5 +56,5 @@ export default function ShowTransfer({ transfer, rows }: Props) {
 }
 
 ShowTransfer.layout = {
-    breadcrumbs: [{ title: 'Trasferimenti', href: index() }],
+    breadcrumbs: [{ title: t('Trasferimenti'), href: index() }],
 };

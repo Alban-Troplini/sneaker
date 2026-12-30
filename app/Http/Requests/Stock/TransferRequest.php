@@ -10,7 +10,10 @@ use Illuminate\Contracts\Validation\ValidationRule;
  */
 class TransferRequest extends QuantitiesRequest
 {
-    protected const EMPTY = 'Scrivi quanti pezzi vuoi trasferire.';
+    protected function emptyMessage(): string
+    {
+        return __('Scrivi quanti pezzi vuoi trasferire.');
+    }
 
     /**
      * @return array<string, ValidationRule|array<mixed>|string>
@@ -32,9 +35,9 @@ class TransferRequest extends QuantitiesRequest
     {
         return [
             ...parent::messages(),
-            'from_location_id.required' => 'Scegli la sede di partenza.',
-            'to_location_id.required' => 'Scegli la sede di arrivo.',
-            'to_location_id.different' => "L'arrivo deve essere diverso dalla partenza.",
+            'from_location_id.required' => __('Scegli la sede di partenza.'),
+            'to_location_id.required' => __('Scegli la sede di arrivo.'),
+            'to_location_id.different' => __('L\'arrivo deve essere diverso dalla partenza.'),
         ];
     }
 }

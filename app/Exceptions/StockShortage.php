@@ -24,8 +24,13 @@ class StockShortage extends DomainException
             ->whereKey(array_keys($taken))
             ->orderBy('id')
             ->get()
-            ->map(fn (Variant $variant) => "{$variant->product->name} {$variant->color} {$variant->size->value}: "
-                ."in {$location->name} ne risultano {$available[$variant->id]}, ne escono {$taken[$variant->id]}.");
+            ->map(fn (Variant $variant) => trans_choice(':name :color :size: in :location ne risulta :count, ne escono :taken.|:name :color :size: in :location ne risultano :count, ne escono :taken.', $available[$variant->id], [
+                'name' => $variant->product->name,
+                'color' => $variant->color,
+                'size' => $variant->size->value,
+                'location' => $location->title(),
+                'taken' => $taken[$variant->id],
+            ]));
 
         parent::__construct($lines->implode("\n"));
     }

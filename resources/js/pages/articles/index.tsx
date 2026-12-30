@@ -1,3 +1,4 @@
+import { rich, t } from '@/lib/i18n';
 import { Head } from '@inertiajs/react';
 import { ScanLine, SearchX } from 'lucide-react';
 import { EmptyState } from '@/components/empty-state';
@@ -28,23 +29,27 @@ export default function ArticlesIndex({
 }: Props) {
     return (
         <>
-            <Head title="Cerca articolo" />
+            <Head title={t('Cerca articolo')} />
             <div className="flex flex-col gap-6 p-4 md:p-6">
-                <PageHeader title="Cerca articolo" />
+                <PageHeader title={t('Cerca articolo')} />
                 <ScanField search={search} />
                 <div role="status" className="empty:hidden">
                     {problem && (
                         <EmptyState
                             icon={SearchX}
                             title={problem}
-                            description="Controlla il testo, oppure il codice scritto sotto il QR, e riprova."
+                            description={t(
+                                'Controlla il testo, oppure il codice scritto sotto il QR, e riprova.',
+                            )}
                         />
                     )}
                     {search === '' && (
                         <EmptyState
                             icon={ScanLine}
-                            title="Scansiona un'etichetta"
-                            description="Senza lettore scrivi il nome, la marca o il numero del codice, per esempio 1234."
+                            title={t("Scansiona un'etichetta")}
+                            description={t(
+                                'Senza lettore scrivi il nome, la marca o il numero del codice, per esempio 1234.',
+                            )}
                         />
                     )}
                 </div>
@@ -59,9 +64,13 @@ export default function ArticlesIndex({
                                     <ProductHeader product={product} />
                                     {product.promotion && (
                                         <p className="rounded-lg bg-success px-3 py-2 text-sm wrap-anywhere text-success-foreground">
-                                            In promozione:{' '}
-                                            <strong>{product.promotion}</strong>
-                                            .{' '}
+                                            {rich('In promozione: :name.', {
+                                                name: (
+                                                    <strong>
+                                                        {product.promotion}
+                                                    </strong>
+                                                ),
+                                            })}{' '}
                                             <LowestPrice
                                                 lowest={product.lowest}
                                             />
@@ -93,7 +102,7 @@ function ProductHeader({ product }: { product: StockProduct }) {
                     {product.brand}
                 </p>
                 {!product.active && (
-                    <Badge variant="destructive">Disattivato</Badge>
+                    <Badge variant="destructive">{t('Disattivato')}</Badge>
                 )}
             </div>
             <p className="text-right text-lg font-semibold tabular-nums">
@@ -104,5 +113,5 @@ function ProductHeader({ product }: { product: StockProduct }) {
 }
 
 ArticlesIndex.layout = {
-    breadcrumbs: [{ title: 'Cerca articolo', href: index() }],
+    breadcrumbs: [{ title: t('Cerca articolo'), href: index() }],
 };

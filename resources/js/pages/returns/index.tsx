@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n';
 import { Head, Link } from '@inertiajs/react';
 import { Plus, Undo2 } from 'lucide-react';
 import type { Column } from '@/components/data-table';
@@ -18,30 +19,32 @@ function describeOutcome({
     difference_cents: difference,
 }: ReturnListItem): string {
     if (outcome === 'rimborso') {
-        return 'Rimborso';
+        return t('Rimborso');
     }
 
     return difference === 0
-        ? 'Cambio alla pari'
-        : `Cambio, ${difference > 0 ? 'pagati' : 'resi'} ${formatCents(Math.abs(difference))}`;
+        ? t('Cambio alla pari')
+        : difference > 0
+          ? t('Cambio, pagati :amount', { amount: formatCents(difference) })
+          : t('Cambio, resi :amount', { amount: formatCents(-difference) });
 }
 
 const columns: Column<ReturnListItem>[] = [
     {
         key: 'code',
-        header: 'Reso',
+        header: t('Reso'),
         cell: (row) => (
             <RowLink
                 href={show(row.id)}
                 label={row.code}
                 detail={formatDateTime(row.returned_at)}
-                action="Apri"
+                action={t('Apri')}
             />
         ),
     },
     {
         key: 'sale',
-        header: 'Vendita',
+        header: t('Vendita'),
         cell: (row) => (
             <>
                 <span className="block">{row.sale_code}</span>
@@ -50,7 +53,7 @@ const columns: Column<ReturnListItem>[] = [
                 </span>
                 {row.credit_note && (
                     <Badge variant="outline" className="mt-1">
-                        Nota {row.credit_note}
+                        {t('Nota :number', { number: row.credit_note })}
                     </Badge>
                 )}
             </>
@@ -58,7 +61,7 @@ const columns: Column<ReturnListItem>[] = [
     },
     {
         key: 'user',
-        header: 'Registrato da',
+        header: t('Registrato da'),
         cell: (row) => (
             <>
                 <span className="block wrap-anywhere">{row.user}</span>
@@ -70,7 +73,7 @@ const columns: Column<ReturnListItem>[] = [
     },
     {
         key: 'total',
-        header: 'Valore reso',
+        header: t('Valore reso'),
         numeric: true,
         cell: (row) => (
             <>
@@ -102,32 +105,36 @@ export default function ReturnsIndex({
 }: Props) {
     return (
         <>
-            <Head title="Resi" />
+            <Head title={t('Resi')} />
             <div className="flex flex-col gap-6 p-4 md:p-6">
                 <PageHeader
-                    title="Resi"
+                    title={t('Resi')}
                     description={
                         all
-                            ? 'I resi e i cambi di tutti, dal più recente.'
-                            : 'I resi e i cambi che hai registrato, dal più recente.'
+                            ? t('I resi e i cambi di tutti, dal più recente.')
+                            : t(
+                                  'I resi e i cambi che hai registrato, dal più recente.',
+                              )
                     }
                     actions={
                         <Button asChild size="lg">
                             <Link href={create()}>
                                 <Plus />
-                                Nuovo reso
+                                {t('Nuovo reso')}
                             </Link>
                         </Button>
                     }
                 />
                 {locked && (
                     <p className="text-sm">
-                        Sei entrato con il PIN.{' '}
+                        {t('Sei entrato con il PIN.')}{' '}
                         <Link
                             href={unlock()}
                             className="inline-flex min-h-11 items-center text-primary underline underline-offset-4"
                         >
-                            Conferma la password per vedere quelli di tutti
+                            {t(
+                                'Conferma la password per vedere quelli di tutti',
+                            )}
                         </Link>
                     </p>
                 )}
@@ -136,13 +143,15 @@ export default function ReturnsIndex({
                         columns={columns}
                         rows={returns}
                         rowKey={(row) => row.id}
-                        caption="Resi"
+                        caption={t('Resi')}
                     />
                 ) : (
                     <EmptyState
                         icon={Undo2}
-                        title="Nessun reso"
-                        description="Leggi in cassa il QR di una ricevuta, oppure premi Nuovo reso."
+                        title={t('Nessun reso')}
+                        description={t(
+                            'Leggi in cassa il QR di una ricevuta, oppure premi Nuovo reso.',
+                        )}
                     />
                 )}
                 <Pagination pagination={pagination} />
@@ -152,5 +161,5 @@ export default function ReturnsIndex({
 }
 
 ReturnsIndex.layout = {
-    breadcrumbs: [{ title: 'Resi', href: index() }],
+    breadcrumbs: [{ title: t('Resi'), href: index() }],
 };

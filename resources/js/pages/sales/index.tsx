@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n';
 import { Head, Link } from '@inertiajs/react';
 import { ReceiptText } from 'lucide-react';
 import type { Column } from '@/components/data-table';
@@ -15,19 +16,19 @@ import type { PaginationData, SaleListItem } from '@/types';
 const columns: Column<SaleListItem>[] = [
     {
         key: 'code',
-        header: 'Vendita',
+        header: t('Vendita'),
         cell: (sale) => (
             <RowLink
                 href={show(sale.id)}
                 label={sale.code}
                 detail={formatDateTime(sale.sold_at)}
-                action="Apri"
+                action={t('Apri')}
             />
         ),
     },
     {
         key: 'user',
-        header: 'Venditore',
+        header: t('Venditore'),
         cell: (sale) => (
             <>
                 <span className="block wrap-anywhere">{sale.user}</span>
@@ -39,12 +40,12 @@ const columns: Column<SaleListItem>[] = [
     },
     {
         key: 'register',
-        header: 'Cassa',
+        header: t('Cassa'),
         cell: (sale) => <span className="wrap-anywhere">{sale.register}</span>,
     },
     {
         key: 'payments',
-        header: 'Pagamento',
+        header: t('Pagamento'),
         cell: (sale) => (
             <>
                 <span className="block">{describeSale(sale)}</span>
@@ -53,7 +54,7 @@ const columns: Column<SaleListItem>[] = [
                 </span>
                 {sale.invoice && (
                     <Badge variant="outline" className="mt-1">
-                        Fattura {sale.invoice}
+                        {t('Fattura :number', { number: sale.invoice })}
                     </Badge>
                 )}
                 {sale.returned > 0 && (
@@ -62,8 +63,11 @@ const columns: Column<SaleListItem>[] = [
                         className="mt-1 border-transparent bg-warning text-warning-foreground"
                     >
                         {sale.returned === sale.pieces
-                            ? 'Reso'
-                            : `Resi ${sale.returned} su ${sale.pieces}`}
+                            ? t('Reso [vendita]')
+                            : t('Resi :returned su :pieces', {
+                                  returned: sale.returned,
+                                  pieces: sale.pieces,
+                              })}
                     </Badge>
                 )}
             </>
@@ -71,7 +75,7 @@ const columns: Column<SaleListItem>[] = [
     },
     {
         key: 'total',
-        header: 'Totale',
+        header: t('Totale'),
         numeric: true,
         cell: (sale) => (
             <span className="font-semibold whitespace-nowrap">
@@ -93,24 +97,28 @@ type Props = {
 export default function SalesIndex({ sales, pagination, all, locked }: Props) {
     return (
         <>
-            <Head title="Vendite" />
+            <Head title={t('Vendite')} />
             <div className="flex flex-col gap-6 p-4 md:p-6">
                 <PageHeader
-                    title="Vendite"
+                    title={t('Vendite')}
                     description={
                         all
-                            ? 'Le vendite di tutti, dalla più recente.'
-                            : 'Le tue vendite, dalla più recente. Apri una vendita per ristampare ricevuta o fattura.'
+                            ? t('Le vendite di tutti, dalla più recente.')
+                            : t(
+                                  'Le tue vendite, dalla più recente. Apri una vendita per ristampare ricevuta o fattura.',
+                              )
                     }
                 />
                 {locked && (
                     <p className="text-sm">
-                        Sei entrato con il PIN.{' '}
+                        {t('Sei entrato con il PIN.')}{' '}
                         <Link
                             href={unlock()}
                             className="inline-flex min-h-11 items-center text-primary underline underline-offset-4"
                         >
-                            Conferma la password per vedere quelle di tutti
+                            {t(
+                                'Conferma la password per vedere quelle di tutti',
+                            )}
                         </Link>
                     </p>
                 )}
@@ -122,13 +130,15 @@ export default function SalesIndex({ sales, pagination, all, locked }: Props) {
                         )}
                         rows={sales}
                         rowKey={(sale) => sale.id}
-                        caption="Vendite"
+                        caption={t('Vendite')}
                     />
                 ) : (
                     <EmptyState
                         icon={ReceiptText}
-                        title="Nessuna vendita"
-                        description="Qui compaiono le vendite incassate dalla cassa."
+                        title={t('Nessuna vendita')}
+                        description={t(
+                            'Qui compaiono le vendite incassate dalla cassa.',
+                        )}
                     />
                 )}
                 <Pagination pagination={pagination} />
@@ -138,5 +148,5 @@ export default function SalesIndex({ sales, pagination, all, locked }: Props) {
 }
 
 SalesIndex.layout = {
-    breadcrumbs: [{ title: 'Vendite', href: index() }],
+    breadcrumbs: [{ title: t('Vendite'), href: index() }],
 };

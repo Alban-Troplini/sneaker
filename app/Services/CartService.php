@@ -92,7 +92,7 @@ class CartService
     {
         $this->onRegister($register, function (Register $register, ?Cart $cart) use ($user): void {
             if ($cart === null) {
-                throw new CartRefused('Il carrello è vuoto: non c\'è niente da sospendere.');
+                throw new CartRefused(__('Il carrello è vuoto: non c\'è niente da sospendere.'));
             }
 
             $this->park($cart, $user);
@@ -110,7 +110,7 @@ class CartService
             $suspended = Cart::query()->lockForUpdate()->find($cart->id);
 
             if ($suspended?->status !== CartStatus::Suspended) {
-                throw new CartRefused('Questo carrello non è più in sospeso: l\'ha già ripreso qualcun altro.');
+                throw new CartRefused(__('Questo carrello non è più in sospeso: l\'ha già ripreso qualcun altro.'));
             }
 
             if ($current !== null) {
@@ -133,7 +133,7 @@ class CartService
             $current = Register::query()->lockForUpdate()->findOrFail($register->id);
 
             if (! ($data['active'] ?? true) && RegisterSession::query()->open()->where('register_id', $current->id)->exists()) {
-                throw ValidationException::withMessages(['active' => "{$current->name} è aperta: prima di disattivarla va chiusa con la conta dei contanti."]);
+                throw ValidationException::withMessages(['active' => __(':register è aperta: prima di disattivarla va chiusa con la conta dei contanti.', ['register' => $current->name])]);
             }
 
             $current->update($data);
@@ -176,7 +176,7 @@ class CartService
             $current = Register::query()->lockForUpdate()->findOrFail($register->id);
 
             if (! $current->active) {
-                throw new RegisterUnavailable("{$current->name} è disattivata: scegli un'altra cassa.");
+                throw new RegisterUnavailable(__(':register è disattivata: scegli un\'altra cassa.', ['register' => $current->name]));
             }
 
             return $work($current, $this->activeCart($current));
@@ -192,7 +192,7 @@ class CartService
             $line = $cart?->lines()->where('variant_id', $variant->id)->first();
 
             if ($line === null) {
-                throw new CartRefused('Questo articolo non è più nel carrello.');
+                throw new CartRefused(__('Questo articolo non è più nel carrello.'));
             }
 
             $wanted = $qty($line);
@@ -208,7 +208,7 @@ class CartService
     private function write(CartLine $line, int $qty): int
     {
         if ($qty < 1 || $qty > self::MAX_QTY) {
-            throw new CartRefused('Per ogni articolo i pezzi vanno da 1 a '.self::MAX_QTY.'.');
+            throw new CartRefused(__('Per ogni articolo i pezzi vanno da 1 a :max.', ['max' => self::MAX_QTY]));
         }
 
         $line->forceFill(['qty' => $qty])->save();
@@ -221,7 +221,7 @@ class CartService
         $current = Variant::query()->with(['product', 'size'])->findOrFail($variant->id);
 
         if (! $current->active || ! $current->product->active) {
-            throw new CartRefused("{$current->product->name} {$current->color} {$current->size->value} è disattivato: non si può vendere.");
+            throw new CartRefused(__(':name :color :size è disattivato: non si può vendere.', ['name' => $current->product->name, 'color' => $current->color, 'size' => $current->size->value]));
         }
     }
 

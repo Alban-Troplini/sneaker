@@ -52,7 +52,7 @@ class TransferController extends Controller
             $request->boolean('accept_shortage'),
         );
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Trasferimento registrato: le giacenze sono aggiornate.']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Trasferimento registrato: le giacenze sono aggiornate.')]);
 
         return to_route('transfers.show', $transfer);
     }

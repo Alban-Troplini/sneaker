@@ -33,7 +33,7 @@ trait ReadsTexts
     {
         $texts = [];
 
-        foreach (Finder::create()->files()->in(resource_path('js'))->notPath(['actions', 'routes', 'wayfinder', 'lib/i18n.ts'])->name('/\.tsx?$/') as $file) {
+        foreach (Finder::create()->files()->in(resource_path('js'))->notPath(['/^(actions|routes|wayfinder)\//', 'lib/i18n.ts'])->name('/\.tsx?$/') as $file) {
             preg_match_all(self::JS_CALL, $file->getContents(), $found);
 
             foreach ($found[1] as $literal) {

@@ -99,8 +99,8 @@ class SaleController extends Controller
         }
 
         Inertia::flash('toast', $problem === null
-            ? ['type' => 'success', 'message' => "Ricevuta mandata alla stampante {$job->printer()->value('name')}."]
-            : ['type' => 'error', 'message' => "Ricevuta non stampata. {$problem}"]);
+            ? ['type' => 'success', 'message' => __('Ricevuta mandata alla stampante :printer.', ['printer' => $job->printer()->value('name')])]
+            : ['type' => 'error', 'message' => __('Ricevuta non stampata. :problem', ['problem' => $problem])]);
 
         return to_route('sales.show', $sale);
     }

@@ -61,13 +61,13 @@ class ReturnRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'lines.required' => 'Scegli almeno un pezzo da rendere.',
-            'lines.*.qty.*' => 'Scrivi quanti pezzi si rendono.',
-            'lines.*.reason.*' => 'Scegli il motivo di ogni articolo reso.',
-            'lines.*.condition.*' => 'Scegli la condizione di ogni articolo reso.',
-            'items.*.variant_id.*' => 'Un nuovo articolo non esiste più: toglilo e sceglilo di nuovo.',
-            'items.*.qty.*' => 'Per ogni nuovo articolo i pezzi vanno da 1 a '.CartService::MAX_QTY.'.',
-            'cash_received_cents.*' => 'I contanti ricevuti vanno da zero a 99.999,99 €.',
+            'lines.required' => __('Scegli almeno un pezzo da rendere.'),
+            'lines.*.qty.*' => __('Scrivi quanti pezzi si rendono.'),
+            'lines.*.reason.*' => __('Scegli il motivo di ogni articolo reso.'),
+            'lines.*.condition.*' => __('Scegli la condizione di ogni articolo reso.'),
+            'items.*.variant_id.*' => __('Un nuovo articolo non esiste più: toglilo e sceglilo di nuovo.'),
+            'items.*.qty.*' => __('Per ogni nuovo articolo i pezzi vanno da 1 a :max.', ['max' => CartService::MAX_QTY]),
+            'cash_received_cents.*' => __('I contanti ricevuti vanno da zero a 99.999,99 €.'),
         ];
     }
 

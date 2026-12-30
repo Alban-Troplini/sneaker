@@ -67,11 +67,11 @@ class ReturnService
             }
 
             if (! $register->active) {
-                throw new RegisterUnavailable("{$register->name} è disattivata: scegli un'altra cassa.");
+                throw new RegisterUnavailable(__(':register è disattivata: scegli un\'altra cassa.', ['register' => $register->name]));
             }
 
             if ($session === null) {
-                throw new TillRefused("{$register->name} è chiusa: per registrare un reso va aperta.");
+                throw new TillRefused(__(':register è chiusa: per registrare un reso va aperta.', ['register' => $register->name]));
             }
 
             $balance = SaleBalance::of($sale);
@@ -120,14 +120,14 @@ class ReturnService
 
         foreach ($draft->lines as ['sale_line_id' => $id, 'qty' => $qty, 'reason' => $reason]) {
             $line = $sale->lines->firstWhere('id', $id)
-                ?? throw new TillRefused("Un articolo non fa parte della vendita {$sale->code}.");
+                ?? throw new TillRefused(__('Un articolo non fa parte della vendita :code.', ['code' => $sale->code]));
 
             if (! $this->terms->accepts($sale, $reason)) {
                 $day = $this->terms->lastDay($sale, $reason)->format('d/m/Y');
 
                 throw new TillRefused($reason === ReturnReason::Defect
-                    ? "La garanzia di 2 anni sui difetti è finita il {$day}."
-                    : "Il termine per rendere è finito il {$day}. Dopo si accetta solo un difetto.");
+                    ? __('La garanzia di 2 anni sui difetti è finita il :day.', ['day' => $day])
+                    : __('Il termine per rendere è finito il :day. Dopo si accetta solo un difetto.', ['day' => $day]));
             }
 
             $wanted[$id] = ($wanted[$id] ?? 0) + $qty;
@@ -138,14 +138,14 @@ class ReturnService
             if ($qty > $balance->remaining($id)) {
                 $left = $balance->remaining($id);
 
-                throw new TillRefused(($left === 0
-                    ? 'Un articolo è già stato reso tutto.'
-                    : "Di un articolo resta da rendere {$left}, non {$qty}.").' Ricontrolla i pezzi.', changed: true);
+                throw new TillRefused($left === 0
+                    ? __('Un articolo è già stato reso tutto. Ricontrolla i pezzi.')
+                    : __('Di un articolo resta da rendere :left, non :qty. Ricontrolla i pezzi.', ['left' => $left, 'qty' => $qty]), changed: true);
             }
         }
 
         if ($total !== $draft->totalCents) {
-            throw new TillRefused('Il valore del reso è '.Money::format($total).'. Controlla e conferma.', changed: true);
+            throw new TillRefused(__('Il valore del reso è :total. Controlla e conferma.', ['total' => Money::format($total)]), changed: true);
         }
 
         return $total;
@@ -191,30 +191,34 @@ class ReturnService
 
         foreach ($items->variants ?? [] as $variant) {
             if (! $variant->active || ! $variant->product->active) {
-                throw new TillRefused("{$variant->product->name} {$variant->color} è stato disattivato: non si può vendere. Toglilo dai nuovi articoli.");
+                throw new TillRefused(__(':name :color è stato disattivato: non si può vendere. Toglilo dai nuovi articoli.', ['name' => $variant->product->name, 'color' => $variant->color]));
             }
         }
 
         if ($items !== null && $items->totalCents !== $draft->itemsTotalCents) {
-            throw new TillRefused('I prezzi sono cambiati: i nuovi articoli ora costano '.Money::format($items->totalCents).'. Controlla e conferma.', changed: true);
+            throw new TillRefused(__('I prezzi sono cambiati: i nuovi articoli ora costano :total. Controlla e conferma.', ['total' => Money::format($items->totalCents)]), changed: true);
         }
 
         $new = $items->totalCents ?? 0;
         $difference = $new - $return->total_cents;
 
         if ($draft->cashCents + $draft->cardCents !== abs($difference)) {
-            throw new TillRefused('Gli importi non sommano alla differenza di '.Money::format(abs($difference)).'.');
+            throw new TillRefused(__('Gli importi non sommano alla differenza di :amount.', ['amount' => Money::format(abs($difference))]));
         }
 
         if ($difference > 0 && $draft->cashCents > 0 && ($draft->cashReceivedCents ?? 0) < $draft->cashCents) {
-            throw new TillRefused('I contanti ricevuti non bastano: ne servono '.Money::format($draft->cashCents).'.');
+            throw new TillRefused(__('I contanti ricevuti non bastano: ne servono :amount.', ['amount' => Money::format($draft->cashCents)]));
         }
 
         [$cash, $card] = $difference < 0 ? [$draft->cashCents, $draft->cardCents] : [0, 0];
 
-        foreach ([[PaymentMethod::Cash, $cash, 'in contanti'], [PaymentMethod::Card, $card, 'su carta']] as [$method, $cents, $how]) {
+        foreach ([[PaymentMethod::Cash, $cash], [PaymentMethod::Card, $card]] as [$method, $cents]) {
             if ($cents > $balance->refundable($method)) {
-                throw new TillRefused("Il rimborso va fatto come ha pagato il cliente: {$how} si possono rendere al massimo ".Money::format($balance->refundable($method)).'.');
+                $max = ['amount' => Money::format($balance->refundable($method))];
+
+                throw new TillRefused($method === PaymentMethod::Cash
+                    ? __('Il rimborso va fatto come ha pagato il cliente: in contanti si possono rendere al massimo :amount.', $max)
+                    : __('Il rimborso va fatto come ha pagato il cliente: su carta si possono rendere al massimo :amount.', $max));
             }
 
             $this->pay($return, $session, $method, $cents, false);

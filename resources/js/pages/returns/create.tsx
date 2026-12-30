@@ -1,3 +1,4 @@
+import { t, tn } from '@/lib/i18n';
 import { Head, Link, router } from '@inertiajs/react';
 import { Undo2 } from 'lucide-react';
 import { useRef, useState } from 'react';
@@ -17,12 +18,7 @@ import { Button } from '@/components/ui/button';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Warning } from '@/components/warning';
 import { useScanner } from '@/hooks/use-scanner';
-import {
-    formatCents,
-    formatDate,
-    formatDateTime,
-    formatPieces,
-} from '@/lib/format';
+import { formatCents, formatDate, formatDateTime } from '@/lib/format';
 import { requestJson } from '@/lib/http';
 import { createUuid } from '@/lib/payments';
 import { scanCode } from '@/lib/scan';
@@ -66,19 +62,30 @@ export default function CreateReturn({
 }: Props) {
     return (
         <>
-            <Head title="Nuovo reso" />
+            <Head title={t('Nuovo reso')} />
             <div className="flex flex-col gap-6 p-4 max-md:pb-52 md:p-6">
                 <PageHeader
-                    title={sale ? `Reso di ${sale.code}` : 'Nuovo reso'}
+                    title={
+                        sale
+                            ? t('Reso di :code', { code: sale.code })
+                            : t('Nuovo reso')
+                    }
                     description={
                         sale
-                            ? `Vendita del ${formatDateTime(sale.sold_at)}, ${formatCents(sale.total_cents)}.`
-                            : 'Leggi il QR della ricevuta o della fattura, oppure scrivi il numero della vendita.'
+                            ? t('Vendita del :when, :total.', {
+                                  when: formatDateTime(sale.sold_at),
+                                  total: formatCents(sale.total_cents),
+                              })
+                            : t(
+                                  'Leggi il QR della ricevuta o della fattura, oppure scrivi il numero della vendita.',
+                              )
                     }
                     actions={
                         sale && (
                             <Button asChild size="lg" variant="outline">
-                                <Link href={create()}>Cambia vendita</Link>
+                                <Link href={create()}>
+                                    {t('Cambia vendita')}
+                                </Link>
                             </Button>
                         )
                     }
@@ -87,17 +94,23 @@ export default function CreateReturn({
                     <Warning
                         title={
                             register === null
-                                ? 'Su questo dispositivo non è stata scelta una cassa'
-                                : `${register.name} è chiusa`
+                                ? t(
+                                      'Su questo dispositivo non è stata scelta una cassa',
+                                  )
+                                : t(':register è chiusa', {
+                                      register: register.name,
+                                  })
                         }
                     >
                         <p>
-                            Per registrare un reso serve una cassa aperta.{' '}
+                            {t(
+                                'Per registrare un reso serve una cassa aperta.',
+                            )}{' '}
                             <Link
                                 href={showTill()}
                                 className="inline-flex min-h-11 items-center underline underline-offset-4"
                             >
-                                Vai alla cassa
+                                {t('Vai alla cassa')}
                             </Link>
                         </p>
                     </Warning>
@@ -131,8 +144,8 @@ function FindSale({ search, problem }: Pick<Props, 'search' | 'problem'>) {
                 key={search}
                 inputRef={field}
                 search={search}
-                label="Numero della vendita"
-                placeholder="QR o numero, per esempio S00000451"
+                label={t('Numero della vendita')}
+                placeholder={t('QR o numero, per esempio S00000451')}
                 quietKeyboard
                 onSearch={(text) => {
                     if (text !== '') {
@@ -192,20 +205,20 @@ function ReturnForm({
     /** Cosa manca prima di confermare; null se è tutto pronto. */
     const missing =
         rows.length === 0
-            ? 'Scegli i pezzi da rendere.'
+            ? t('Scegli i pezzi da rendere.')
             : rows.some(({ reason }) => reason === null)
-              ? 'Scegli il motivo di ogni articolo.'
+              ? t('Scegli il motivo di ogni articolo.')
               : rows.some(({ condition }) => condition === null)
-                ? 'Scegli la condizione di ogni articolo.'
+                ? t('Scegli la condizione di ogni articolo.')
                 : exchange && items.length === 0
-                  ? 'Aggiungi i nuovi articoli.'
+                  ? t('Aggiungi i nuovi articoli.')
                   : null;
 
     const lookUp = (code: string) =>
         requestJson<{ item?: ExchangeItem; search?: string }>(
             findItem({ query: { codice: code } }),
             undefined,
-            'Articolo non aggiunto: controlla la connessione e riprova.',
+            t('Articolo non aggiunto: controlla la connessione e riprova.'),
         );
 
     const add = async (code: string) => {
@@ -251,13 +264,15 @@ function ReturnForm({
                 openSale(code);
             } else {
                 setError(
-                    'Hai letto una ricevuta, ma stai già preparando un reso: finiscilo o premi Cambia vendita.',
+                    t(
+                        'Hai letto una ricevuta, ma stai già preparando un reso: finiscilo o premi Cambia vendita.',
+                    ),
                 );
             }
         } else if (exchange) {
             void add(code);
         } else {
-            setError('Per dare un articolo nuovo scegli prima Cambio.');
+            setError(t('Per dare un articolo nuovo scegli prima Cambio.'));
         }
     };
 
@@ -287,7 +302,7 @@ function ReturnForm({
         settlement: ReturnSettlement,
     ): Promise<string | null> => {
         if (register === null) {
-            return 'Prima scegli una cassa.';
+            return t('Prima scegli una cassa.');
         }
 
         const lines = rows.flatMap(({ line_id, qty, reason, condition }) =>
@@ -309,7 +324,9 @@ function ReturnForm({
         const answer = await requestJson<{ url: string }>(
             store(register.id),
             request,
-            'La connessione è caduta e non si sa se il reso è registrato. Premi di nuovo: se c’è già, non viene registrato due volte.',
+            t(
+                'La connessione è caduta e non si sa se il reso è registrato. Premi di nuovo: se c’è già, non viene registrato due volte.',
+            ),
         );
 
         if (answer.ok) {
@@ -351,8 +368,10 @@ function ReturnForm({
         return (
             <EmptyState
                 icon={Undo2}
-                title="È già stato reso tutto"
-                description="Di questa vendita non restano pezzi da rendere."
+                title={t('È già stato reso tutto')}
+                description={t(
+                    'Di questa vendita non restano pezzi da rendere.',
+                )}
             />
         );
     }
@@ -369,7 +388,7 @@ function ReturnForm({
                         id="returned"
                         className="border-b px-4 py-3 text-lg font-semibold"
                     >
-                        Cosa rende
+                        {t('Cosa rende')}
                     </h2>
                     <ul>
                         {sale.lines.map((line) => (
@@ -410,7 +429,7 @@ function ReturnForm({
                     className="grid gap-4 rounded-xl border bg-card p-4"
                 >
                     <h2 id="outcome" className="text-lg font-semibold">
-                        Cosa vuole il cliente
+                        {t('Cosa vuole il cliente')}
                     </h2>
                     <ToggleGroup
                         type="single"
@@ -427,8 +446,8 @@ function ReturnForm({
                     >
                         {(
                             [
-                                ['rimborso', 'Rimborso'],
-                                ['cambio', 'Cambio'],
+                                ['rimborso', t('Rimborso')],
+                                ['cambio', t('Cambio')],
                             ] as const
                         ).map(([value, name]) => (
                             <ToggleGroupItem
@@ -445,8 +464,12 @@ function ReturnForm({
                             <ScanField
                                 inputRef={field}
                                 quietKeyboard
-                                label="Nuovo articolo: codice, nome o marca"
-                                placeholder="Scansiona il nuovo articolo o cerca"
+                                label={t(
+                                    'Nuovo articolo: codice, nome o marca',
+                                )}
+                                placeholder={t(
+                                    'Scansiona il nuovo articolo o cerca',
+                                )}
                                 onSearch={(text) => {
                                     const code = scanCode(text);
 
@@ -461,7 +484,7 @@ function ReturnForm({
                             />
                             {items.length > 0 && (
                                 <ul
-                                    aria-label="Nuovi articoli"
+                                    aria-label={t('Nuovi articoli')}
                                     className="rounded-lg border [&>li:first-child]:border-t-0"
                                 >
                                     {items.map((item) => (
@@ -504,7 +527,9 @@ function ReturnForm({
                             <ProductPicker<StockProduct>
                                 url={products.url}
                                 search={search}
-                                emptyText="Nessun articolo in vendita: servono prodotti attivi con colori e taglie."
+                                emptyText={t(
+                                    'Nessun articolo in vendita: servono prodotti attivi con colori e taglie.',
+                                )}
                                 aside={(product) => (
                                     <Price price={product} stacked />
                                 )}
@@ -521,18 +546,21 @@ function ReturnForm({
                 </section>
             </div>
             <section
-                aria-label="Riepilogo"
+                aria-label={t('Riepilogo')}
                 className="grid gap-3 border bg-sidebar p-4 max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-10 max-md:border-x-0 max-md:border-b-0 max-md:pb-[max(1rem,env(safe-area-inset-bottom))] md:rounded-xl lg:sticky lg:top-4"
             >
                 {error && <Warning title={error} />}
                 <div className="grid gap-1.5">
                     <AmountRow
-                        label={`Reso, ${formatPieces(pieces)}`}
+                        label={tn(
+                            'Reso, :count pezzo|Reso, :count pezzi',
+                            pieces,
+                        )}
                         amount={formatCents(returnCents)}
                     />
                     {exchange && (
                         <AmountRow
-                            label="Nuovo totale"
+                            label={t('Nuovo totale')}
                             amount={formatCents(newCents)}
                         />
                     )}
@@ -541,12 +569,12 @@ function ReturnForm({
                     <BigAmount
                         label={
                             difference > 0
-                                ? 'Il cliente paga'
+                                ? t('Il cliente paga')
                                 : difference < 0
-                                  ? 'Il cliente riceve'
+                                  ? t('Il cliente riceve')
                                   : exchange && rows.length > 0
-                                    ? 'Alla pari'
-                                    : 'Differenza'
+                                    ? t('Alla pari')
+                                    : t('Differenza')
                         }
                         amount={formatCents(Math.abs(difference))}
                         tone={
@@ -570,7 +598,7 @@ function ReturnForm({
                         setConfirming(true);
                     }}
                 >
-                    Continua
+                    {t('Continua')}
                 </Button>
                 {missing && (
                     <p className="text-sm text-muted-foreground" role="status">
@@ -609,20 +637,35 @@ function Terms({ sale: { terms, invoice } }: { sale: ReturnableSale }) {
         >
             <p className="font-semibold">
                 {terms.open
-                    ? `Si può rendere fino al ${formatDate(terms.last_day)}`
-                    : `Il termine per rendere è finito il ${formatDate(terms.last_day)}`}
+                    ? t('Si può rendere fino al :day', {
+                          day: formatDate(terms.last_day),
+                      })
+                    : t('Il termine per rendere è finito il :day', {
+                          day: formatDate(terms.last_day),
+                      })}
             </p>
             <p>
                 {!terms.warranty_open
-                    ? `Anche la garanzia di 2 anni sui difetti è finita, il ${formatDate(terms.warranty_day)}.`
+                    ? t(
+                          'Anche la garanzia di 2 anni sui difetti è finita, il :day.',
+                          { day: formatDate(terms.warranty_day) },
+                      )
                     : terms.open
-                      ? `${terms.days} giorni per taglia o ripensamento. Per un difetto fino al ${formatDate(terms.warranty_day)}.`
-                      : `Si accetta solo un difetto, fino al ${formatDate(terms.warranty_day)}.`}
+                      ? tn(
+                            ':count giorno per taglia o ripensamento. Per un difetto fino al :day.|:count giorni per taglia o ripensamento. Per un difetto fino al :day.',
+                            terms.days,
+                            { day: formatDate(terms.warranty_day) },
+                        )
+                      : t('Si accetta solo un difetto, fino al :day.', {
+                            day: formatDate(terms.warranty_day),
+                        })}
             </p>
             {invoice && (
                 <p>
-                    C’è la fattura {invoice.label}: il reso crea una nota di
-                    credito.
+                    {t(
+                        'C’è la fattura :number: il reso crea una nota di credito.',
+                        { number: invoice.label },
+                    )}
                 </p>
             )}
         </div>
@@ -631,7 +674,7 @@ function Terms({ sale: { terms, invoice } }: { sale: ReturnableSale }) {
 
 CreateReturn.layout = {
     breadcrumbs: [
-        { title: 'Resi', href: index() },
-        { title: 'Nuovo reso', href: create() },
+        { title: t('Resi'), href: index() },
+        { title: t('Nuovo reso'), href: create() },
     ],
 };

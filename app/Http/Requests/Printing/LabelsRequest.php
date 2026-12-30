@@ -17,7 +17,10 @@ use Illuminate\Validation\Validator;
  */
 class LabelsRequest extends QuantitiesRequest
 {
-    protected const EMPTY = 'Scrivi quante etichette vuoi stampare.';
+    protected function emptyMessage(): string
+    {
+        return 'Scrivi quante etichette vuoi stampare.';
+    }
 
     /**
      * @return array<string, ValidationRule|array<mixed>|string>

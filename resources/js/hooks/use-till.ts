@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n';
 import { http, router } from '@inertiajs/react';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { close, customer, open, reprint, sell, show } from '@/routes/till';
@@ -155,8 +156,11 @@ export function useTill(
                 response && status === 422
                     ? (JSON.parse(response.data) as { message: string }).message
                     : status === 404
-                      ? `${what}: non c'è più.`
-                      : `${what}: operazione non riuscita. Controlla la connessione e il carrello, poi riprova.`,
+                      ? t(":what: non c'è più.", { what })
+                      : t(
+                            ':what: operazione non riuscita. Controlla la connessione e il carrello, poi riprova.',
+                            { what },
+                        ),
             );
 
             // La risposta può essersi persa dopo il salvataggio: si mostra il carrello vero.
@@ -266,22 +270,22 @@ export function useTill(
         dismissErrors: () => setErrors([]),
         refresh,
         scan: (code: string) =>
-            run(scan(registerId), `Codice ${code}`, { code }),
+            run(scan(registerId), t('Codice :code', { code }), { code }),
         add: (variantId: number) =>
             run(
                 add({ register: registerId, variant: variantId }),
-                'Articolo non aggiunto',
+                t('Articolo non aggiunto'),
             ),
         change: (variantId: number, change: 1 | -1) =>
             run(
                 update({ register: registerId, variant: variantId }),
-                'Quantità non cambiata',
+                t('Quantità non cambiata'),
                 { change },
             ),
         setQty: (variantId: number, qty: string) =>
             run(
                 update({ register: registerId, variant: variantId }),
-                'Quantità non cambiata',
+                t('Quantità non cambiata'),
                 { qty },
             ),
         remove: (variantId: number) => {
@@ -289,32 +293,34 @@ export function useTill(
 
             return run(
                 remove({ register: registerId, variant: variantId }),
-                'Riga non eliminata',
+                t('Riga non eliminata'),
             );
         },
         clear: () => {
             setAdded(null);
 
-            return run(clear(registerId), 'Carrello non svuotato');
+            return run(clear(registerId), t('Carrello non svuotato'));
         },
         suspend: () => {
             setAdded(null);
 
-            return run(suspend(registerId), 'Carrello non sospeso');
+            return run(suspend(registerId), t('Carrello non sospeso'));
         },
         resume: (cartId: number) => {
             setAdded(null);
 
             return run(
                 resume({ register: registerId, cart: cartId }),
-                'Carrello non ripreso',
+                t('Carrello non ripreso'),
             );
         },
         open: (openingCents: number) =>
             ask(
                 open(registerId),
                 { opening_cents: openingCents },
-                'Non si sa se la cassa è stata aperta: controlla la connessione e riprova.',
+                t(
+                    'Non si sa se la cassa è stata aperta: controlla la connessione e riprova.',
+                ),
             ),
         close: (session: TillSession, countedCents: number) =>
             ask(
@@ -323,7 +329,9 @@ export function useTill(
                     counted_cents: countedCents,
                     expected_cents: session.expected_cents,
                 },
-                'Non si sa se la cassa è stata chiusa: controlla la connessione e riprova.',
+                t(
+                    'Non si sa se la cassa è stata chiusa: controlla la connessione e riprova.',
+                ),
             ),
         sell: (
             payment: SalePayment &
@@ -334,32 +342,34 @@ export function useTill(
             return ask(
                 sell(registerId),
                 payment,
-                'La connessione è caduta e non si sa se la vendita è registrata. Premi di nuovo Incassa: se c’è già, non viene registrata due volte.',
+                t(
+                    'La connessione è caduta e non si sa se la vendita è registrata. Premi di nuovo Incassa: se c’è già, non viene registrata due volte.',
+                ),
             );
         },
         reprint: (saleId: number) =>
             ask(
                 reprint({ register: registerId, sale: saleId }),
                 {},
-                'Ristampa non riuscita: controlla la connessione e riprova.',
+                t('Ristampa non riuscita: controlla la connessione e riprova.'),
             ),
         checkCustomer: (form: CustomerForm) =>
             ask(
                 customer(),
                 form,
-                'Dati non controllati: controlla la connessione e riprova.',
+                t('Dati non controllati: controlla la connessione e riprova.'),
             ),
         reprintInvoice: (saleId: number) =>
             ask(
                 print({ register: registerId, sale: saleId }),
                 {},
-                'Ristampa non riuscita: controlla la connessione e riprova.',
+                t('Ristampa non riuscita: controlla la connessione e riprova.'),
             ),
         sendInvoice: (saleId: number, recipient: string) =>
             ask(
                 email({ register: registerId, sale: saleId }),
                 { email: recipient },
-                'Invio non riuscito: controlla la connessione e riprova.',
+                t('Invio non riuscito: controlla la connessione e riprova.'),
             ),
     };
 }

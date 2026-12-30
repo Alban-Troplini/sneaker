@@ -56,9 +56,9 @@ class ArticleController extends Controller
             'search' => $text,
             'problem' => match (true) {
                 $text === '' || ($isName && $products->total() > 0) => null,
-                $isName => "Nessun articolo trovato per \"{$text}\".",
-                ScanCode::isSale((string) $code) => "{$code} è il codice di una vendita, non di un articolo.",
-                default => "Nessun articolo con il codice {$code}.",
+                $isName => __('Nessun articolo trovato per ":searched".', ['searched' => $text]),
+                ScanCode::isSale((string) $code) => __(':code è il codice di una vendita, non di un articolo.', ['code' => $code]),
+                default => __('Nessun articolo con il codice :code.', ['code' => $code]),
             },
             'products' => $text === '' ? [] : $this->overview->products(new Collection($products->items())),
             'locations' => $this->overview->locations(),

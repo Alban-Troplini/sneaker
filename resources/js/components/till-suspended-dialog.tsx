@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n';
 import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -41,23 +42,23 @@ export function TillSuspendedDialog({
         <Dialog open={open} onOpenChange={change}>
             <DialogTrigger asChild>
                 <Button variant="outline" className="h-11">
-                    Sospesi
+                    {t('Sospesi')}
                     <Badge variant={carts.length > 0 ? 'default' : 'secondary'}>
                         {carts.length}
                     </Badge>
                 </Button>
             </DialogTrigger>
             <DialogContent className="max-h-[90svh] overflow-y-auto max-md:top-auto max-md:bottom-0 max-md:max-w-full max-md:translate-y-0 max-md:rounded-b-none">
-                <DialogTitle>Carrelli sospesi</DialogTitle>
+                <DialogTitle>{t('Carrelli sospesi')}</DialogTitle>
                 <DialogDescription>
-                    Si riprendono da tutte le casse.
+                    {t('Si riprendono da tutte le casse.')}
                     {hasCart &&
                         carts.length > 0 &&
-                        ' Se ne riprendi uno, quello aperto adesso va in sospeso da solo.'}
+                        ` ${t('Se ne riprendi uno, quello aperto adesso va in sospeso da solo.')}`}
                 </DialogDescription>
                 {carts.length === 0 ? (
                     <p className="py-6 text-center text-sm">
-                        Nessun carrello in sospeso.
+                        {t('Nessun carrello in sospeso.')}
                     </p>
                 ) : (
                     <ul className="flex flex-col gap-3">
@@ -88,7 +89,7 @@ export function TillSuspendedDialog({
                                         )
                                     }
                                 >
-                                    Riprendi
+                                    {t('Riprendi')}
                                 </Button>
                             </li>
                         ))}

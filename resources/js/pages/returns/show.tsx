@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { Printer } from 'lucide-react';
 import { useState } from 'react';
@@ -18,7 +19,7 @@ import { VariantName } from '@/components/variant-name';
 import { formatCents, formatDateTime } from '@/lib/format';
 import { paymentNames } from '@/lib/payments';
 import { describePrint } from '@/lib/printing';
-import { returnConditions, returnReasons } from '@/lib/returns';
+import { returnReasons } from '@/lib/returns';
 import { show as showInvoice } from '@/routes/invoices';
 import { index, reprint } from '@/routes/returns';
 import { show as showSale } from '@/routes/sales';
@@ -28,32 +29,33 @@ import type { ReturnDetail, ReturnLine } from '@/types';
 const columns: Column<ReturnLine>[] = [
     {
         key: 'name',
-        header: 'Articolo',
+        header: t('Articolo'),
         cell: (line) => <VariantName variant={line} withSize />,
     },
     {
         key: 'reason',
-        header: 'Motivo',
+        header: t('Motivo'),
         cell: (line) => (
             <>
                 <span className="block">{returnReasons[line.reason]}</span>
                 <span className="block text-xs text-muted-foreground">
-                    {returnConditions[line.condition]}, in{' '}
-                    {line.condition === 'vendibile' ? 'Negozio' : 'Difettosi'}
+                    {line.condition === 'vendibile'
+                        ? t('Vendibile, in Negozio')
+                        : t('Difettoso, in Difettosi')}
                 </span>
             </>
         ),
     },
     {
         key: 'price',
-        header: 'Prezzo pagato',
+        header: t('Prezzo pagato'),
         numeric: true,
         cell: (line) => formatCents(line.unit_price_cents),
     },
-    { key: 'qty', header: 'Pezzi', numeric: true, cell: (line) => line.qty },
+    { key: 'qty', header: t('Pezzi'), numeric: true, cell: (line) => line.qty },
     {
         key: 'total',
-        header: 'Importo',
+        header: t('Importo'),
         numeric: true,
         cell: (line) => formatCents(line.total_cents),
     },
@@ -85,11 +87,15 @@ export default function ShowReturn({
 
     return (
         <>
-            <Head title={`Reso ${record.code}`} />
+            <Head title={t('Reso :code', { code: record.code })} />
             <div className="flex flex-col gap-6 p-4 md:p-6">
                 <PageHeader
-                    title={`Reso ${record.code}`}
-                    description={`${formatDateTime(record.returned_at)}, ${record.register}, registrato da ${record.user}.`}
+                    title={t('Reso :code', { code: record.code })}
+                    description={t(':when, :register, registrato da :user.', {
+                        when: formatDateTime(record.returned_at),
+                        register: record.register,
+                        user: record.user,
+                    })}
                     actions={
                         <Button
                             size="lg"
@@ -108,33 +114,38 @@ export default function ShowReturn({
                         >
                             {printing ? <Spinner /> : <Printer />}
                             {record.receipt === null
-                                ? 'Stampa ricevuta'
-                                : 'Ristampa ricevuta'}
+                                ? t('Stampa ricevuta')
+                                : t('Ristampa ricevuta')}
                         </Button>
                     }
                 />
                 {exchange !== null && exchange.change_cents > 0 && (
                     <BigAmount
-                        label="Resto da dare"
+                        label={t('Resto da dare')}
                         amount={formatCents(exchange.change_cents)}
                         tone="success"
                     />
                 )}
                 <DataTable
+                    wide
                     columns={columns}
                     rows={record.lines}
                     rowKey={(line) => line.id}
-                    caption="Articoli resi"
+                    caption={t('Articoli resi')}
                 />
                 <div className="grid items-start gap-4 md:grid-cols-2">
-                    <Panel title={exchange === null ? 'Rimborso' : 'Cambio'}>
+                    <Panel
+                        title={exchange === null ? t('Rimborso') : t('Cambio')}
+                    >
                         <AmountRow
-                            label="Valore del reso"
+                            label={t('Valore del reso')}
                             amount={formatCents(record.total_cents)}
                         />
                         {exchange && (
                             <AmountRow
-                                label={`Nuova vendita ${exchange.code}`}
+                                label={t('Nuova vendita :code', {
+                                    code: exchange.code,
+                                })}
                                 amount={formatCents(exchange.total_cents)}
                             />
                         )}
@@ -143,10 +154,10 @@ export default function ShowReturn({
                                 strong
                                 label={
                                     record.difference_cents > 0
-                                        ? 'Il cliente ha pagato'
+                                        ? t('Il cliente ha pagato')
                                         : record.difference_cents < 0
-                                          ? 'Il cliente ha ricevuto'
-                                          : 'Alla pari'
+                                          ? t('Il cliente ha ricevuto')
+                                          : t('Alla pari')
                                 }
                                 amount={formatCents(
                                     Math.abs(record.difference_cents),
@@ -163,49 +174,54 @@ export default function ShowReturn({
                             ),
                         )}
                     </Panel>
-                    <Panel title="Vendite">
+                    <Panel title={t('Vendite')}>
                         <SaleLink
                             id={record.sale_id}
                             canOpen={canOpenSale}
                             detail={formatDateTime(record.sold_at)}
                         >
-                            Vendita {record.sale_code}
+                            {t('Vendita :code', { code: record.sale_code })}
                         </SaleLink>
                         {exchange && (
                             <SaleLink
                                 id={exchange.sale_id}
                                 canOpen={canOpenExchange}
-                                detail="Nata da questo cambio: si può rendere a sua volta."
+                                detail={t(
+                                    'Nata da questo cambio: si può rendere a sua volta.',
+                                )}
                             >
-                                Nuova vendita {exchange.code}
+                                {t('Nuova vendita :code', {
+                                    code: exchange.code,
+                                })}
                             </SaleLink>
                         )}
                         {exchange && canInvoiceExchange && canIssue && (
                             <p className="text-sm">
-                                La nuova vendita ha solo la ricevuta.{' '}
+                                {t('La nuova vendita ha solo la ricevuta.')}{' '}
                                 <Link
                                     href={createInvoice(exchange.sale_id)}
                                     className="inline-flex min-h-11 items-center text-primary underline underline-offset-4"
                                 >
-                                    Fai la fattura, solo per oggi
+                                    {t('Fai la fattura, solo per oggi')}
                                 </Link>
                             </p>
                         )}
                     </Panel>
-                    <Panel title="Ricevuta di reso">
+                    <Panel title={t('Ricevuta di reso')}>
                         <p className="text-sm wrap-anywhere">
                             {describePrint(record.receipt)}
                         </p>
                     </Panel>
                     {exchange && (
-                        <Panel title="Ricevuta della nuova vendita">
+                        <Panel title={t('Ricevuta della nuova vendita')}>
                             <p className="text-sm wrap-anywhere">
                                 {describePrint(exchange.receipt)}
                             </p>
                             {canOpenExchange && (
                                 <p className="text-sm text-muted-foreground">
-                                    Si ristampa dalla pagina della nuova
-                                    vendita.
+                                    {t(
+                                        'Si ristampa dalla pagina della nuova vendita.',
+                                    )}
                                 </p>
                             )}
                         </Panel>
@@ -216,10 +232,14 @@ export default function ShowReturn({
                         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                             <div className="min-w-0">
                                 <h2 className="text-lg font-semibold">
-                                    Nota di credito {note.label}
+                                    {t('Nota di credito :number', {
+                                        number: note.label,
+                                    })}
                                 </h2>
                                 <p className="text-sm text-muted-foreground">
-                                    Corregge la fattura {note.related_label}.
+                                    {t('Corregge la fattura :number.', {
+                                        number: note.related_label ?? '',
+                                    })}
                                     {canOpenNote && (
                                         <>
                                             {' '}
@@ -227,7 +247,7 @@ export default function ShowReturn({
                                                 href={showInvoice(note.id)}
                                                 className="inline-flex min-h-11 items-center text-primary underline underline-offset-4"
                                             >
-                                                Apri la nota
+                                                {t('Apri la nota')}
                                             </Link>
                                         </>
                                     )}
@@ -253,7 +273,7 @@ export default function ShowReturn({
                     </section>
                 )}
                 <p className="text-sm text-muted-foreground">
-                    Un reso registrato non si modifica e non si elimina.
+                    {t('Un reso registrato non si modifica e non si elimina.')}
                 </p>
             </div>
         </>
@@ -300,5 +320,5 @@ function SaleLink({
 }
 
 ShowReturn.layout = {
-    breadcrumbs: [{ title: 'Resi', href: index() }],
+    breadcrumbs: [{ title: t('Resi'), href: index() }],
 };

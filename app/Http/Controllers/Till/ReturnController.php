@@ -118,15 +118,15 @@ class ReturnController extends Controller
         }
 
         if (ScanCode::isSale($code)) {
-            throw new CartRefused("{$code} è il codice di una vendita: qui servono i nuovi articoli.");
+            throw new CartRefused(__(':code è il codice di una vendita: qui servono i nuovi articoli.', ['code' => $code]));
         }
 
         $variant = Variant::query()->with(['size', 'product.brand'])->where('qr_code', $code)->first()
-            ?? throw new CartRefused("Nessun articolo con il codice {$code}.");
+            ?? throw new CartRefused(__('Nessun articolo con il codice :code.', ['code' => $code]));
         $label = $variant->label();
 
         if (! $variant->active || ! $variant->product->active) {
-            throw new CartRefused("{$label['name']} {$label['color']} {$label['size']} è disattivato: non si può vendere.");
+            throw new CartRefused(__(':name :color :size è disattivato: non si può vendere.', ['name' => $label['name'], 'color' => $label['color'], 'size' => $label['size']]));
         }
 
         return response()->json(['item' => [
@@ -151,8 +151,8 @@ class ReturnController extends Controller
         $problems = $return->wasRecentlyCreated ? $this->deliver($return, $register, $user, $request, $emails) : [];
 
         Inertia::flash('toast', $problems === []
-            ? ['type' => 'success', 'message' => "Reso {$return->code} registrato."]
-            : ['type' => 'warning', 'message' => "Reso {$return->code} registrato, ma: ".implode(' ', $problems)]);
+            ? ['type' => 'success', 'message' => __('Reso :code registrato.', ['code' => $return->code])]
+            : ['type' => 'warning', 'message' => __('Reso :code registrato, ma: :problems', ['code' => $return->code, 'problems' => implode(' ', $problems)])]);
 
         return response()->json(['id' => $return->id, 'url' => route('returns.show', $return)]);
     }
@@ -197,8 +197,8 @@ class ReturnController extends Controller
         }
 
         Inertia::flash('toast', $problem === null
-            ? ['type' => 'success', 'message' => "Ricevuta mandata alla stampante {$job->printer()->value('name')}."]
-            : ['type' => 'error', 'message' => "Ricevuta non stampata. {$problem}"]);
+            ? ['type' => 'success', 'message' => __('Ricevuta mandata alla stampante :printer.', ['printer' => $job->printer()->value('name')])]
+            : ['type' => 'error', 'message' => __('Ricevuta non stampata. :problem', ['problem' => $problem])]);
 
         return to_route('returns.show', $return);
     }
@@ -211,16 +211,18 @@ class ReturnController extends Controller
         $code = ScanCode::normalize($text, ScanCode::SALE);
 
         if ($code === null) {
-            return [null, "\"{$text}\" non è un numero di vendita. Leggi il QR della ricevuta o scrivi il numero, per esempio S00000451."];
+            return [null, __('":text" non è un numero di vendita. Leggi il QR della ricevuta o scrivi il numero, per esempio S00000451.', ['text' => $text])];
         }
 
         if (! ScanCode::isSale($code)) {
-            return [null, "{$code} è il codice di un articolo: leggi il QR della ricevuta di vendita."];
+            return [null, __(':code è il codice di un articolo: leggi il QR della ricevuta di vendita.', ['code' => $code])];
         }
 
         $sale = Sale::query()->where('code', $code)->first();
 
-        return [$sale, $sale === null ? "Nessuna vendita con il codice {$code}. Controlla il numero sulla ricevuta." : null];
+        return $sale === null
+            ? [null, __('Nessuna vendita con il codice :code. Controlla il numero sulla ricevuta.', ['code' => $code])]
+            : [$sale, null];
     }
 
     /**
@@ -230,27 +232,27 @@ class ReturnController extends Controller
      */
     private function deliver(SaleReturn $return, Register $register, User $user, ReturnRequest $request, InvoiceMailService $emails): array
     {
-        $problems = [$this->attempt('ricevuta di reso', fn () => $this->prints->printReturn($return, $register, $user))];
+        $problems = [$this->attempt(fn () => $this->prints->printReturn($return, $register, $user), fn (string $reason) => __('ricevuta di reso non stampata. :reason', ['reason' => $reason]))];
         $new = $return->exchangeSale;
 
         if ($new !== null) {
-            $problems[] = $this->attempt('ricevuta della nuova vendita', fn () => $this->prints->printReceipt($new, $register, $user));
+            $problems[] = $this->attempt(fn () => $this->prints->printReceipt($new, $register, $user), fn (string $reason) => __('ricevuta della nuova vendita non stampata. :reason', ['reason' => $reason]));
         }
 
         $note = Gate::allows(Permission::IssueDocuments->value) ? $return->creditNote : null;
 
         if ($note !== null && $request->boolean('print_note')) {
-            $problems[] = $this->attempt('nota di credito', fn () => $this->prints->printInvoice($note, $register, $user));
+            $problems[] = $this->attempt(fn () => $this->prints->printInvoice($note, $register, $user), fn (string $reason) => __('nota di credito non stampata. :reason', ['reason' => $reason]));
         }
 
         $recipient = $note?->customer()->email;
 
         if ($note !== null && $recipient !== null && $request->boolean('email_note')) {
-            $problems[] = $this->attempt('email', function () use ($emails, $note, $recipient, $user): null {
+            $problems[] = $this->attempt(function () use ($emails, $note, $recipient, $user): null {
                 $emails->send($note, $recipient, $user);
 
                 return null;
-            }, 'non inviata');
+            }, fn (string $reason) => __('email non inviata. :reason', ['reason' => $reason]));
         }
 
         return array_values(array_filter($problems, fn (?string $problem) => $problem !== null));
@@ -258,8 +260,9 @@ class ReturnController extends Controller
 
     /**
      * @param  Closure(): (PrintJob|null)  $work
+     * @param  Closure(string): string  $message  cosa dire, con il motivo
      */
-    private function attempt(string $what, Closure $work, string $failed = 'non stampata'): ?string
+    private function attempt(Closure $work, Closure $message): ?string
     {
         try {
             $reason = $work()?->error;
@@ -267,9 +270,10 @@ class ReturnController extends Controller
             $reason = $refused->getMessage();
         } catch (Throwable $exception) {
             report($exception);
-            $reason = 'Errore dell\'app.';
+
+            return $message(__('Errore dell\'app.'));
         }
 
-        return $reason === null ? null : "{$what} {$failed}. {$reason}";
+        return $reason === null ? null : $message($reason);
     }
 }
