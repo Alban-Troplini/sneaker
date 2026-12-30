@@ -6,71 +6,77 @@ import { EmptyState } from '@/components/empty-state';
 import { PageHeader } from '@/components/page-header';
 import { Pagination } from '@/components/pagination';
 import { RowLink } from '@/components/row-link';
+import { count } from '@/lib/reports';
 import { show } from '@/routes/articles';
 import { index } from '@/routes/low-stock';
 import type { PaginationData, VariantLabel } from '@/types';
 
-type Level = VariantLabel & {
+type LowVariant = VariantLabel & {
     id: number;
     code: string;
-    location: string;
-    qty: number;
-    min_qty: number;
+    shop: number;
+    warehouse: number;
+    threshold: number;
 };
 
 type Props = {
-    levels: Level[];
+    variants: LowVariant[];
     pagination: PaginationData;
-    /** Falso se nessun articolo ha una soglia. */
-    has_thresholds: boolean;
+    /** Vuoto se nessun articolo ha una soglia. */
+    counts: { low: number; out: number } | null;
 };
 
-const columns: Column<Level>[] = [
+const columns: Column<LowVariant>[] = [
     {
         key: 'article',
         header: 'Articolo',
-        cell: (level) => (
+        cell: (variant) => (
             <RowLink
-                href={show(level.code)}
-                label={`${level.brand} ${level.name}`}
-                detail={`${level.color}, ${level.size}`}
+                href={show(variant.code)}
+                label={`${variant.brand} ${variant.name}`}
+                detail={`${variant.color}, ${variant.size}`}
                 action="Giacenza di"
             />
         ),
     },
-    { key: 'location', header: 'Sede', cell: ({ location }) => location },
     {
-        key: 'qty',
-        header: 'Pezzi',
+        key: 'shop',
+        header: 'In negozio',
         numeric: true,
-        cell: ({ qty }) => <span className="font-semibold">{qty}</span>,
+        cell: ({ shop }) => <span className="font-semibold">{shop}</span>,
     },
     {
-        key: 'min',
+        key: 'threshold',
         header: 'Soglia',
         numeric: true,
-        cell: ({ min_qty: min }) => min,
+        cell: ({ threshold }) => threshold,
+    },
+    {
+        key: 'warehouse',
+        header: 'In magazzino',
+        numeric: true,
+        cell: ({ warehouse }) => warehouse,
     },
 ];
 
-export default function LowStockIndex({
-    levels,
-    pagination,
-    has_thresholds: hasThresholds,
-}: Props) {
+export default function LowStockIndex({ variants, pagination, counts }: Props) {
     return (
         <>
             <Head title="Sotto scorta" />
             <div className="flex flex-col gap-6 p-4 md:p-6">
                 <PageHeader
                     title="Sotto scorta"
-                    description="Gli articoli di cui in una sede restano meno pezzi della soglia."
+                    description="Le taglie che in negozio hanno meno pezzi della soglia. La soglia si cambia nella categoria o nel prodotto."
                 />
-                {levels.length > 0 ? (
+                {counts && variants.length > 0 ? (
                     <>
+                        <p className="text-sm">
+                            {count(counts.low, 'taglia', 'taglie')}, di cui{' '}
+                            {counts.out} senza pezzi in negozio.
+                        </p>
                         <DataTable
                             columns={columns}
-                            rows={levels}
+                            rows={variants}
                             rowKey={({ id }) => id}
                             caption="Articoli sotto scorta"
                         />
@@ -80,14 +86,14 @@ export default function LowStockIndex({
                     <EmptyState
                         icon={PackageCheck}
                         title={
-                            hasThresholds
+                            counts
                                 ? 'Nessun articolo sotto scorta'
                                 : 'Nessuna soglia impostata'
                         }
                         description={
-                            hasThresholds
+                            counts
                                 ? undefined
-                                : 'Senza una soglia un articolo non è mai sotto scorta, neppure a zero.'
+                                : 'Scrivila in una categoria: vale per tutti i suoi prodotti.'
                         }
                     />
                 )}

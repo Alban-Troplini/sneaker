@@ -3,6 +3,7 @@ import { Star } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { FormActions } from '@/components/form-actions';
 import { FormField } from '@/components/form-field';
+import { MinStockField } from '@/components/min-stock-field';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -23,7 +24,10 @@ type Props = {
         name: string;
         parent_id: number | null;
         size_system_id: number;
+        min_stock: number | null;
     } | null;
+    /** La soglia proposta per una categoria principale nuova. */
+    defaultMinStock: number;
     parents: CategoryOption[];
     sizeSystems: SizeSystem[];
 };
@@ -33,6 +37,7 @@ const NO_PARENT = 'nessuna';
 
 export default function CategoryForm({
     category,
+    defaultMinStock,
     parents,
     sizeSystems,
 }: Props) {
@@ -40,6 +45,9 @@ export default function CategoryForm({
         name: category?.name ?? '',
         parent_id: category?.parent_id ? String(category.parent_id) : '',
         size_system_id: category ? String(category.size_system_id) : '',
+        min_stock: String(
+            (category ? category.min_stock : defaultMinStock) ?? '',
+        ),
     });
     const { permissions } = usePage().props.auth.user;
     const title = category?.name ?? 'Nuova categoria';
@@ -57,6 +65,13 @@ export default function CategoryForm({
             size_system_id:
                 data.size_system_id ||
                 (parent ? String(parent.size_system_id) : ''),
+            // Una sottocategoria nuova prende la soglia di sopra, se non se ne scrive una.
+            min_stock:
+                !category &&
+                parent &&
+                data.min_stock === String(defaultMinStock)
+                    ? ''
+                    : data.min_stock,
         });
     };
 
@@ -157,6 +172,20 @@ export default function CategoryForm({
                             </SelectContent>
                         </Select>
                     </FormField>
+
+                    <MinStockField
+                        value={data.min_stock}
+                        onChange={(value) => setData('min_stock', value)}
+                        inherited={
+                            data.parent_id
+                                ? (parents.find(
+                                      ({ id }) => String(id) === data.parent_id,
+                                  )?.min_stock ?? null)
+                                : undefined
+                        }
+                        from="categoria di sopra"
+                        error={errors.min_stock}
+                    />
 
                     <FormActions
                         submitLabel={category ? 'Salva' : 'Crea categoria'}

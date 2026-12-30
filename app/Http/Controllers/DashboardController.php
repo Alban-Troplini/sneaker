@@ -25,10 +25,10 @@ class DashboardController extends Controller
     /** Stampe e anomalie più vecchie restano nei loro elenchi, ma non serve più segnalarle. */
     private const RECENT_DAYS = 7;
 
-    public function __invoke(PrintService $prints, SalesReport $report, AnomalyReport $anomalies): Response
+    public function __invoke(PrintService $prints, SalesReport $report, AnomalyReport $anomalies, LowStock $lowStock): Response
     {
         return Inertia::render('dashboard', [
-            ...SalesReport::snapshot(function () use ($report, $anomalies): array {
+            ...SalesReport::snapshot(function () use ($report, $anomalies, $lowStock): array {
                 $today = ReportPeriod::of(ReportPeriodKind::Today);
                 $recent = ReportPeriod::between(now()->toImmutable()->subDays(self::RECENT_DAYS - 1), now()->toImmutable());
 
@@ -45,7 +45,7 @@ class DashboardController extends Controller
                             'old' => ! $session->opened_at->isToday(),
                         ]),
                     // Vuoto se nessun articolo ha una soglia: è diverso da zero.
-                    'low_stock' => LowStock::hasThresholds() ? LowStock::query()->count() : null,
+                    'low_stock' => $lowStock->counts(),
                     'anomalies' => [
                         ...$anomalies->counts($recent->range),
                         'closings' => $anomalies->cashDifferences($recent->range)['closings'],

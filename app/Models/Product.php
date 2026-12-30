@@ -29,6 +29,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $image_path
  * @property int $base_price_cents IVA inclusa
  * @property int $vat_rate
+ * @property int|null $min_stock soglia di sotto scorta; vuota vale quella della categoria, zero nessun avviso
  * @property bool $active
  * @property-read Brand $brand
  * @property-read Category $category
@@ -39,7 +40,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 #[Fillable([
     'name', 'brand_id', 'category_id', 'season', 'materials', 'description',
-    'image_path', 'vat_rate', 'active',
+    'image_path', 'vat_rate', 'min_stock', 'active',
 ])]
 class Product extends Model
 {
@@ -62,6 +63,7 @@ class Product extends Model
             'category_id' => 'integer',
             'base_price_cents' => 'integer',
             'vat_rate' => 'integer',
+            'min_stock' => 'integer',
             'active' => 'boolean',
         ];
     }

@@ -81,9 +81,26 @@ class CategoryTree
     }
 
     /**
+     * La soglia di sotto scorta che vale per una categoria: la sua o, se è vuota,
+     * quella della prima categoria di sopra che ne ha una.
+     */
+    public function minStock(int $id): ?int
+    {
+        foreach ($this->withAncestors($id) as $category) {
+            $own = $this->categories->get($category)?->min_stock;
+
+            if ($own !== null) {
+                return $own;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Scelte per i menu a tendina, in ordine di percorso.
      *
-     * @return list<array{id: int, path: string, size_system_id: int}>
+     * @return list<array{id: int, path: string, size_system_id: int, min_stock: int|null}>
      */
     public function options(): array
     {
@@ -92,6 +109,7 @@ class CategoryTree
                 'id' => $category->id,
                 'path' => $this->path($category->id),
                 'size_system_id' => $category->size_system_id,
+                'min_stock' => $this->minStock($category->id),
             ])
             ->sortBy('path', SORT_NATURAL | SORT_FLAG_CASE)
             ->all());

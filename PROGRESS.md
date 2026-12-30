@@ -2,7 +2,7 @@
 
 Specifiche: https://claude.ai/artifact/9fXsTV5FzrHeThonPA5Z31
 
-**Prossimo passo: tappa 16, Installazione.** Prima, decidere come impostare le soglie di sotto scorta (vedi Rimandato).
+**Prossimo passo: tappa 16, Installazione.**
 
 ## Tappe
 
@@ -319,7 +319,8 @@ I primi cinque si vedono con dati di esempio su `/componenti`, solo in sviluppo.
 - CSV (`CsvTable`): punto e virgola, virgola nei decimali, UTF-8 con BOM. Un testo che comincia con `=` o simili prende un apostrofo, altrimenti Excel lo eseguirebbe.
 - Resi per difetto: da `RatingStats`, solo con `ratings.manage`.
 - Dashboard: anomalie e stampe degli ultimi 7 giorni; una cassa aperta da un giorno prima si evidenzia.
-- Sotto scorta (`LowStock`): meno pezzi della soglia, in una sede; senza soglia mai.
+- Sotto scorta (`LowStock`, `/sotto-scorta` in Magazzino): una taglia che in negozio ha meno pezzi della soglia. La soglia (`min_stock`) è un numero solo per categoria e vale per ogni taglia; vuota vale quella di sopra, zero nessun avviso. Un prodotto può averne una sua. La migrazione mette 2 (scelta di Alban) sulle categorie principali e 2 è proposto per quelle nuove.
+- La soglia si calcola leggendo, non si copia: taglie aggiunte dopo e prodotti spostati seguono da soli. `stock_levels.min_qty`, previsto dalle specifiche, resta vuoto e non si usa. Contano solo gli articoli attivi con almeno un movimento: una taglia mai arrivata non è finita.
 - Grafici: `BarList`, barre fatte con Tailwind e il numero sempre scritto. Nessuna libreria nuova. `StatTile` è il riquadro con un numero. `DataTable` accetta `total` e `wide` (schede fino a 1280 px).
 - Nei test, `MakesReports` ha `assertReportMatches`: rifà i conti dai documenti e li confronta con report, venditori, margini e chiusure.
 - Tempi su MySQL 8.0, con 82.000 righe e 49.000 vendite in due anni: oggi 25 ms, mese 0,1 s, anno 0,75 s, due anni 1,1 s; margini di due anni 0,4 s; dashboard 30 ms. Da 4 a 16 query per pagina, quante che siano le vendite: un test lo controlla. Non servono indici nuovi.
@@ -334,7 +335,6 @@ I primi cinque si vedono con dati di esempio su `/componenti`, solo in sviluppo.
 - Tappa 16: nel backup va anche `storage/app/private/products`, non solo il database.
 - Tappa 16: utente MySQL dedicato con password al posto di `root`.
 - Tappa 16: attività pianificata per `app:clean-prints` e cartella di stampa sul server definitivo.
-- Da decidere: come impostare le soglie di sotto scorta (`stock_levels.min_qty`). Proposta: un numero solo per categoria, che vale per ogni taglia in negozio e per le sottocategorie, e che un prodotto può cambiare. Finché nessuno lo scrive, `/sotto-scorta` è vuota e la dashboard dice "Nessuna soglia impostata".
 - Consulente del lavoro, prima dell'apertura: regole sul controllo dei dipendenti per `/report/venditori`. Fino ad allora niente obiettivi, premi o classifiche.
 - Da decidere: prelievi e versamenti durante il giorno. Oggi chi toglie contanti dal cassetto trova una differenza alla chiusura.
 - Quando c'è la casella vera: scriverla in `/impostazioni`, inviare l'email di prova, provare una fattura e il recupero password.

@@ -77,6 +77,7 @@ return [
 
     'attributes' => [
         'name' => 'nome',
+        'min_stock' => 'soglia',
         'email' => 'email',
         'password' => 'password',
         'current_password' => 'password attuale',

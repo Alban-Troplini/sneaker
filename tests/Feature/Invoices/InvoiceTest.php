@@ -53,7 +53,7 @@ class InvoiceTest extends TestCase
         parent::setUp();
 
         $this->travelTo('2027-01-12 17:42:00');
-        $this->seller = User::factory()->create(['name' => 'Giulia']);
+        $this->seller = User::factory()->create(['name' => 'Giulia', 'email' => 'giulia@example.com']);
         $this->admin = User::factory()->admin()->create();
         $this->actingAs($this->seller);
         [$this->one, $this->two] = Register::query()->orderBy('id')->get()->all();

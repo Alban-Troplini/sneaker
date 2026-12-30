@@ -10,6 +10,7 @@ use App\Models\SizeSystem;
 use App\Services\PricingService;
 use App\Services\RatingService;
 use App\Support\CategoryTree;
+use App\Support\LowStock;
 use App\Support\PromotionScope;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
@@ -32,6 +33,7 @@ class CategoryController extends Controller
                     'path' => $tree->path($category->id),
                     'size_system' => $category->sizeSystem->name,
                     'products_count' => $category->products_count,
+                    'min_stock' => $tree->minStock($category->id),
                 ])
                 ->sortBy('path', SORT_NATURAL | SORT_FLAG_CASE)
                 ->values(),
@@ -55,7 +57,7 @@ class CategoryController extends Controller
     public function edit(Category $category): Response
     {
         return Inertia::render('categories/form', [
-            'category' => $category->only('id', 'name', 'parent_id', 'size_system_id'),
+            'category' => $category->only('id', 'name', 'parent_id', 'size_system_id', 'min_stock'),
             ...$this->formOptions($category),
         ]);
     }
@@ -117,6 +119,7 @@ class CategoryController extends Controller
         $excluded = $category === null ? [] : $tree->withDescendants($category->id);
 
         return [
+            'defaultMinStock' => LowStock::DEFAULT,
             'parents' => array_values(array_filter(
                 $tree->options(),
                 fn (array $option) => ! in_array($option['id'], $excluded, true),

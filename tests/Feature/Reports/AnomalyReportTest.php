@@ -7,11 +7,9 @@ use App\Models\Location;
 use App\Models\Product;
 use App\Models\Register;
 use App\Models\Sale;
-use App\Models\StockLevel;
 use App\Models\User;
 use App\Models\Variant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Concerns\ChecksStock;
 use Tests\Concerns\MakesReports;
@@ -98,27 +96,5 @@ class AnomalyReportTest extends TestCase
         $this->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page
             ->where('today.net_cents', 0)
             ->where('open_registers.0.old', true));
-    }
-
-    public function test_without_a_threshold_nothing_is_low_on_stock()
-    {
-        $this->sale(3);
-        $this->actingAs($this->admin);
-        $this->get(route('low-stock.index'))->assertInertia(fn (Assert $page) => $page
-            ->where('levels', [])
-            ->where('has_thresholds', false));
-
-        // Con una soglia di 2, due pezzi bastano e uno no.
-        DB::table('stock_levels')->update(['min_qty' => 2, 'qty' => 2]);
-        $this->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page->where('low_stock', 0));
-        StockLevel::query()->update(['qty' => 1]);
-        $this->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page->where('low_stock', 1));
-        $this->get(route('low-stock.index'))->assertInertia(fn (Assert $page) => $page
-            ->where('levels.0.name', 'Runner')
-            ->where('levels.0.qty', 1)
-            ->where('levels.0.min_qty', 2));
-
-        $this->shoe->product->forceFill(['active' => false])->save();
-        $this->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page->where('low_stock', null));
     }
 }

@@ -10,6 +10,7 @@ import {
     FolderTree,
     LayoutGrid,
     MonitorSmartphone,
+    PackageMinus,
     PackagePlus,
     Printer,
     ReceiptText,
@@ -47,6 +48,7 @@ import { index as categoriesIndex } from '@/routes/categories';
 import { index as closingsIndex } from '@/routes/closings';
 import { index as invoicesIndex } from '@/routes/invoices';
 import { create as labelsCreate } from '@/routes/labels';
+import { index as lowStockIndex } from '@/routes/low-stock';
 import { index as printersIndex } from '@/routes/printers';
 import { index as printsIndex } from '@/routes/prints';
 import { index as productsIndex } from '@/routes/products';
@@ -131,6 +133,12 @@ const menu: AppNavEntry[] = [
                 href: articlesIndex(),
                 icon: ScanLine,
                 permission: 'stock.view',
+            },
+            {
+                title: 'Sotto scorta',
+                href: lowStockIndex(),
+                icon: PackageMinus,
+                permission: 'reports.all',
             },
             {
                 title: 'Trasferimenti',

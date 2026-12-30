@@ -16,6 +16,8 @@ export type CategoryOption = {
     id: number;
     path: string;
     size_system_id: number;
+    /** La soglia di sotto scorta che vale lì, anche se viene da più sopra. */
+    min_stock: number | null;
 };
 
 export type ProductSummary = {
@@ -38,6 +40,8 @@ export type EditedProduct = {
     description: string | null;
     base_price_cents: number;
     vat_rate: number;
+    /** Vuota: vale quella della categoria. */
+    min_stock: number | null;
     active: boolean;
     photo_url: string | null;
 };

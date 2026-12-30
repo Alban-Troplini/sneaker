@@ -13,6 +13,8 @@ type Row = {
     path: string;
     size_system: string;
     products_count: number;
+    /** Vuota se né questa né quelle di sopra ne hanno una. */
+    min_stock: number | null;
 };
 
 const columns: Column<Row>[] = [
@@ -33,6 +35,12 @@ const columns: Column<Row>[] = [
         header: 'Prodotti',
         numeric: true,
         cell: (category) => category.products_count,
+    },
+    {
+        key: 'min_stock',
+        header: 'Soglia scorta',
+        numeric: true,
+        cell: (category) => category.min_stock || 'Nessuna',
     },
 ];
 

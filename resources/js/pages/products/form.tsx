@@ -5,6 +5,7 @@ import { EmptyState } from '@/components/empty-state';
 import { FormActions } from '@/components/form-actions';
 import { FormField } from '@/components/form-field';
 import InputError from '@/components/input-error';
+import { MinStockField } from '@/components/min-stock-field';
 import { PageHeader } from '@/components/page-header';
 import { PhotoField } from '@/components/photo-field';
 import { ProductLinks } from '@/components/product-links';
@@ -43,6 +44,7 @@ type ProductFormData = {
     description: string;
     base_price: string;
     vat_rate: string;
+    min_stock: string;
     active: boolean;
     photo: File | null;
     remove_photo: boolean;
@@ -120,6 +122,7 @@ function Fields({
         description: product?.description ?? '',
         base_price: product ? centsToInput(product.base_price_cents) : '',
         vat_rate: String(product?.vat_rate ?? vatRates[0]),
+        min_stock: String(product?.min_stock ?? ''),
         active: product?.active ?? true,
         photo: null,
         remove_photo: false,
@@ -260,6 +263,14 @@ function Fields({
                         </SelectContent>
                     </Select>
                 </FormField>
+
+                <MinStockField
+                    value={data.min_stock}
+                    onChange={(value) => setData('min_stock', value)}
+                    inherited={category?.min_stock ?? null}
+                    from="categoria"
+                    error={errors.min_stock}
+                />
 
                 <FormField
                     id="season"

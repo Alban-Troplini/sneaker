@@ -28,6 +28,7 @@ class ProductRequest extends FormRequest
             'description' => ['nullable', 'string', 'max:5000'],
             'base_price' => ['bail', 'required', 'string', new Price],
             'vat_rate' => ['required', 'integer', Rule::in(Product::VAT_RATES)],
+            'min_stock' => ['nullable', 'integer', 'between:0,999'],
             'active' => ['required', 'boolean'],
             // 2 MB è anche il limite predefinito di PHP: il browser riduce la foto prima dell'invio.
             'photo' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
@@ -69,6 +70,7 @@ class ProductRequest extends FormRequest
             'brand_id' => $this->integer('brand_id'),
             'category_id' => $this->integer('category_id'),
             'vat_rate' => $this->integer('vat_rate'),
+            'min_stock' => $this->filled('min_stock') ? $this->integer('min_stock') : null,
             'active' => $this->boolean('active'),
         ];
     }

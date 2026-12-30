@@ -29,6 +29,7 @@ class CategoryRequest extends FormRequest
             ],
             'parent_id' => ['nullable', 'integer', Rule::exists(Category::class, 'id')],
             'size_system_id' => ['required', 'integer', Rule::exists(SizeSystem::class, 'id')],
+            'min_stock' => ['nullable', 'integer', 'between:0,999'],
         ];
     }
 

@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Stock;
 
 use App\Http\Controllers\Controller;
-use App\Models\StockLevel;
+use App\Models\Variant;
 use App\Support\LowStock;
 use App\Support\PageLinks;
 use Inertia\Inertia;
@@ -16,30 +16,28 @@ class LowStockController extends Controller
 {
     private const PER_PAGE = 50;
 
-    public function __invoke(): Response
+    public function __invoke(LowStock $lowStock): Response
     {
-        $levels = LowStock::query()
-            ->join('variants', 'variants.id', '=', 'stock_levels.variant_id')
-            ->join('products', 'products.id', '=', 'variants.product_id')
+        $variants = $lowStock->query()
             ->join('sizes', 'sizes.id', '=', 'variants.size_id')
-            ->with(['location', 'variant.size', 'variant.product.brand'])
-            ->select('stock_levels.*')
+            ->with(['size', 'product.brand'])
             ->orderBy('products.name')
             ->orderBy('products.id')
             ->orderBy('variants.color')
             ->orderBy('sizes.sort_order')
-            ->orderBy('stock_levels.location_id')
             ->paginate(self::PER_PAGE);
 
         return Inertia::render('low-stock/index', [
-            'levels' => array_map(fn (StockLevel $level) => [
-                ...$level->only(['id', 'qty', 'min_qty']),
-                ...$level->variant->label(),
-                'code' => $level->variant->qr_code,
-                'location' => $level->location->name,
-            ], $levels->items()),
-            'pagination' => PageLinks::from($levels),
-            'has_thresholds' => LowStock::hasThresholds(),
+            'variants' => array_map(fn (Variant $variant) => [
+                'id' => $variant->id,
+                ...$variant->label(),
+                'code' => $variant->qr_code,
+                'shop' => (int) $variant->getAttribute('shop_qty'),
+                'warehouse' => (int) $variant->getAttribute('warehouse_qty'),
+                'threshold' => (int) $variant->getAttribute('threshold'),
+            ], $variants->items()),
+            'pagination' => PageLinks::from($variants),
+            'counts' => $lowStock->counts(),
         ]);
     }
 }

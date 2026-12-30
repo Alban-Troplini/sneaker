@@ -85,7 +85,7 @@ class ProductController extends Controller
             'product' => [
                 ...$product->only(
                     'id', 'name', 'brand_id', 'category_id', 'season', 'materials',
-                    'description', 'base_price_cents', 'vat_rate', 'active',
+                    'description', 'base_price_cents', 'vat_rate', 'min_stock', 'active',
                 ),
                 'photo_url' => $product->photoUrl(),
             ],

@@ -25,7 +25,7 @@ type Props = {
         old: boolean;
     }[];
     /** Vuoto se nessun articolo ha una soglia. */
-    low_stock: number | null;
+    low_stock: { low: number; out: number } | null;
     anomalies: {
         stock: number;
         inactive: number;
@@ -122,13 +122,13 @@ export default function Dashboard({
                     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                         <StatTile
                             label="Sotto scorta"
-                            value={lowStock ?? '–'}
-                            alert={(lowStock ?? 0) > 0}
+                            value={lowStock?.low ?? '–'}
+                            alert={(lowStock?.low ?? 0) > 0}
                             href={lowStockIndex()}
                         >
                             {lowStock === null
                                 ? 'Nessuna soglia impostata'
-                                : 'Taglie sotto la soglia'}
+                                : `Taglie sotto la soglia, ${lowStock.out} senza pezzi in negozio`}
                         </StatTile>
                         <StatTile
                             label={`Anomalie, ultimi ${anomalies.days} giorni`}

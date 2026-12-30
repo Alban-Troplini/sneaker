@@ -16,9 +16,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $name
  * @property int|null $parent_id
  * @property int $size_system_id
+ * @property int|null $min_stock soglia di sotto scorta; vuota vale quella di sopra, zero nessun avviso
  * @property-read SizeSystem $sizeSystem
  */
-#[Fillable(['name', 'parent_id', 'size_system_id'])]
+#[Fillable(['name', 'parent_id', 'size_system_id', 'min_stock'])]
 class Category extends Model
 {
     /** @use HasFactory<CategoryFactory> */
@@ -32,6 +33,7 @@ class Category extends Model
         return [
             'parent_id' => 'integer',
             'size_system_id' => 'integer',
+            'min_stock' => 'integer',
         ];
     }
 
