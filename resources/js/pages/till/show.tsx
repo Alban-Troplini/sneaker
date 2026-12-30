@@ -286,6 +286,7 @@ function Till({ registers, register, initial, shopId, invoicing }: TillProps) {
                     <ScanField
                         inputRef={field}
                         quietKeyboard
+                        continuousCamera
                         placeholder="Scansiona il QR o cerca"
                         onSearch={(text) => {
                             const code = scanCode(text);

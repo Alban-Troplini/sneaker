@@ -2,6 +2,7 @@ import { router } from '@inertiajs/react';
 import { Search } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent, RefObject } from 'react';
+import { CameraButton } from '@/components/camera-scanner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { index } from '@/routes/articles';
@@ -22,6 +23,8 @@ type Props = {
      * apre solo toccandolo.
      */
     quietKeyboard?: boolean;
+    /** La fotocamera resta aperta e legge un articolo dopo l'altro. */
+    continuousCamera?: boolean;
 };
 
 /**
@@ -36,15 +39,12 @@ export function ScanField({
     onSearch,
     inputRef,
     quietKeyboard = false,
+    continuousCamera = false,
 }: Props) {
     const [text, setText] = useState(searched);
     const [touched, setTouched] = useState(false);
 
-    const search = (event: FormEvent) => {
-        event.preventDefault();
-
-        const wanted = text.trim();
-
+    const search = (wanted: string) => {
         if (wanted === '') {
             return;
         }
@@ -59,7 +59,14 @@ export function ScanField({
     };
 
     return (
-        <form onSubmit={search} role="search" className="flex max-w-xl gap-2">
+        <form
+            onSubmit={(event: FormEvent) => {
+                event.preventDefault();
+                search(text.trim());
+            }}
+            role="search"
+            className="flex max-w-xl gap-2"
+        >
             <Input
                 ref={inputRef}
                 aria-label={label}
@@ -90,6 +97,11 @@ export function ScanField({
             >
                 <Search />
             </Button>
+            <CameraButton
+                continuous={continuousCamera}
+                onCode={search}
+                onClosed={() => inputRef?.current?.focus()}
+            />
         </form>
     );
 }

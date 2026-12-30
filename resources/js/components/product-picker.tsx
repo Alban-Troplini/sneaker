@@ -2,6 +2,7 @@ import { useHttp } from '@inertiajs/react';
 import { ChevronDown, ChevronRight, Plus, Search } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import { CameraButton } from '@/components/camera-scanner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -62,6 +63,8 @@ export function ProductPicker<Product extends Item>({
     /** L'ultima ricerca partita: se le risposte si incrociano vale quella. */
     const latest = useRef(0);
     const started = useRef<string | null>(null);
+    /** Le letture della fotocamera, una alla volta: così non se ne perde nessuna. */
+    const readings = useRef(Promise.resolve());
     const http = useHttp<Record<string, never>, Page<Product>>({});
 
     const load = async (cerca: string, pagina: number) => {
@@ -159,6 +162,14 @@ export function ProductPicker<Product extends Item>({
                         >
                             <Search />
                         </Button>
+                        <CameraButton
+                            continuous={onScan !== undefined}
+                            onCode={(code) => {
+                                readings.current = readings.current.then(() =>
+                                    load(code, 1),
+                                );
+                            }}
+                        />
                     </div>
                 </>
             )}
