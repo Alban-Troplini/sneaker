@@ -353,16 +353,16 @@ I primi cinque si vedono con dati di esempio su `/componenti`, solo in sviluppo.
 
 Da iniziare dopo l'installazione e la prova generale della tappa 16.
 
-- Richiesta di Alban: italiano, inglese e albanese in tutta la piattaforma, per chi lavora.
+- Richiesta di Alban: italiano e albanese in tutta la piattaforma, per chi lavora. L'inglese per ora no: la struttura deve permettere di aggiungerlo dopo con un solo file.
 - Anche fatture, note di credito ed etichette escono nella lingua scelta da chi le crea (richiesta di Alban). Ricevute ed email con la fattura: da confermare, la proposta è la stessa regola.
 - La lingua si salva sulla fattura all'emissione, come gli altri suoi dati: ristampa, email e nota di credito usano quella, anche se le chiede un collega con un'altra lingua. Per le etichette si salva in `print_jobs`, così ripetendo la stampa non cambia. Le fatture già emesse restano in italiano.
-- Commercialista, prima di usarle: fatture in inglese o albanese, e scritte delle etichette viste dai clienti, che in Italia di norma devono esserci almeno in italiano.
+- Commercialista, prima di usarle: fatture in albanese, e scritte delle etichette viste dai clienti, che in Italia di norma devono esserci almeno in italiano.
 - Restano in italiano anche i dati scritti a mano (prodotti, categorie, note), i comandi `artisan`, le istruzioni e i nomi delle colonne nel database.
-- Proposta: lingua salvata su ogni utente, così vale su qualunque cassa; nella pagina del PIN e in quella di accesso un pulsante IT / EN / SQ. L'italiano è la lingua di partenza e quella usata se manca una traduzione.
+- Proposta: lingua salvata su ogni utente, così vale su qualunque cassa; nella pagina del PIN e in quella di accesso un pulsante IT / SQ. L'italiano è la lingua di partenza e quella usata se manca una traduzione.
 - Stima del 30/12/2026: circa 1.100 testi in `resources/js` e 180 messaggi in `app`, oggi scritti direttamente nel codice. `lang/it` ha solo i messaggi di Laravel.
 - Da dividere: 1) struttura, scelta della lingua e pagine del venditore; 2) pagine dell'amministratore; 3) messaggi del server, date e importi, rilettura.
 - Un test deve segnalare le chiavi che mancano in una lingua. I test di oggi controllano i testi in italiano e devono restare validi.
-- Attenzione: motivi e causali salvati nel database (per esempio "Inventario del …") sono testo già scritto; CSV da decidere; i testi in albanese e inglese sono più lunghi o più corti, quindi le schermate vanno ricontrollate a 375, 768 e 1280 px in tutte e tre le lingue.
+- Attenzione: motivi e causali salvati nel database (per esempio "Inventario del …") sono testo già scritto; CSV da decidere; i testi in albanese sono spesso più lunghi, quindi le schermate vanno ricontrollate a 375, 768 e 1280 px in tutte e due le lingue.
 - Da chiarire: chi, di madrelingua, rilegge l'albanese prima che lo usino i venditori.
 
 ## Rimandato
