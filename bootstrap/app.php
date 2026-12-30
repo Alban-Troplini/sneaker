@@ -20,6 +20,9 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 
+        // In produzione si risponde solo all'indirizzo di APP_URL: i link delle email nascono da lì.
+        $middleware->trustHosts(at: fn () => ['^'.preg_quote((string) parse_url((string) config('app.url'), PHP_URL_HOST)).'$'], subdomains: false);
+
         // La pagina iniziale dipende dal ruolo: la sceglie la rotta "home".
         $middleware->redirectUsersTo('/');
 

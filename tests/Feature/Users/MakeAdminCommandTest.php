@@ -36,6 +36,17 @@ class MakeAdminCommandTest extends TestCase
         $this->assertTrue($user->role->isAdmin());
     }
 
+    public function test_a_lost_password_is_replaced_only_when_asked()
+    {
+        $user = User::factory()->admin()->create();
+
+        $this->artisan('app:admin', ['email' => $user->email, '--password' => true])
+            ->expectsQuestion('Password', 'una-password-nuova')
+            ->assertSuccessful();
+
+        $this->assertTrue(Hash::check('una-password-nuova', (string) $user->refresh()->password));
+    }
+
     public function test_it_rejects_an_invalid_email()
     {
         $this->artisan('app:admin', ['email' => 'capo'])->assertFailed();

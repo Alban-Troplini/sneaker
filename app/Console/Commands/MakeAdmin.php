@@ -18,7 +18,7 @@ use function Laravel\Prompts\text;
  * La registrazione pubblica non esiste: il primo accesso di una nuova
  * installazione, o il recupero di un accesso perso, passa da qui.
  */
-#[Signature('app:admin {email : Email dell\'amministratore}')]
+#[Signature('app:admin {email : Email dell\'amministratore} {--password : Scrive una password nuova, se quella di prima è persa}')]
 #[Description('Crea un amministratore, o rende amministratore un utente esistente')]
 class MakeAdmin extends Command
 {
@@ -38,7 +38,7 @@ class MakeAdmin extends Command
             $user->name = text(label: 'Nome', required: true);
         }
 
-        if ($user->password === null) {
+        if ($user->password === null || $this->option('password')) {
             $user->password = password(
                 label: 'Password',
                 required: true,

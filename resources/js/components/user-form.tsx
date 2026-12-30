@@ -107,7 +107,7 @@ export function UserForm({
                 hint={
                     hasPin
                         ? 'Lascia vuoto per tenere quello attuale'
-                        : 'Da 4 a 6 cifre'
+                        : '6 cifre'
                 }
                 error={errors.pin}
             >

@@ -81,6 +81,50 @@ class PinLoginTest extends TestCase
         $this->assertAuthenticatedAs($seller);
     }
 
+    public function test_each_block_lasts_longer_and_a_new_pin_removes_it()
+    {
+        $seller = User::factory()->pinOnly('4821')->create();
+        $try = fn (string $pin) => $this->post(route('pin.store'), ['user_id' => $seller->id, 'pin' => $pin]);
+
+        foreach ([60, 300, 900, 900] as $seconds) {
+            foreach (range(1, 5) as $attempt) {
+                $try('0000')->assertSessionHasErrors(['pin' => 'Il PIN non è corretto.']);
+            }
+
+            $this->travel($seconds - 2)->seconds();
+            $try('4821')->assertSessionHasErrors('pin');
+            $this->assertGuest();
+            $this->travel(3)->seconds();
+        }
+
+        foreach (range(1, 5) as $attempt) {
+            $try('0000');
+        }
+
+        $this->actingAs(User::factory()->admin()->create())->put(route('users.update', $seller), [
+            'name' => $seller->name, 'role_id' => $seller->role_id, 'email' => '', 'password' => '', 'pin' => '736251', 'active' => true,
+        ])->assertSessionHasNoErrors();
+        $this->post(route('pin.change'));
+        $try('736251');
+        $this->assertAuthenticatedAs($seller);
+    }
+
+    public function test_the_password_confirmed_at_the_till_expires_after_a_quarter_of_an_hour_of_inactivity()
+    {
+        $admin = User::factory()->admin()->withPin('4821')->create();
+        $this->post(route('pin.store'), ['user_id' => $admin->id, 'pin' => '4821']);
+        $this->post(route('password.confirm.store'), ['password' => 'password']);
+        $this->get(route('users.index'))->assertOk();
+
+        // Chi lavora non viene interrotto; dopo un quarto d'ora fermo sì.
+        $this->travel(10)->minutes();
+        $this->get(route('users.index'))->assertOk();
+        $this->travel(10)->minutes();
+        $this->get(route('users.index'))->assertOk();
+        $this->travel(16)->minutes();
+        $this->get(route('users.index'))->assertRedirect(route('password.confirm'));
+    }
+
     public function test_admin_who_entered_with_the_pin_must_confirm_the_password()
     {
         $admin = User::factory()->admin()->withPin('4821')->create();

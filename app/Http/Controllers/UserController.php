@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\Auth\PinLoginRequest;
 use App\Http\Requests\Users\UserRequest;
 use App\Models\Role;
 use App\Models\User;
@@ -53,6 +54,11 @@ class UserController extends Controller
     public function update(UserRequest $request, User $user): RedirectResponse
     {
         $user->update($request->attributesToSave());
+
+        // Un PIN nuovo toglie anche il blocco per troppi errori.
+        if ($request->filled('pin')) {
+            PinLoginRequest::unlock($user->id);
+        }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => "Utente {$user->name} aggiornato."]);
 

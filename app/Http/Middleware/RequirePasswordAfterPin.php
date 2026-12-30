@@ -24,6 +24,14 @@ class RequirePasswordAfterPin extends RequirePassword
 
         abort_if($request->user()?->password === null, 403);
 
+        // Il tempo va passato qui: Laravel lo legge dalla configurazione solo per la sua classe.
+        $passwordTimeoutSeconds ??= config()->integer('auth.password_timeout');
+
+        // Conta l'inattività: chi sta lavorando non viene interrotto a metà di un modulo.
+        if (! $this->shouldConfirmPassword($request, $passwordTimeoutSeconds)) {
+            $request->session()->passwordConfirmed();
+        }
+
         return parent::handle($request, $next, $redirectToRoute, $passwordTimeoutSeconds);
     }
 

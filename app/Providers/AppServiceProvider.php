@@ -58,13 +58,13 @@ class AppServiceProvider extends ServiceProvider
             app()->isProduction(),
         );
 
+        // Senza `uncompromised`: chiederebbe a un sito esterno, che dal server non si raggiunge.
         Password::defaults(fn (): ?Password => app()->isProduction()
             ? Password::min(12)
                 ->mixedCase()
                 ->letters()
                 ->numbers()
                 ->symbols()
-                ->uncompromised()
             : null,
         );
     }

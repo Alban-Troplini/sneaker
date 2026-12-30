@@ -60,7 +60,7 @@ class UserManagementTest extends TestCase
 
     public function test_admin_creates_a_seller_with_only_a_pin()
     {
-        $this->post(route('users.store'), $this->data(changes: ['pin' => '4821']))
+        $this->post(route('users.store'), $this->data(changes: ['pin' => '482913']))
             ->assertSessionHasNoErrors()
             ->assertRedirect(route('users.index'));
 
@@ -68,25 +68,25 @@ class UserManagementTest extends TestCase
 
         $this->assertNull($seller->email);
         $this->assertNull($seller->password);
-        $this->assertNotSame('4821', $seller->pin_hash);
-        $this->assertTrue(Hash::check('4821', (string) $seller->pin_hash));
+        $this->assertNotSame('482913', $seller->pin_hash);
+        $this->assertTrue(Hash::check('482913', (string) $seller->pin_hash));
     }
 
     public function test_seller_needs_a_pin_and_admin_needs_email_and_password()
     {
         $this->post(route('users.store'), $this->data())->assertSessionHasErrors(['pin']);
         $this->post(route('users.store'), $this->data(Role::ADMIN))->assertSessionHasErrors(['email', 'password']);
-        $this->post(route('users.store'), $this->data(changes: ['pin' => '4821', 'password' => 'una-password']))
+        $this->post(route('users.store'), $this->data(changes: ['pin' => '482913', 'password' => 'una-password']))
             ->assertSessionHasErrors(['email']);
         $this->post(route('users.store'), $this->data(changes: ['pin' => '12a4']))->assertSessionHasErrors(['pin']);
-        $this->post(route('users.store'), $this->data(changes: ['pin' => '123']))->assertSessionHasErrors(['pin']);
+        $this->post(route('users.store'), $this->data(changes: ['pin' => '4821']))->assertSessionHasErrors(['pin']);
 
         $this->assertDatabaseCount('users', 1);
     }
 
     public function test_empty_password_and_pin_are_kept_on_update()
     {
-        $seller = User::factory()->withPin('4821')->create();
+        $seller = User::factory()->withPin('482913')->create();
 
         $this->put(route('users.update', $seller), $this->data(changes: ['email' => $seller->email]))
             ->assertSessionHasNoErrors();
@@ -94,7 +94,7 @@ class UserManagementTest extends TestCase
         $seller->refresh();
 
         $this->assertSame('Giulia', $seller->name);
-        $this->assertTrue(Hash::check('4821', (string) $seller->pin_hash));
+        $this->assertTrue(Hash::check('482913', (string) $seller->pin_hash));
         $this->assertTrue(Hash::check('password', (string) $seller->password));
     }
 
@@ -131,7 +131,7 @@ class UserManagementTest extends TestCase
     {
         $this->put(route('users.update', $this->admin), $this->data(changes: [
             'email' => $this->admin->email,
-            'pin' => '4821',
+            'pin' => '482913',
             'active' => false,
         ]))->assertSessionHasErrors(['role_id', 'active']);
 

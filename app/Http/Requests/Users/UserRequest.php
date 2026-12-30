@@ -59,7 +59,7 @@ class UserRequest extends FormRequest
                 Rule::requiredIf(! $isAdmin && ! $hasPin),
                 'nullable',
                 'string',
-                'digits_between:4,6',
+                'digits:6',
             ],
             'active' => ['required', 'boolean'],
         ];
