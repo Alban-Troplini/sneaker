@@ -23,6 +23,7 @@ Specifiche: https://claude.ai/artifact/9fXsTV5FzrHeThonPA5Z31
 - [x] 14. Rating
 - [x] 15. Report
 - [ ] 16. Installazione
+- [ ] 17. Lingue
 
 ## Come lavorare
 
@@ -347,6 +348,19 @@ I primi cinque si vedono con dati di esempio su `/componenti`, solo in sviluppo.
 - Nei test, `LivesADay` è una giornata intera, `UsesServerFolders` cartelle e `.env` finti. `RestoreTest` gira solo con MySQL: `DB_CONNECTION=mysql DB_DATABASE=sneaker_test php artisan test`, con `mysqldump` nel PATH. Con SQLite risulta saltato.
 - Provato su Linux con Apache, PHP 8.4 a thread, HTTPS e MySQL 8.4: tre casse che vendono durante due backup, poi ripristino; MySQL ucciso e Apache riavviato durante le vendite; aggiornamento, interruzione a metà e ritorno indietro; schermate a 375, 768 e 1280 px.
 - **Non provato**: tutto ciò che è di Windows (`installa.ps1`, servizi, attività, permessi, firewall, condivisione, riavvio), i certificati e la fotocamera su un Android vero, la chiavetta, la stampa su carta, il lettore 2D, la casella email vera, il CSV in Excel.
+
+## Lingue (tappa 17, da fare)
+
+Da iniziare dopo l'installazione e la prova generale della tappa 16.
+
+- Richiesta di Alban: italiano, inglese e albanese in tutta la piattaforma, per chi lavora. Niente per i clienti: ricevute, fatture, etichette ed email restano in italiano, qualunque lingua usi chi le stampa.
+- Restano in italiano anche i dati scritti a mano (prodotti, categorie, note), i comandi `artisan`, le istruzioni e i nomi delle colonne nel database.
+- Proposta: lingua salvata su ogni utente, così vale su qualunque cassa; nella pagina del PIN e in quella di accesso un pulsante IT / EN / SQ. L'italiano è la lingua di partenza e quella usata se manca una traduzione.
+- Stima del 30/12/2026: circa 1.100 testi in `resources/js` e 180 messaggi in `app`, oggi scritti direttamente nel codice. `lang/it` ha solo i messaggi di Laravel.
+- Da dividere: 1) struttura, scelta della lingua e pagine del venditore; 2) pagine dell'amministratore; 3) messaggi del server, date e importi, rilettura.
+- Un test deve segnalare le chiavi che mancano in una lingua. I test di oggi controllano i testi in italiano e devono restare validi.
+- Attenzione: motivi e causali salvati nel database (per esempio "Inventario del …") sono testo già scritto; CSV da decidere; i testi in albanese e inglese sono più lunghi o più corti, quindi le schermate vanno ricontrollate a 375, 768 e 1280 px in tutte e tre le lingue.
+- Da chiarire: chi, di madrelingua, rilegge l'albanese prima che lo usino i venditori.
 
 ## Rimandato
 
