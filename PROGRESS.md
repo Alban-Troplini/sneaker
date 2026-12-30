@@ -2,7 +2,7 @@
 
 Specifiche: https://claude.ai/artifact/9fXsTV5FzrHeThonPA5Z31
 
-**Prossimo passo: tappa 16, Installazione.**
+**Prossimo passo: installare il server vero e fare la prova generale (`ISTRUZIONI-SERVER.md`, `PROVA-GENERALE.md`).** Il codice della tappa 16 è pronto; la tappa si chiude quando Alban ha ripristinato un backup e completato la giornata sui dispositivi veri.
 
 ## Tappe
 
@@ -64,8 +64,8 @@ I primi cinque si vedono con dati di esempio su `/componenti`, solo in sviluppo.
 - Permessi in `app/Enums/Permission.php` e, per l'interfaccia, in `resources/js/types/auth.ts`: vanno tenuti uguali. Nelle rotte si usa `can:`, nel codice `Gate::allows()`.
 - Un permesso nuovo per il venditore si aggiunge al ruolo con una migrazione.
 - Le pagine dell'amministratore vanno nel gruppo con `RequirePasswordAfterPin` di `routes/web.php`: chi entra con il PIN deve prima confermare la password.
-- L'amministratore ha sempre email e password, il PIN è facoltativo. Il venditore ha sempre un PIN da 4 a 6 cifre; email e password sono facoltative.
-- PIN: 5 tentativi al minuto per persona, da qualunque dispositivo. La pagina `/pin` mostra i nomi degli utenti attivi con PIN a chi è nella rete del negozio.
+- L'amministratore ha sempre email e password, il PIN è facoltativo. Il venditore ha sempre un PIN (6 cifre dalla tappa 16); email e password sono facoltative.
+- PIN: 5 tentativi per persona, da qualunque dispositivo, poi un blocco che si allunga (tappa 16). La pagina `/pin` mostra i nomi degli utenti attivi con PIN a chi è nella rete del negozio.
 - Un utente disattivato viene scollegato alla richiesta successiva. Nessuno può disattivare sé stesso o cambiarsi ruolo.
 - `/` porta l'amministratore alla dashboard e il venditore alla cassa (tappa 9).
 
@@ -227,7 +227,7 @@ I primi cinque si vedono con dati di esempio su `/componenti`, solo in sviluppo.
 
 - Senza coda accesa le email restano in attesa. Vendite, fatture e stampe funzionano lo stesso.
 - In sviluppo: `php artisan queue:work` in un terminale aperto. Dopo aver cambiato il codice va riavviata: `php artisan queue:restart`, poi di nuovo il comando.
-- Sul server definitivo, un'attività pianificata di Windows ogni minuto, da creare in un prompt come amministratore: `schtasks /create /tn "Sneaker coda" /sc minute /mo 1 /ru SYSTEM /tr "C:\percorso\php.exe C:\percorso\sneaker\artisan queue:work --max-time=3600"`. Se la coda è già accesa Windows non ne avvia un'altra; se si ferma, riparte entro un minuto, anche dopo un riavvio.
+- Sul server la crea `installa.ps1` (tappa 16): un'attività pianificata di Windows ogni minuto. Se la coda è già accesa Windows non ne avvia un'altra; se si ferma, riparte entro un minuto, anche dopo un riavvio.
 
 ## Resi e cambi (tappa 12)
 
@@ -328,20 +328,34 @@ I primi cinque si vedono con dati di esempio su `/componenti`, solo in sviluppo.
 - Provato su MySQL 8.0: 900 operazioni a caso su tre casse in 19 giorni, due volte, e tre casse che vendono, rendono, cambiano e chiudono mentre altri processi leggono il report. Sempre uguali al centesimo.
 - Mancano la prova del CSV in un Excel vero e quella su un tablet e un telefono veri.
 
+## Installazione (tappa 16)
+
+- Istruzioni per Alban in `ISTRUZIONI-SERVER.md`, lista delle prove in `PROVA-GENERALE.md`. Nella dashboard l'avviso rimanda alla voce Backup.
+- Server: Windows 11, Apache con PHP 8.4 Thread Safe dentro, MySQL 8.4 LTS. Indirizzo di partenza `192.168.1.10`. Niente Herd o XAMPP. Script in `deploy/server`; `deploy/crea-pacchetto.ps1` gira sul PC. Gli script sono in UTF-8 con BOM: senza, Windows PowerShell sbaglia gli accenti.
+- Apache e attività girano come `LOCAL SERVICE` (non `SYSTEM`, scritto nella sezione Coda): negli script si usa la sigla `S-1-5-19`, perché il nome cambia con la lingua di Windows.
+- L'utente MySQL `sneaker` ha solo SELECT, INSERT, UPDATE e DELETE su `sneaker%`. Migrazioni, ripristino e apertura chiedono ogni volta la password di `root` (`AsksRootPassword`), che non si salva: sul server si usa `app:migrate`, mai `migrate`.
+- Comandi: `app:install`, `app:migrate`, `app:backup`, `app:restore`, `app:check-data`, `app:open-shop`, `app:certificate`; `app:admin --password` cambia una password persa.
+- `BackupService` è l'unico punto che crea, apre ed elimina i backup: ZIP AES-256 con database, foto, `.env` e i numeri del negozio. `mysqldump --single-transaction` non blocca le casse. Il file si rilegge subito. Senza `DROP TABLE`: può solo riempire un database vuoto.
+- Copie: tutte per 30 giorni, poi l'ultima del mese per 12 mesi. `BACKUP_COPIES` accetta più cartelle, ne basta una collegata.
+- `BackupStatus` è un file (`storage/app/backup.json`), non una tabella: resta vero dopo un ripristino e con MySQL fermo. Avviso dopo 36 ore, solo a chi ha `settings.manage`.
+- `RestoreService` ripristina sempre in un database nuovo `sneaker_AAAAMMGG_HHMMSS`. Per usarlo si scrive il suo nome: cambia `DB_DATABASE` nel `.env`, quello di prima resta.
+- `ShopOpeningService` elenca ogni tabella in `KEPT`, `CATALOG` o `CLEARED`: **una tabella nuova va messa lì**, altrimenti un test fallisce. Dopo l'apertura `opened_at` in `settings` fa rifiutare il comando per sempre.
+- Certificato: `ShopCertificate`. L'autorità può firmare solo indirizzi di reti private. Il nome del certificato non deve sembrare un indirizzo, altrimenti non è valido.
+- Fotocamera: `CameraButton` in `ScanField` e `ProductPicker`. Usa `BarcodeDetector` di Chrome su Android, nessuna libreria (scelta: niente iPhone in negozio). Dove manca il pulsante non compare. Lo stesso codice conta di nuovo solo dopo 1,2 secondi fuori dall'inquadratura. Ruotando il telefono oltre i 768 px la finestra si chiude; il carrello resta.
+- Sicurezza: PIN nuovi di 6 cifre (quelli da 4 valgono finché non si cambiano); ogni 5 errori blocco di 1, 5 e poi 15 minuti, tolto da un PIN nuovo; password dopo il PIN chiesta di nuovo dopo 15 minuti fermi. Prima `auth.password_timeout` veniva ignorato e valevano sempre 3 ore. Tolto `uncompromised`, che chiedeva a un sito esterno. In produzione l'app risponde solo all'indirizzo di `APP_URL`.
+- Pagina d'errore `errors/500` in italiano: si vede anche con MySQL spento.
+- Nei test, `LivesADay` è una giornata intera, `UsesServerFolders` cartelle e `.env` finti. `RestoreTest` gira solo con MySQL: `DB_CONNECTION=mysql DB_DATABASE=sneaker_test php artisan test`, con `mysqldump` nel PATH. Con SQLite risulta saltato.
+- Provato su Linux con Apache, PHP 8.4 a thread, HTTPS e MySQL 8.4: tre casse che vendono durante due backup, poi ripristino; MySQL ucciso e Apache riavviato durante le vendite; aggiornamento, interruzione a metà e ritorno indietro; schermate a 375, 768 e 1280 px.
+- **Non provato**: tutto ciò che è di Windows (`installa.ps1`, servizi, attività, permessi, firewall, condivisione, riavvio), i certificati e la fotocamera su un Android vero, la chiavetta, la stampa su carta, il lettore 2D, la casella email vera, il CSV in Excel.
+
 ## Rimandato
 
+- Prima dell'apertura: gruppo di continuità (server, router, cassa), seconda chiavetta da tenere a casa, Wi-Fi separato per i clienti.
+- Con la rete definitiva: confermare l'indirizzo del server, oppure `rinnova-certificato.ps1 -Indirizzo`.
 - Appena si conoscono: modelli e formati veri delle stampanti, da scrivere in `/stampanti`, e chi sviluppa il servizio di stampa.
-- Tappa 16: scansione con la fotocamera del telefono. Il browser la permette solo in HTTPS, quindi si prova davvero alla tappa 16.
-
-- Tappa 16: nel backup va anche `storage/app/private/products`, non solo il database.
-- Tappa 16: utente MySQL dedicato con password al posto di `root`.
-- Tappa 16: attività pianificata per `app:clean-prints` e cartella di stampa sul server definitivo.
 - Consulente del lavoro, prima dell'apertura: regole sul controllo dei dipendenti per `/report/venditori`. Fino ad allora niente obiettivi, premi o classifiche.
 - Da decidere: prelievi e versamenti durante il giorno. Oggi chi toglie contanti dal cassetto trova una differenza alla chiusura.
 - Quando c'è la casella vera: scriverla in `/impostazioni`, inviare l'email di prova, provare una fattura e il recupero password.
 - Commercialista, prima dell'apertura: nota di credito e ricevuta di reso, regime fiscale, dicitura di cortesia, fattura chiesta dopo la ricevuta. In regime forfettario la fattura va rifatta senza IVA.
-- Tappa 16: `php artisan view:clear` a ogni aggiornamento del server, altrimenti la parte di solo testo delle email può restare vecchia.
-- Tappa 16: partire da un database senza vendite e fatture di prova, altrimenti la numerazione non comincia da 1.
-- Tappa 16: attività pianificata per la coda (comandi nella sezione Fatture). La `APP_KEY` va conservata con il backup: senza, la password della casella non si legge più e va riscritta.
 - Da decidere: etichette stampate la sera prima con il prezzo di una promozione che comincia domani. Oggi si stampa solo il prezzo di adesso.
 - Con molte vendite nello stesso istante, due casse si possono bloccare a vicenda su `stock_levels` (dalla tappa 10): MySQL ne annulla una e l'app riprova da sola. Nelle prove non si è mai persa una vendita.

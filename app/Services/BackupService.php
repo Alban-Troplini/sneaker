@@ -144,13 +144,14 @@ class BackupService
         for ($index = 0; $index < $zip->numFiles; $index++) {
             $name = (string) $zip->getNameIndex($index);
             $size = $zip->statIndex($index)['size'] ?? 0;
-            $stream = $zip->getStreamIndex($index);
+            // Un byte rovinato dà un avviso di PHP: qui diventa il messaggio più sotto.
+            $stream = @$zip->getStreamIndex($index);
             $read = 0;
 
             while ($stream !== false && ! feof($stream)) {
-                $chunk = fread($stream, 1 << 20);
+                $chunk = @fread($stream, 1 << 20);
 
-                if ($chunk === false) {
+                if ($chunk === false || $chunk === '') {
                     break;
                 }
 

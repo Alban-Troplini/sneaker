@@ -202,7 +202,7 @@ class RestoreTest extends TestCase
         $open = fn () => $this->artisan('app:open-shop');
 
         $answer = fn ($command, string $phrase) => $command
-            ->expectsConfirmation('Prodotti, categorie, marche, fornitori e voti sono già quelli veri e vuoi tenerli?', 'yes')
+            ->expectsConfirmation('Tieni prodotti, categorie, marche, fornitori e voti?', 'yes')
             ->expectsConfirmation('Utente Titolare (admin): è una persona vera?', 'yes')
             ->expectsConfirmation('Utente Giulia (venditore): è una persona vera?', 'yes')
             ->expectsConfirmation('Utente Promotore (admin): è una persona vera?', 'no')

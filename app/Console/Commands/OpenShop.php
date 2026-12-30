@@ -49,7 +49,7 @@ class OpenShop extends Command
         $this->table([], array_map(null, array_keys($numbers = (new ShopNumbers(DB::connection()))->all()), $numbers));
 
         $keepCatalog = confirm(
-            label: 'Prodotti, categorie, marche, fornitori e voti sono già quelli veri e vuoi tenerli?',
+            label: 'Tieni prodotti, categorie, marche, fornitori e voti?',
             default: false,
             yes: 'Sì, tienili',
             no: 'No, eliminali',
