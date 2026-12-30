@@ -353,7 +353,10 @@ I primi cinque si vedono con dati di esempio su `/componenti`, solo in sviluppo.
 
 Da iniziare dopo l'installazione e la prova generale della tappa 16.
 
-- Richiesta di Alban: italiano, inglese e albanese in tutta la piattaforma, per chi lavora. Niente per i clienti: ricevute, fatture, etichette ed email restano in italiano, qualunque lingua usi chi le stampa.
+- Richiesta di Alban: italiano, inglese e albanese in tutta la piattaforma, per chi lavora.
+- Anche fatture, note di credito ed etichette escono nella lingua scelta da chi le crea (richiesta di Alban). Ricevute ed email con la fattura: da confermare, la proposta è la stessa regola.
+- La lingua si salva sulla fattura all'emissione, come gli altri suoi dati: ristampa, email e nota di credito usano quella, anche se le chiede un collega con un'altra lingua. Per le etichette si salva in `print_jobs`, così ripetendo la stampa non cambia. Le fatture già emesse restano in italiano.
+- Commercialista, prima di usarle: fatture in inglese o albanese, e scritte delle etichette viste dai clienti, che in Italia di norma devono esserci almeno in italiano.
 - Restano in italiano anche i dati scritti a mano (prodotti, categorie, note), i comandi `artisan`, le istruzioni e i nomi delle colonne nel database.
 - Proposta: lingua salvata su ogni utente, così vale su qualunque cassa; nella pagina del PIN e in quella di accesso un pulsante IT / EN / SQ. L'italiano è la lingua di partenza e quella usata se manca una traduzione.
 - Stima del 30/12/2026: circa 1.100 testi in `resources/js` e 180 messaggi in `app`, oggi scritti direttamente nel codice. `lang/it` ha solo i messaggi di Laravel.
