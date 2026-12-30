@@ -81,8 +81,8 @@ class TransferController extends Controller
     {
         return [
             'id' => $transfer->id,
-            'from' => $transfer->from->name,
-            'to' => $transfer->to->name,
+            'from' => $transfer->from->title(),
+            'to' => $transfer->to->title(),
             'user' => $transfer->user->name,
             'created_at' => $transfer->created_at->toIso8601String(),
         ];

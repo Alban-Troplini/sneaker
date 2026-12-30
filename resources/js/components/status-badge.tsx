@@ -1,23 +1,24 @@
+import { t } from '@/lib/i18n';
 import { Badge } from '@/components/ui/badge';
 import { emailStatuses } from '@/lib/invoices';
 import { cn } from '@/lib/utils';
 import type { EmailStatus, PrintStatus, PromotionStatus } from '@/types';
 
 const printStatuses: Record<PrintStatus, string> = {
-    in_attesa: 'In attesa',
-    stampata: 'Stampata',
-    errore: 'Non stampata',
-    annullata: 'Annullata',
+    in_attesa: t('In attesa'),
+    stampata: t('Stampata'),
+    errore: t('Non stampata'),
+    annullata: t('Annullata'),
 };
 
 const promotionStatuses: Record<
     PromotionStatus,
     { label: string; tone: Tone }
 > = {
-    non_attiva: { label: 'Non attiva', tone: 'neutral' },
-    futura: { label: 'Futura', tone: 'warning' },
-    in_corso: { label: 'In corso', tone: 'success' },
-    finita: { label: 'Finita', tone: 'neutral' },
+    non_attiva: { label: t('Non attiva'), tone: 'neutral' },
+    futura: { label: t('Futura'), tone: 'warning' },
+    in_corso: { label: t('In corso'), tone: 'success' },
+    finita: { label: t('Finita'), tone: 'neutral' },
 };
 
 type Tone = 'success' | 'warning' | 'problem' | 'neutral';
@@ -51,7 +52,7 @@ function Never({ label }: { label: string }) {
 
 export function PrintStatusBadge({ status }: { status: PrintStatus | null }) {
     if (status === null) {
-        return <Never label="Mai stampata" />;
+        return <Never label={t('Mai stampata')} />;
     }
 
     return (
@@ -72,7 +73,7 @@ export function PrintStatusBadge({ status }: { status: PrintStatus | null }) {
 
 export function EmailStatusBadge({ status }: { status: EmailStatus | null }) {
     if (status === null) {
-        return <Never label="Mai inviata" />;
+        return <Never label={t('Mai inviata')} />;
     }
 
     return (

@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n';
 import type { VariantLabel } from '@/types';
 
 type Props = {
@@ -17,7 +18,9 @@ export function VariantName({ variant, withSize = false }: Props) {
                 {variant.brand} · {variant.color}
             </span>
             {withSize && (
-                <span className="block text-sm">Taglia {variant.size}</span>
+                <span className="block text-sm">
+                    {t('Taglia :size', { size: variant.size })}
+                </span>
             )}
         </span>
     );

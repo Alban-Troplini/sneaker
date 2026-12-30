@@ -23,7 +23,7 @@ class PinLoginTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('auth/pin')
-                ->where('users', [['id' => $seller->id, 'name' => $seller->name]]),
+                ->where('users', [['id' => $seller->id, 'name' => $seller->name, 'language' => 'it']]),
             );
     }
 

@@ -1,3 +1,4 @@
+import { t, tn } from '@/lib/i18n';
 import type { StockLocation, StockVariant } from '@/types';
 
 export function stockAt(variant: StockVariant, locationId: number): number {
@@ -18,10 +19,12 @@ export function formatStock(
             qty: stockAt(variant, location.id),
         }))
         .filter(({ type, qty }) => type !== 'difettosi' || qty !== 0)
-        .map(({ type, name, qty }) =>
+        .map(({ type, qty }) =>
             type === 'difettosi'
-                ? `${qty} ${qty === 1 ? 'difettoso' : 'difettosi'}`
-                : `${qty} in ${name.toLowerCase()}`,
+                ? tn(':count difettoso|:count difettosi', qty)
+                : type === 'negozio'
+                  ? t(':qty in negozio', { qty })
+                  : t(':qty in magazzino', { qty }),
         )
         .join(', ');
 }

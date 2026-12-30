@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n';
 import { Link } from '@inertiajs/react';
 import { Price } from '@/components/price';
 import { byColor, formatStock, stockAt } from '@/lib/stock';
@@ -54,7 +55,7 @@ export function StockBySize({ product, locations, currentId }: Props) {
                                             {formatStock(variant, locations)}
                                             {!variant.active && (
                                                 <span className="block text-xs text-muted-foreground">
-                                                    Taglia disattivata
+                                                    {t('Taglia disattivata')}
                                                 </span>
                                             )}
                                         </span>

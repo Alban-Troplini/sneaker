@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n';
 import { useId } from 'react';
 import type { ReactNode } from 'react';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -61,8 +62,8 @@ export function OptionRow({
 /** Perché l'email non si può scegliere, oppure a chi va. */
 export function emailDetail(email: string | null, mailReady: boolean): string {
     if (!mailReady) {
-        return 'La casella del negozio non è impostata.';
+        return t('La casella del negozio non è impostata.');
     }
 
-    return email || 'Manca l’email tra i dati del cliente.';
+    return email || t('Manca l’email tra i dati del cliente.');
 }

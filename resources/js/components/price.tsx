@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n';
 import { formatCents, formatDate } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import type { LowestPrice as Lowest } from '@/types';
@@ -24,11 +25,11 @@ export function Price({
                 stacked && 'flex-col-reverse items-end',
             )}
         >
-            <span className="sr-only">Prezzo pieno</span>
+            <span className="sr-only">{t('Prezzo pieno')}</span>
             <s className="text-[max(0.75em,0.7rem)] font-normal whitespace-nowrap text-muted-foreground">
                 {formatCents(full)}
             </s>
-            <span className="sr-only">in promozione</span>
+            <span className="sr-only">{t('in promozione')}</span>
             <span className="font-semibold whitespace-nowrap text-success-foreground">
                 {formatCents(cents)}
             </span>
@@ -41,8 +42,8 @@ export function LowestPrice({ lowest }: { lowest: Lowest | null }) {
     return (
         <>
             {lowest === null
-                ? 'Prima della promozione non era in vendita'
-                : `${lowest.since ? `Prezzo più basso dal ${formatDate(lowest.since)}` : 'Prezzo più basso dei 30 giorni prima'}: ${formatCents(lowest.cents)}`}
+                ? t('Prima della promozione non era in vendita')
+                : `${lowest.since ? t('Prezzo più basso dal :since', { since: formatDate(lowest.since) }) : t('Prezzo più basso dei 30 giorni prima')}: ${formatCents(lowest.cents)}`}
         </>
     );
 }

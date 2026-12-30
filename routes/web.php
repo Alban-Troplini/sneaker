@@ -15,6 +15,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\Invoices\InvoiceController;
 use App\Http\Controllers\Invoices\SaleInvoiceController;
+use App\Http\Controllers\LanguageController;
 use App\Http\Controllers\Printing\LabelController;
 use App\Http\Controllers\Printing\PrinterController;
 use App\Http\Controllers\Printing\PrintJobController;
@@ -45,6 +46,9 @@ use App\Http\Controllers\Till\TillController;
 use App\Http\Controllers\UserController;
 use App\Http\Middleware\RequirePasswordAfterPin;
 use Illuminate\Support\Facades\Route;
+
+// Anche prima dell'accesso: si sceglie nella pagina del PIN e in quella con la password.
+Route::put('lingua', LanguageController::class)->name('language.update');
 
 Route::middleware('guest')->group(function () {
     Route::get('pin', [PinLoginController::class, 'show'])->name('pin.show');

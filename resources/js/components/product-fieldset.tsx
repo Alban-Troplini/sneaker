@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n';
 import { X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
@@ -25,7 +26,7 @@ export function ProductFieldset({ product, onRemove, children }: Props) {
                     variant="ghost"
                     size="icon"
                     className="shrink-0"
-                    aria-label={`Togli ${product.name}`}
+                    aria-label={t('Togli :name', { name: product.name })}
                     onClick={onRemove}
                 >
                     <X />

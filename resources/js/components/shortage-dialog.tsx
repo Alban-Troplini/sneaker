@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -28,21 +29,21 @@ export function ShortageDialog({
             onOpenChange={(open) => !open && onCancel()}
         >
             <DialogContent>
-                <DialogTitle>I pezzi non bastano</DialogTitle>
+                <DialogTitle>{t('I pezzi non bastano')}</DialogTitle>
                 <DialogDescription className="max-h-60 overflow-y-auto whitespace-pre-line">
                     {message}
                 </DialogDescription>
                 <p className="text-sm">
-                    Se i pezzi ci sono davvero puoi proseguire: la giacenza
-                    andrà sotto zero, finché non si corregge con una rettifica o
-                    un inventario.
+                    {t(
+                        'Se i pezzi ci sono davvero puoi proseguire: la giacenza andrà sotto zero, finché non si corregge con una rettifica o un inventario.',
+                    )}
                 </p>
                 <DialogFooter className="gap-2">
                     <Button variant="secondary" onClick={onCancel}>
-                        Torna al modulo
+                        {t('Torna al modulo')}
                     </Button>
                     <Button disabled={processing} onClick={onConfirm}>
-                        Prosegui lo stesso
+                        {t('Prosegui lo stesso')}
                     </Button>
                 </DialogFooter>
             </DialogContent>

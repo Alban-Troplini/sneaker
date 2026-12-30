@@ -1,14 +1,15 @@
+import { t } from '@/lib/i18n';
 import type { Cart, PaymentMethod, SaleSummary } from '@/types';
 
 export const paymentNames: Record<PaymentMethod, string> = {
-    contanti: 'Contanti',
-    carta: 'Carta',
+    contanti: t('Contanti'),
+    carta: t('Carta'),
 };
 
 /** "Contanti", "Carta" oppure "Misto", come nella finestra di incasso. */
 export function describePayments(methods: PaymentMethod[]): string {
     return methods.length > 1
-        ? 'Misto'
+        ? t('Misto')
         : methods.map((method) => paymentNames[method]).join('');
 }
 
@@ -18,7 +19,7 @@ export function describeSale({
     exchanged_cents: exchanged,
 }: Pick<SaleSummary, 'payments' | 'exchanged_cents'>): string {
     return [
-        ...(exchanged > 0 ? ['Cambio'] : []),
+        ...(exchanged > 0 ? [t('Cambio')] : []),
         ...(payments.length > 0
             ? [describePayments(payments.map(({ method }) => method))]
             : []),

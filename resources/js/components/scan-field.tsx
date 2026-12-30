@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n';
 import { router } from '@inertiajs/react';
 import { Search } from 'lucide-react';
 import { useState } from 'react';
@@ -34,8 +35,8 @@ type Props = {
  */
 export function ScanField({
     search: searched = '',
-    placeholder = 'Scansiona il QR o scrivi codice, nome o marca',
-    label = 'Codice, nome o marca',
+    placeholder = t('Scansiona il QR o scrivi codice, nome o marca'),
+    label = t('Codice, nome o marca'),
     onSearch,
     inputRef,
     quietKeyboard = false,
@@ -93,7 +94,7 @@ export function ScanField({
                 variant="outline"
                 size="icon"
                 className="shrink-0"
-                aria-label="Cerca"
+                aria-label={t('Cerca')}
             >
                 <Search />
             </Button>

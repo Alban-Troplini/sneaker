@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n';
 import { Price } from '@/components/price';
 import { Button } from '@/components/ui/button';
 import { byColor, stockAt } from '@/lib/stock';
@@ -33,7 +34,15 @@ export function SizeButtons({ product, shopId, onSelect }: Props) {
                                     type="button"
                                     variant="outline"
                                     className="h-auto min-h-13 flex-col items-start gap-0 px-3 py-1.5"
-                                    aria-label={`Aggiungi ${product.name} ${color} ${variant.size}, ${qty} in negozio`}
+                                    aria-label={t(
+                                        'Aggiungi :name :color :size, :qty in negozio',
+                                        {
+                                            name: product.name,
+                                            color,
+                                            size: variant.size,
+                                            qty,
+                                        },
+                                    )}
                                     onClick={() => onSelect(variant)}
                                 >
                                     <span className="flex w-full items-baseline justify-between gap-1">
@@ -51,7 +60,7 @@ export function SizeButtons({ product, shopId, onSelect }: Props) {
                                         )}
                                     </span>
                                     <span className="text-xs font-normal text-muted-foreground tabular-nums">
-                                        {qty} in negozio
+                                        {t(':qty in negozio', { qty })}
                                     </span>
                                 </Button>
                             );

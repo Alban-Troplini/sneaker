@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n';
 import { Link } from '@inertiajs/react';
 import { ChevronRight } from 'lucide-react';
 import { useState } from 'react';
@@ -67,7 +68,7 @@ export function NavMain({ entries }: { entries: Entry[] }) {
 
     return (
         <SidebarGroup className="px-2 py-0">
-            <SidebarGroupLabel>Menu</SidebarGroupLabel>
+            <SidebarGroupLabel>{t('Menu')}</SidebarGroupLabel>
             <SidebarMenu>
                 {visible.map((entry) => {
                     if (!isGroup(entry)) {

@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n';
 import { Form, Head, usePage } from '@inertiajs/react';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
 import Heading from '@/components/heading';
@@ -12,15 +13,15 @@ export default function Profile() {
 
     return (
         <>
-            <Head title="Profilo" />
+            <Head title={t('Profilo')} />
 
-            <h1 className="sr-only">Profilo</h1>
+            <h1 className="sr-only">{t('Profilo')}</h1>
 
             <div className="space-y-6">
                 <Heading
                     variant="small"
-                    title="Profilo"
-                    description="Cambia nome ed email"
+                    title={t('Profilo')}
+                    description={t('Cambia nome ed email')}
                 />
 
                 <Form
@@ -33,7 +34,7 @@ export default function Profile() {
                     {({ processing, errors }) => (
                         <>
                             <div className="grid gap-2">
-                                <Label htmlFor="name">Nome</Label>
+                                <Label htmlFor="name">{t('Nome')}</Label>
 
                                 <Input
                                     id="name"
@@ -42,7 +43,7 @@ export default function Profile() {
                                     name="name"
                                     required
                                     autoComplete="name"
-                                    placeholder="Nome e cognome"
+                                    placeholder={t('Nome e cognome')}
                                 />
 
                                 <InputError
@@ -52,7 +53,7 @@ export default function Profile() {
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="email">Email</Label>
+                                <Label htmlFor="email">{t('Email')}</Label>
 
                                 <Input
                                     id="email"
@@ -62,7 +63,7 @@ export default function Profile() {
                                     name="email"
                                     required
                                     autoComplete="username"
-                                    placeholder="nome@esempio.it"
+                                    placeholder={t('nome@esempio.it')}
                                 />
 
                                 <InputError
@@ -76,7 +77,7 @@ export default function Profile() {
                                     disabled={processing}
                                     data-test="update-profile-button"
                                 >
-                                    Salva
+                                    {t('Salva')}
                                 </Button>
                             </div>
                         </>
@@ -90,7 +91,7 @@ export default function Profile() {
 Profile.layout = {
     breadcrumbs: [
         {
-            title: 'Profilo',
+            title: t('Profilo'),
             href: edit(),
         },
     ],

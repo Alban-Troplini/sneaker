@@ -26,7 +26,7 @@ class EnsureUserIsActive
         $request->session()->regenerateToken();
 
         return to_route('login')->withErrors([
-            'email' => 'Questo account è disattivato. Rivolgiti all\'amministratore.',
+            'email' => __('Questo account è disattivato. Rivolgiti all\'amministratore.'),
         ]);
     }
 }

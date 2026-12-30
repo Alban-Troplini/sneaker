@@ -1,13 +1,14 @@
+import { t } from '@/lib/i18n';
 import { formatPercent } from '@/lib/format';
 import type { ReportPeriod, ReportPeriodKind } from '@/types';
 
 export const periodNames: Record<ReportPeriodKind, string> = {
-    oggi: 'Oggi',
-    ieri: 'Ieri',
-    settimana: 'Settimana',
-    mese: 'Mese',
-    anno: 'Anno',
-    date: 'Date',
+    oggi: t('Oggi'),
+    ieri: t('Ieri'),
+    settimana: t('Settimana'),
+    mese: t('Mese'),
+    anno: t('Anno'),
+    date: t('Date'),
 };
 
 /** I parametri per riaprire lo stesso periodo in un'altra pagina. */

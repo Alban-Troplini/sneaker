@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n';
 import { useEffect, useRef, useState } from 'react';
 import InputError from '@/components/input-error';
 import { ProductPhoto } from '@/components/product-photo';
@@ -40,11 +41,11 @@ export function PhotoField({
 
     return (
         <div className="grid gap-2">
-            <Label htmlFor="photo">Foto (facoltativa)</Label>
+            <Label htmlFor="photo">{t('Foto (facoltativa)')}</Label>
             <div className="flex items-center gap-4">
                 <ProductPhoto
                     url={url}
-                    alt="Foto del prodotto"
+                    alt={t('Foto del prodotto')}
                     className="size-28"
                 />
                 <div className="flex flex-col gap-2">
@@ -65,7 +66,7 @@ export function PhotoField({
                         variant="outline"
                         onClick={() => input.current?.click()}
                     >
-                        {url ? 'Cambia foto' : 'Aggiungi foto'}
+                        {url ? t('Cambia foto') : t('Aggiungi foto')}
                     </Button>
                     {url && (
                         <Button
@@ -73,7 +74,7 @@ export function PhotoField({
                             variant="ghost"
                             onClick={onRemove}
                         >
-                            Togli foto
+                            {t('Togli foto')}
                         </Button>
                     )}
                 </div>

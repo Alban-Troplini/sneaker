@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n';
 import { Form, Head } from '@inertiajs/react';
 import { useRef } from 'react';
 import SecurityController from '@/actions/App/Http/Controllers/Settings/SecurityController';
@@ -18,15 +19,17 @@ export default function Security({ passwordRules }: Props) {
 
     return (
         <>
-            <Head title="Sicurezza" />
+            <Head title={t('Sicurezza')} />
 
-            <h1 className="sr-only">Sicurezza</h1>
+            <h1 className="sr-only">{t('Sicurezza')}</h1>
 
             <div className="space-y-6">
                 <Heading
                     variant="small"
-                    title="Cambia password"
-                    description="Scegli una password lunga, che non usi altrove"
+                    title={t('Cambia password')}
+                    description={t(
+                        'Scegli una password lunga, che non usi altrove',
+                    )}
                 />
 
                 <Form
@@ -55,7 +58,7 @@ export default function Security({ passwordRules }: Props) {
                         <>
                             <div className="grid gap-2">
                                 <Label htmlFor="current_password">
-                                    Password attuale
+                                    {t('Password attuale')}
                                 </Label>
 
                                 <PasswordInput
@@ -64,14 +67,16 @@ export default function Security({ passwordRules }: Props) {
                                     name="current_password"
                                     className="mt-1 block w-full"
                                     autoComplete="current-password"
-                                    placeholder="Password attuale"
+                                    placeholder={t('Password attuale')}
                                 />
 
                                 <InputError message={errors.current_password} />
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="password">Nuova password</Label>
+                                <Label htmlFor="password">
+                                    {t('Nuova password')}
+                                </Label>
 
                                 <PasswordInput
                                     id="password"
@@ -79,7 +84,7 @@ export default function Security({ passwordRules }: Props) {
                                     name="password"
                                     className="mt-1 block w-full"
                                     autoComplete="new-password"
-                                    placeholder="Nuova password"
+                                    placeholder={t('Nuova password')}
                                     passwordrules={passwordRules}
                                 />
 
@@ -88,7 +93,7 @@ export default function Security({ passwordRules }: Props) {
 
                             <div className="grid gap-2">
                                 <Label htmlFor="password_confirmation">
-                                    Conferma password
+                                    {t('Conferma password')}
                                 </Label>
 
                                 <PasswordInput
@@ -96,7 +101,7 @@ export default function Security({ passwordRules }: Props) {
                                     name="password_confirmation"
                                     className="mt-1 block w-full"
                                     autoComplete="new-password"
-                                    placeholder="Conferma password"
+                                    placeholder={t('Conferma password')}
                                     passwordrules={passwordRules}
                                 />
 
@@ -110,7 +115,7 @@ export default function Security({ passwordRules }: Props) {
                                     disabled={processing}
                                     data-test="update-password-button"
                                 >
-                                    Salva
+                                    {t('Salva')}
                                 </Button>
                             </div>
                         </>
@@ -124,7 +129,7 @@ export default function Security({ passwordRules }: Props) {
 Security.layout = {
     breadcrumbs: [
         {
-            title: 'Sicurezza',
+            title: t('Sicurezza'),
             href: edit(),
         },
     ],

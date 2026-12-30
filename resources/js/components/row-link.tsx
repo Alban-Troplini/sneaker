@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n';
 import type { InertiaLinkProps } from '@inertiajs/react';
 import { Link } from '@inertiajs/react';
 
@@ -10,7 +11,12 @@ type Props = {
 };
 
 /** Prima colonna di un elenco: apre la riga. */
-export function RowLink({ href, label, detail, action = 'Modifica' }: Props) {
+export function RowLink({
+    href,
+    label,
+    detail,
+    action = t('Modifica'),
+}: Props) {
     return (
         <Link
             href={href}

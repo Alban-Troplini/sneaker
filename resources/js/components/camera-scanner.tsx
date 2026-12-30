@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n';
 import { Camera } from 'lucide-react';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { TillDialog } from '@/components/till-dialog';
@@ -51,17 +52,19 @@ export function CameraButton({ onCode, continuous = false, onClosed }: Props) {
                 variant="outline"
                 size="icon"
                 className="shrink-0"
-                aria-label="Leggi il QR con la fotocamera"
+                aria-label={t('Leggi il QR con la fotocamera')}
                 onClick={() => setOpen(true)}
             >
                 <Camera />
             </Button>
             {open && (
                 <TillDialog
-                    title="Inquadra il QR"
+                    title={t('Inquadra il QR')}
                     description={
                         continuous
-                            ? 'Ogni lettura aggiunge un pezzo. Per rileggere lo stesso codice, spostati e inquadralo di nuovo.'
+                            ? t(
+                                  'Ogni lettura aggiunge un pezzo. Per rileggere lo stesso codice, spostati e inquadralo di nuovo.',
+                              )
                             : undefined
                     }
                     onClose={() => setOpen(false)}
@@ -81,7 +84,7 @@ export function CameraButton({ onCode, continuous = false, onClosed }: Props) {
                         variant="outline"
                         onClick={() => setOpen(false)}
                     >
-                        Chiudi
+                        {t('Chiudi')}
                     </Button>
                 </TillDialog>
             )}
@@ -92,20 +95,20 @@ export function CameraButton({ onCode, continuous = false, onClosed }: Props) {
 function CameraView({ onCode }: Pick<Props, 'onCode'>) {
     const video = useRef<HTMLVideoElement>(null);
     const [problem, setProblem] = useState<string | null>(null);
-    const [message, setMessage] = useState('Avvio la fotocamera…');
+    const [message, setMessage] = useState(t('Avvio la fotocamera…'));
 
     const found = useEffectEvent((text: string) => {
         const code = scanCode(text);
 
         if (code === null) {
-            setMessage('Questo QR non è del negozio.');
+            setMessage(t('Questo QR non è del negozio.'));
 
             return;
         }
 
         // Nel rumore del negozio un tocco si sente meglio di un suono.
         navigator.vibrate?.(60);
-        setMessage(`Letto ${code.toUpperCase()}`);
+        setMessage(t('Letto :code', { code: code.toUpperCase() }));
         onCode(code);
     });
 
@@ -133,7 +136,7 @@ function CameraView({ onCode }: Pick<Props, 'onCode'>) {
 
                 element.srcObject = stream;
                 await element.play();
-                setMessage('Tieni il QR al centro.');
+                setMessage(t('Tieni il QR al centro.'));
                 void look(element, createQrDetector());
             } catch (error) {
                 if (!stopped) {
@@ -194,7 +197,7 @@ function CameraView({ onCode }: Pick<Props, 'onCode'>) {
                 ref={video}
                 muted
                 playsInline
-                aria-label="Immagine della fotocamera"
+                aria-label={t('Immagine della fotocamera')}
                 className="aspect-square max-h-[60svh] w-full rounded-xl bg-muted object-cover"
             />
             <p role="status" className="text-center text-sm font-medium">

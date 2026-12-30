@@ -10,12 +10,15 @@ use App\Models\SaleReturn;
 use App\Models\StockCount;
 use App\Models\Transfer;
 use App\Models\User;
+use App\Support\Languages;
+use App\Support\ShopTranslator;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Translation\Translator;
 use Illuminate\Validation\Rules\Password;
 
 class AppServiceProvider extends ServiceProvider
@@ -25,7 +28,13 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // L'italiano è la chiave delle traduzioni e la lingua di riserva.
+        $this->app->extend('translator', function (Translator $translator): ShopTranslator {
+            $shop = new ShopTranslator($translator->getLoader(), $translator->getLocale());
+            $shop->setFallback(Languages::DEFAULT);
+
+            return $shop;
+        });
     }
 
     /**

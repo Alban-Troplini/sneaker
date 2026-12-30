@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n';
 import type {
     CustomerData,
     CustomerForm,
@@ -29,13 +30,15 @@ const NO_SDI_CODE = '0000000';
 export function customerRows(customer: CustomerData): string[] {
     return [
         `${customer.address}, ${customer.zip} ${customer.city} (${customer.province})`,
-        customer.vat_number && `Partita IVA ${customer.vat_number}`,
-        customer.tax_code && `Codice fiscale ${customer.tax_code}`,
+        customer.vat_number &&
+            t('Partita IVA :vat_number', { vat_number: customer.vat_number }),
+        customer.tax_code &&
+            t('Codice fiscale :tax_code', { tax_code: customer.tax_code }),
         customer.sdi_code &&
             customer.sdi_code !== NO_SDI_CODE &&
-            `Codice destinatario ${customer.sdi_code}`,
+            t('Codice destinatario :sdi_code', { sdi_code: customer.sdi_code }),
         customer.pec && `PEC ${customer.pec}`,
-        customer.email && `Email ${customer.email}`,
+        customer.email && t('Email :email', { email: customer.email }),
     ].filter((row): row is string => Boolean(row));
 }
 
@@ -43,12 +46,15 @@ export function customerRows(customer: CustomerData): string[] {
 export function invoicingProblem({ missing }: Invoicing): string | null {
     return missing.length === 0
         ? null
-        : `Per fare fattura mancano i dati dell’azienda: ${missing.join(', ')}. Li scrive l’amministratore in Impostazioni.`;
+        : t(
+              'Per fare fattura mancano i dati dell’azienda: :fields. Li scrive l’amministratore in Impostazioni.',
+              { fields: missing.join(', ') },
+          );
 }
 
 export const invoiceTypes: Record<InvoiceType, string> = {
-    fattura: 'Fattura',
-    nota_di_credito: 'Nota di credito',
+    fattura: t('Fattura'),
+    nota_di_credito: t('Nota di credito'),
 };
 
 /** "Fattura 5/2027" oppure "Nota di credito 2/2027". */
@@ -63,7 +69,7 @@ export function invoiceTitle({
 }
 
 export const emailStatuses: Record<EmailStatus, string> = {
-    in_attesa: 'In attesa',
-    inviata: 'Inviata',
-    errore: 'In errore',
+    in_attesa: t('In attesa'),
+    inviata: t('Inviata'),
+    errore: t('In errore'),
 };

@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n';
 import type { InertiaLinkProps } from '@inertiajs/react';
 import { Link, router } from '@inertiajs/react';
 import { ConfirmDialog } from '@/components/confirm-dialog';
@@ -26,19 +27,19 @@ export function FormActions({
                 {submitLabel}
             </Button>
             <Button variant="secondary" asChild>
-                <Link href={cancelHref}>Annulla</Link>
+                <Link href={cancelHref}>{t('Annulla')}</Link>
             </Button>
             {deletion && (
                 <div className="flex flex-col sm:ml-auto">
                     <ConfirmDialog
                         trigger={
                             <Button type="button" variant="outline">
-                                Elimina
+                                {t('Elimina')}
                             </Button>
                         }
                         title={deletion.title}
-                        description="L'operazione non si può annullare."
-                        confirmLabel="Elimina"
+                        description={t("L'operazione non si può annullare.")}
+                        confirmLabel={t('Elimina')}
                         destructive
                         onConfirm={() => router.delete(deletion.url)}
                     />

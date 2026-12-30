@@ -4,8 +4,10 @@ namespace App\Http\Requests\Auth;
 
 use App\Models\Register;
 use App\Models\User;
+use App\Support\Languages;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rule;
@@ -20,6 +22,18 @@ class PinLoginRequest extends FormRequest
 
     /** Dopo un giorno senza accessi riusciti gli errori si dimenticano. */
     private const FORGET_SECONDS = 86400;
+
+    /**
+     * Gli errori nella lingua che la pagina sta mostrando: quella della persona.
+     */
+    protected function prepareForValidation(): void
+    {
+        $person = Languages::chosen($this) === null ? User::query()->find($this->integer('user_id')) : null;
+
+        if ($person !== null) {
+            App::setLocale($person->preferredLocale());
+        }
+    }
 
     /**
      * Get the validation rules that apply to the request.
@@ -41,7 +55,7 @@ class PinLoginRequest extends FormRequest
      */
     public function messages(): array
     {
-        return ['register_id.*' => 'Questa cassa non è più attiva: scegline un\'altra.'];
+        return ['register_id.*' => __('Questa cassa non è più attiva: scegline un\'altra.')];
     }
 
     /**
@@ -74,7 +88,7 @@ class PinLoginRequest extends FormRequest
             ->find($id);
 
         if ($user === null || ! Hash::check($this->string('pin')->toString(), (string) $user->pin_hash)) {
-            throw ValidationException::withMessages(['pin' => 'Il PIN non è corretto.']);
+            throw ValidationException::withMessages(['pin' => __('Il PIN non è corretto.')]);
         }
 
         self::unlock($id);

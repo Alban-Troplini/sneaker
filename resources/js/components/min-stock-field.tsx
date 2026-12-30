@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n';
 import { FormField } from '@/components/form-field';
 import { Input } from '@/components/ui/input';
 
@@ -21,15 +22,18 @@ export function MinStockField({
 }: Props) {
     const empty =
         inherited === undefined
-            ? 'Vuoto: nessun avviso.'
+            ? t('Vuoto: nessun avviso.')
             : inherited
-              ? `Vuoto: vale ${inherited}, dalla ${from}. Zero: nessun avviso.`
-              : `Vuoto: vale la ${from}, che ora non ha una soglia.`;
+              ? t('Vuoto: vale :inherited, dalla :from. Zero: nessun avviso.', {
+                    inherited,
+                    from,
+                })
+              : t('Vuoto: vale la :from, che ora non ha una soglia.', { from });
 
     return (
         <FormField
             id="min_stock"
-            label="Avvisa se una taglia in negozio scende sotto"
+            label={t('Avvisa se una taglia in negozio scende sotto')}
             hint={empty}
             error={error}
         >

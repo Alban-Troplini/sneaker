@@ -11,6 +11,8 @@ declare module '@inertiajs/core' {
         sharedPageProps: {
             name: string;
             auth: Auth;
+            /** Le lingue tra cui scegliere, ognuna con il suo nome. */
+            languages: { code: string; name: string }[];
             sidebarOpen: boolean;
             [key: string]: unknown;
         };

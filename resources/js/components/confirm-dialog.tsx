@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n';
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import {
@@ -26,7 +27,7 @@ export function ConfirmDialog({
     title,
     description,
     confirmLabel,
-    cancelLabel = 'Annulla',
+    cancelLabel = t('Annulla'),
     destructive = false,
     onConfirm,
 }: Props) {

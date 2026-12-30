@@ -8,8 +8,10 @@ use App\Http\Middleware\RequirePasswordAfterPin;
 use App\Http\Requests\Auth\PinLoginRequest;
 use App\Models\Register;
 use App\Models\User;
+use App\Support\Languages;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cookie;
 use Inertia\Inertia;
@@ -24,14 +26,29 @@ class PinLoginController extends Controller
     {
         $registers = Register::query()->where('active', true)->orderBy('id')->get(['id', 'name']);
 
+        $users = User::query()
+            ->where('active', true)
+            ->whereNotNull('pin_hash')
+            ->orderBy('name')
+            ->get(['id', 'name', 'language']);
+        $person = $users->firstWhere('id', $request->integer('persona'));
+        $chosen = Languages::chosen($request);
+
+        // Toccato il proprio nome si vede la propria lingua, se non se ne è appena scelta un'altra.
+        if ($person !== null && $chosen === null) {
+            App::setLocale($person->preferredLocale());
+        }
+
         return Inertia::render('auth/pin', [
             'registers' => $registers->map->only(['id', 'name']),
-            'register_id' => $registers->firstWhere('id', (int) $request->cookie(TillController::COOKIE))?->id,
-            'users' => User::query()
-                ->where('active', true)
-                ->whereNotNull('pin_hash')
-                ->orderBy('name')
-                ->get(['id', 'name']),
+            'register_id' => ($registers->firstWhere('id', $request->integer('cassa'))
+                ?? $registers->firstWhere('id', (int) $request->cookie(TillController::COOKIE)))?->id,
+            'users' => $users->map(fn (User $user) => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'language' => $chosen ?? $user->preferredLocale(),
+            ]),
+            'person_id' => $person?->id,
         ]);
     }
 

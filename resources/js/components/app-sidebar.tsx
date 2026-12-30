@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n';
 import { Link, usePage } from '@inertiajs/react';
 import {
     ArrowLeftRight,
@@ -77,47 +78,47 @@ type AppNavEntry = AppNavItem | NavGroup<AppNavItem>;
  */
 const menu: AppNavEntry[] = [
     {
-        title: 'Dashboard',
+        title: t('Dashboard'),
         href: dashboard(),
         icon: LayoutGrid,
         permission: 'reports.all',
     },
     {
-        title: 'Cassa',
+        title: t('Cassa'),
         icon: ShoppingBag,
         items: [
             {
-                title: 'Cassa',
+                title: t('Cassa'),
                 href: tillShow(),
                 icon: ShoppingBag,
                 permission: 'sales.create',
             },
             {
-                title: 'Vendite',
+                title: t('Vendite'),
                 href: salesIndex(),
                 icon: ReceiptText,
                 permission: 'sales.create',
             },
             {
-                title: 'Resi',
+                title: t('Resi'),
                 href: returnsIndex(),
                 icon: Undo2,
                 permission: 'returns.create',
             },
             {
-                title: 'Report',
+                title: t('Report'),
                 href: reportsIndex(),
                 icon: ChartNoAxesColumn,
                 permission: 'sales.create',
             },
             {
-                title: 'Fatture',
+                title: t('Fatture'),
                 href: invoicesIndex(),
                 icon: FileText,
                 permission: 'reports.all',
             },
             {
-                title: 'Chiusure',
+                title: t('Chiusure'),
                 href: closingsIndex(),
                 icon: Wallet,
                 permission: 'reports.all',
@@ -125,41 +126,41 @@ const menu: AppNavEntry[] = [
         ],
     },
     {
-        title: 'Magazzino',
+        title: t('Magazzino'),
         icon: Warehouse,
         items: [
             {
-                title: 'Cerca articolo',
+                title: t('Cerca articolo'),
                 href: articlesIndex(),
                 icon: ScanLine,
                 permission: 'stock.view',
             },
             {
-                title: 'Sotto scorta',
+                title: t('Sotto scorta'),
                 href: lowStockIndex(),
                 icon: PackageMinus,
                 permission: 'reports.all',
             },
             {
-                title: 'Trasferimenti',
+                title: t('Trasferimenti'),
                 href: transfersIndex(),
                 icon: ArrowLeftRight,
                 permission: 'stock.transfer',
             },
             {
-                title: 'Carichi',
+                title: t('Carichi'),
                 href: receiptsIndex(),
                 icon: PackagePlus,
                 permission: 'goods.receive',
             },
             {
-                title: 'Rettifiche',
+                title: t('Rettifiche'),
                 href: adjustmentsIndex(),
                 icon: Diff,
                 permission: 'stock.adjust',
             },
             {
-                title: 'Inventari',
+                title: t('Inventari'),
                 href: stockCountsIndex(),
                 icon: ClipboardList,
                 permission: 'stock.adjust',
@@ -167,47 +168,47 @@ const menu: AppNavEntry[] = [
         ],
     },
     {
-        title: 'Catalogo',
+        title: t('Catalogo'),
         icon: Shirt,
         items: [
             {
-                title: 'Prodotti',
+                title: t('Prodotti'),
                 href: productsIndex(),
                 icon: Shirt,
                 permission: 'catalog.manage',
             },
             {
-                title: 'Promozioni',
+                title: t('Promozioni'),
                 href: promotionsIndex(),
                 icon: BadgePercent,
                 permission: 'catalog.manage',
             },
             {
-                title: 'Rating',
+                title: t('Rating'),
                 href: ratingsIndex(),
                 icon: Star,
                 permission: 'ratings.manage',
             },
             {
-                title: 'Categorie',
+                title: t('Categorie'),
                 href: categoriesIndex(),
                 icon: FolderTree,
                 permission: 'catalog.manage',
             },
             {
-                title: 'Marche',
+                title: t('Marche'),
                 href: brandsIndex(),
                 icon: Tag,
                 permission: 'catalog.manage',
             },
             {
-                title: 'Taglie',
+                title: t('Taglie'),
                 href: sizeSystemsIndex(),
                 icon: Ruler,
                 permission: 'catalog.manage',
             },
             {
-                title: 'Fornitori',
+                title: t('Fornitori'),
                 href: suppliersIndex(),
                 icon: Truck,
                 permission: 'costs.view',
@@ -215,17 +216,17 @@ const menu: AppNavEntry[] = [
         ],
     },
     {
-        title: 'Stampa',
+        title: t('Stampa [menu]'),
         icon: Printer,
         items: [
             {
-                title: 'Etichette',
+                title: t('Etichette'),
                 href: labelsCreate(),
                 icon: Tags,
                 permission: 'labels.print',
             },
             {
-                title: 'Stampe',
+                title: t('Stampe'),
                 href: printsIndex(),
                 icon: FileCheck,
                 permission: 'labels.print',
@@ -233,29 +234,29 @@ const menu: AppNavEntry[] = [
         ],
     },
     {
-        title: 'Gestione',
+        title: t('Gestione'),
         icon: Settings,
         items: [
             {
-                title: 'Stampanti',
+                title: t('Stampanti'),
                 href: printersIndex(),
                 icon: Printer,
                 permission: 'settings.manage',
             },
             {
-                title: 'Casse',
+                title: t('Casse'),
                 href: registersIndex(),
                 icon: MonitorSmartphone,
                 permission: 'settings.manage',
             },
             {
-                title: 'Utenti',
+                title: t('Utenti'),
                 href: usersIndex(),
                 icon: Users,
                 permission: 'settings.manage',
             },
             {
-                title: 'Impostazioni',
+                title: t('Impostazioni'),
                 href: shopSettingsEdit(),
                 icon: Settings,
                 permission: 'settings.manage',

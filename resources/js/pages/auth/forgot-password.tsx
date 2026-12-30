@@ -1,4 +1,5 @@
 // Components
+import { rich, t } from '@/lib/i18n';
 import { Form, Head } from '@inertiajs/react';
 import { LoaderCircle } from 'lucide-react';
 import InputError from '@/components/input-error';
@@ -12,7 +13,7 @@ import { email } from '@/routes/password';
 export default function ForgotPassword({ status }: { status?: string }) {
     return (
         <>
-            <Head title="Password dimenticata" />
+            <Head title={t('Password dimenticata')} />
 
             {status && (
                 <div className="mb-4 text-center text-sm font-medium text-green-600">
@@ -25,14 +26,14 @@ export default function ForgotPassword({ status }: { status?: string }) {
                     {({ processing, errors }) => (
                         <>
                             <div className="grid gap-2">
-                                <Label htmlFor="email">Email</Label>
+                                <Label htmlFor="email">{t('Email')}</Label>
                                 <Input
                                     id="email"
                                     type="email"
                                     name="email"
                                     autoComplete="off"
                                     autoFocus
-                                    placeholder="nome@esempio.it"
+                                    placeholder={t('nome@esempio.it')}
                                 />
 
                                 <InputError message={errors.email} />
@@ -47,16 +48,19 @@ export default function ForgotPassword({ status }: { status?: string }) {
                                     {processing && (
                                         <LoaderCircle className="h-4 w-4 animate-spin" />
                                     )}
-                                    Invia il link
+                                    {t('Invia il link')}
                                 </Button>
                             </div>
                         </>
                     )}
                 </Form>
 
-                <div className="space-x-1 text-center text-sm text-muted-foreground">
-                    <span>Oppure torna alla pagina per</span>
-                    <TextLink href={login()}>accedere</TextLink>
+                <div className="text-center text-sm text-muted-foreground">
+                    {rich('Oppure torna alla pagina per :link', {
+                        link: (
+                            <TextLink href={login()}>{t('accedere')}</TextLink>
+                        ),
+                    })}
                 </div>
             </div>
         </>
@@ -64,7 +68,8 @@ export default function ForgotPassword({ status }: { status?: string }) {
 }
 
 ForgotPassword.layout = {
-    title: 'Password dimenticata',
-    description:
+    title: t('Password dimenticata'),
+    description: t(
         'Inserisci la tua email per ricevere il link con cui reimpostarla',
+    ),
 };

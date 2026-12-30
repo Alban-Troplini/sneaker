@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n';
 import { Input } from '@/components/ui/input';
 import { byColor } from '@/lib/stock';
 import { cn } from '@/lib/utils';
@@ -28,7 +29,7 @@ export function SizeQuantityGrid<Variant extends SizedVariant>({
         <div
             key={color}
             role="group"
-            aria-label={`Pezzi ${color}`}
+            aria-label={t('Pezzi :color', { color })}
             className="flex flex-col gap-2"
         >
             <p className="text-sm font-medium wrap-anywhere">{color}</p>
@@ -45,7 +46,10 @@ export function SizeQuantityGrid<Variant extends SizedVariant>({
                         <Input
                             inputMode="numeric"
                             autoComplete="off"
-                            aria-label={`Pezzi ${color} ${variant.size}`}
+                            aria-label={t('Pezzi :color :size', {
+                                color,
+                                size: variant.size,
+                            })}
                             className="px-1 text-center text-foreground tabular-nums"
                             autoFocus={autoFocus && variant.id === first}
                             value={value(variant.id)}

@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n';
 import { FormField } from '@/components/form-field';
 import {
     Select,
@@ -28,7 +29,7 @@ export function LocationSelect({
         <FormField id={id} label={label} error={error}>
             <Select value={value} onValueChange={onChange}>
                 <SelectTrigger id={id} className="w-full">
-                    <SelectValue placeholder="Scegli la sede" />
+                    <SelectValue placeholder={t('Scegli la sede')} />
                 </SelectTrigger>
                 <SelectContent>
                     {locations.map((location) => (

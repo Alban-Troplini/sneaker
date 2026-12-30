@@ -1,3 +1,9 @@
+import { t, tn } from '@/lib/i18n';
+
+/**
+ * Importi, numeri, date e ore hanno lo stesso formato in tutte le lingue: 129,90 €,
+ * 30/12/26, 13:38. Per questo qui resta sempre "it-IT".
+ */
 const euro = new Intl.NumberFormat('it-IT', {
     style: 'currency',
     currency: 'EUR',
@@ -38,13 +44,13 @@ export function formatDayAndTime(value: string): string {
     const day = new Date();
 
     if (moment.toDateString() === day.toDateString()) {
-        return `Oggi, ${time.format(moment)}`;
+        return t('Oggi, :time', { time: time.format(moment) });
     }
 
     day.setDate(day.getDate() - 1);
 
     return moment.toDateString() === day.toDateString()
-        ? `Ieri, ${time.format(moment)}`
+        ? t('Ieri, :time', { time: time.format(moment) })
         : formatDateTime(moment);
 }
 
@@ -59,7 +65,7 @@ export function formatAverageCost(euros: string): string {
 }
 
 export function formatPieces(pieces: number): string {
-    return pieces === 1 ? '1 pezzo' : `${pieces} pezzi`;
+    return tn(':count pezzo|:count pezzi', pieces);
 }
 
 /** Per i campi in cui si scrive un prezzo: 12990 → "129,90". */
@@ -83,7 +89,7 @@ export function inputToCents(value: string): number | null {
 }
 
 export function formatLabels(labels: number): string {
-    return labels === 1 ? '1 etichetta' : `${labels} etichette`;
+    return tn(':count etichetta|:count etichette', labels);
 }
 
 const decimal = new Intl.NumberFormat('it-IT', {

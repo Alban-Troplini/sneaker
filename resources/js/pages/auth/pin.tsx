@@ -1,20 +1,23 @@
-import { Head, useForm } from '@inertiajs/react';
+import { language, t } from '@/lib/i18n';
+import { Head, router, useForm } from '@inertiajs/react';
 import { ArrowLeft, Delete } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
 import InputError from '@/components/input-error';
+import { LanguageSwitch } from '@/components/language-switch';
 import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { login } from '@/routes';
-import { store } from '@/routes/pin';
+import { show, store } from '@/routes/pin';
 import type { RegisterOption } from '@/types';
 
 type Person = {
     id: number;
     name: string;
+    language: string;
 };
 
 const MIN_LENGTH = 4;
@@ -26,15 +29,40 @@ type Props = {
     registers: RegisterOption[];
     /** La cassa ricordata da questo dispositivo, se c'è. */
     register_id: number | null;
+    /** Chi si è già toccato, dopo aver ricaricato la pagina nella sua lingua. */
+    person_id: number | null;
 };
 
-export default function Pin({ users, registers, register_id }: Props) {
-    const [person, setPerson] = useState<Person | null>(null);
+export default function Pin({
+    users,
+    registers,
+    register_id,
+    person_id,
+}: Props) {
+    const [person, setPerson] = useState(
+        () => users.find(({ id }) => id === person_id) ?? null,
+    );
     const [registerId, setRegisterId] = useState(register_id);
+
+    /** Se lavora in un'altra lingua, la pagina si ricarica nella sua. */
+    const select = (chosen: Person) => {
+        if (chosen.language === language) {
+            setPerson(chosen);
+        } else {
+            router.get(
+                show.url({
+                    query: {
+                        persona: chosen.id,
+                        cassa: registerId ?? undefined,
+                    },
+                }),
+            );
+        }
+    };
 
     return (
         <>
-            <Head title="Entra con il PIN" />
+            <Head title={t('Entra con il PIN')} />
 
             {users.length > 0 && registers.length > 0 && (
                 <RegisterChoice
@@ -52,11 +80,17 @@ export default function Pin({ users, registers, register_id }: Props) {
                     onBack={() => setPerson(null)}
                 />
             ) : (
-                <PeopleList users={users} onSelect={setPerson} />
+                <PeopleList users={users} onSelect={select} />
             )}
 
+            <LanguageSwitch
+                keep={{ persona: person?.id ?? null, cassa: registerId }}
+            />
+
             <div className="text-center text-sm">
-                <TextLink href={login()}>Entra con email e password</TextLink>
+                <TextLink href={login()}>
+                    {t('Entra con email e password')}
+                </TextLink>
             </div>
         </>
     );
@@ -74,7 +108,7 @@ function RegisterChoice({
 }) {
     return (
         <div className="grid gap-2">
-            <Label id="register">Cassa</Label>
+            <Label id="register">{t('Cassa')}</Label>
             <div
                 role="group"
                 aria-labelledby="register"
@@ -107,14 +141,15 @@ function PeopleList({
     if (users.length === 0) {
         return (
             <p className="text-center text-sm text-muted-foreground">
-                Nessuno ha ancora un PIN. Lo assegna l'amministratore dalla
-                pagina Utenti.
+                {t(
+                    "Nessuno ha ancora un PIN. Lo assegna l'amministratore dalla pagina Utenti.",
+                )}
             </p>
         );
     }
 
     return (
-        <ul className="grid gap-2" aria-label="Chi sei?">
+        <ul className="grid gap-2" aria-label={t('Chi sei?')}>
             {users.map((user) => (
                 <li key={user.id}>
                     <Button
@@ -163,7 +198,7 @@ function PinPad({
                     size="icon"
                     className="size-11"
                     onClick={onBack}
-                    aria-label="Cambia persona"
+                    aria-label={t('Cambia persona')}
                 >
                     <ArrowLeft />
                 </Button>
@@ -171,7 +206,7 @@ function PinPad({
             </div>
 
             <div className="grid gap-2">
-                <Label htmlFor="pin">PIN</Label>
+                <Label htmlFor="pin">{t('PIN')}</Label>
                 <Input
                     id="pin"
                     type="password"
@@ -201,7 +236,7 @@ function PinPad({
                     variant="ghost"
                     className="h-14"
                     onClick={() => setPin(pin.slice(0, -1))}
-                    aria-label="Cancella l'ultima cifra"
+                    aria-label={t("Cancella l'ultima cifra")}
                 >
                     <Delete className="size-6" />
                 </Button>
@@ -213,7 +248,7 @@ function PinPad({
                 disabled={form.processing || pin.length < MIN_LENGTH}
             >
                 {form.processing && <Spinner />}
-                Entra
+                {t('Entra')}
             </Button>
         </form>
     );
@@ -239,6 +274,6 @@ function DigitButton({
 }
 
 Pin.layout = {
-    title: 'Entra con il PIN',
-    description: 'Scegli il tuo nome e digita il PIN',
+    title: t('Entra con il PIN'),
+    description: t('Scegli il tuo nome e digita il PIN'),
 };

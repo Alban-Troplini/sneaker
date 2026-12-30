@@ -32,7 +32,7 @@ class AdjustmentController extends Controller
             'adjustments' => array_map(fn (StockMovement $movement) => [
                 'id' => $movement->id,
                 ...$movement->variant->label(),
-                'location' => $movement->location->name,
+                'location' => $movement->location->title(),
                 'qty' => $movement->qty,
                 'motive' => $movement->note,
                 'user' => $movement->user->name,

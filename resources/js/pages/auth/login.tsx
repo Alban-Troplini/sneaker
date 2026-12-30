@@ -1,5 +1,7 @@
+import { t } from '@/lib/i18n';
 import { Form, Head } from '@inertiajs/react';
 import InputError from '@/components/input-error';
+import { LanguageSwitch } from '@/components/language-switch';
 import PasswordInput from '@/components/password-input';
 import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
@@ -19,7 +21,7 @@ type Props = {
 export default function Login({ status, canResetPassword }: Props) {
     return (
         <>
-            <Head title="Accedi" />
+            <Head title={t('Accedi')} />
 
             <Form
                 {...store.form()}
@@ -30,7 +32,7 @@ export default function Login({ status, canResetPassword }: Props) {
                     <>
                         <div className="grid gap-6">
                             <div className="grid gap-2">
-                                <Label htmlFor="email">Email</Label>
+                                <Label htmlFor="email">{t('Email')}</Label>
                                 <Input
                                     id="email"
                                     type="email"
@@ -39,21 +41,23 @@ export default function Login({ status, canResetPassword }: Props) {
                                     autoFocus
                                     tabIndex={1}
                                     autoComplete="email"
-                                    placeholder="nome@esempio.it"
+                                    placeholder={t('nome@esempio.it')}
                                 />
                                 <InputError message={errors.email} />
                             </div>
 
                             <div className="grid gap-2">
                                 <div className="flex items-center">
-                                    <Label htmlFor="password">Password</Label>
+                                    <Label htmlFor="password">
+                                        {t('Password')}
+                                    </Label>
                                     {canResetPassword && (
                                         <TextLink
                                             href={request()}
                                             className="ml-auto text-sm"
                                             tabIndex={5}
                                         >
-                                            Password dimenticata?
+                                            {t('Password dimenticata?')}
                                         </TextLink>
                                     )}
                                 </div>
@@ -63,7 +67,7 @@ export default function Login({ status, canResetPassword }: Props) {
                                     required
                                     tabIndex={2}
                                     autoComplete="current-password"
-                                    placeholder="Password"
+                                    placeholder={t('Password')}
                                 />
                                 <InputError message={errors.password} />
                             </div>
@@ -74,7 +78,9 @@ export default function Login({ status, canResetPassword }: Props) {
                                     name="remember"
                                     tabIndex={3}
                                 />
-                                <Label htmlFor="remember">Ricordami</Label>
+                                <Label htmlFor="remember">
+                                    {t('Ricordami')}
+                                </Label>
                             </div>
 
                             <Button
@@ -85,18 +91,20 @@ export default function Login({ status, canResetPassword }: Props) {
                                 data-test="login-button"
                             >
                                 {processing && <Spinner />}
-                                Accedi
+                                {t('Accedi')}
                             </Button>
                         </div>
 
                         <div className="text-center text-sm text-muted-foreground">
                             <TextLink href={pin()} tabIndex={6}>
-                                Entra con il PIN
+                                {t('Entra con il PIN')}
                             </TextLink>
                         </div>
                     </>
                 )}
             </Form>
+
+            <LanguageSwitch />
 
             {status && (
                 <div className="mb-4 text-center text-sm font-medium text-green-600">
@@ -108,6 +116,6 @@ export default function Login({ status, canResetPassword }: Props) {
 }
 
 Login.layout = {
-    title: 'Accedi',
-    description: 'Inserisci email e password per entrare',
+    title: t('Accedi'),
+    description: t('Inserisci email e password per entrare'),
 };

@@ -23,20 +23,21 @@ Specifiche: https://claude.ai/artifact/9fXsTV5FzrHeThonPA5Z31
 - [x] 14. Rating
 - [x] 15. Report
 - [ ] 16. Installazione
-- [ ] 17. Lingue
+- [ ] 17. Lingue (sessione 1 di 5 fatta)
 
 ## Come lavorare
 
 - Progetto in `C:\Users\alban\Herd\sneaker`, aperto su http://sneaker.test. Serve PHP 8.4 o superiore.
 - Una tappa per chat. Alla fine: test, controllo a 375, 768 e 1280 px, questo file, commit.
 - Claude scrive i file; Alban esegue i comandi `php`, `npm` e `git push` sul PC.
+- Un testo nuovo si scrive in italiano dentro `t()` nelle pagine o `__()` nel server, e si aggiunge a `lang/sq.json` (vedi Lingue).
 - Controlli: `php artisan test`, `npm run check`, `npm run types:check`, `npm run build`.
 - Dopo aver cambiato un modello in `resources/views`, soprattutto quello delle email: `php artisan view:clear`. Laravel prepara a parte la versione HTML e quella di solo testo dell'email, e la seconda può restare quella di prima.
 
 ## Decisioni
 
 - Base: kit ufficiale Laravel 13 con React, TypeScript, Inertia, Tailwind 4 e accesso con Fortify.
-- Lingua italiana e fuso `Europe/Rome`. I messaggi stanno in `lang/it`; le regole mancanti restano in inglese.
+- Italiano e albanese (tappa 17), fuso `Europe/Rome`. I messaggi di Laravel in italiano stanno in `lang/it`; le regole mancanti restano in inglese.
 - Caratteri di sistema: nessun download da internet, in fase di build o di uso.
 - Colori nel tema di `resources/css/app.css`; nessun altro CSS.
 - Pulsanti, campi e menu a tendina sono alti 44 px sui dispositivi touch (`pointer-coarse:`).
@@ -47,6 +48,7 @@ Specifiche: https://claude.ai/artifact/9fXsTV5FzrHeThonPA5Z31
 
 `PageHeader`, `DataTable` (schede su telefono), `FormField`, `ConfirmDialog`, `EmptyState`.
 Dalla tappa 8 anche `Warning`, un problema da risolvere in cima alla pagina.
+Dalla tappa 17 anche `LanguageSwitch`, i pulsanti IT / SQ prima dell'accesso.
 Dalla tappa 2 anche `RowLink` (prima colonna degli elenchi), `FormActions` (Salva, Annulla, Elimina), `Pagination` e `ProductPhoto`.
 I primi cinque si vedono con dati di esempio su `/componenti`, solo in sviluppo. I componenti di base sono in `resources/js/components/ui`.
 
@@ -349,21 +351,89 @@ I primi cinque si vedono con dati di esempio su `/componenti`, solo in sviluppo.
 - Provato su Linux con Apache, PHP 8.4 a thread, HTTPS e MySQL 8.4: tre casse che vendono durante due backup, poi ripristino; MySQL ucciso e Apache riavviato durante le vendite; aggiornamento, interruzione a metà e ritorno indietro; schermate a 375, 768 e 1280 px.
 - **Non provato**: tutto ciò che è di Windows (`installa.ps1`, servizi, attività, permessi, firewall, condivisione, riavvio), i certificati e la fotocamera su un Android vero, la chiavetta, la stampa su carta, il lettore 2D, la casella email vera, il CSV in Excel.
 
-## Lingue (tappa 17, da fare)
+## Lingue (tappa 17, in corso)
 
-Da iniziare dopo l'installazione e la prova generale della tappa 16.
+Italiano e albanese per chi lavora. L'inglese per ora no, ma basterà aggiungere `lang/en.json`.
 
-- Richiesta di Alban: italiano e albanese in tutta la piattaforma, per chi lavora. L'inglese per ora no: la struttura deve permettere di aggiungerlo dopo con un solo file.
-- Anche fatture, note di credito ed etichette escono nella lingua scelta da chi le crea (richiesta di Alban). Ricevute ed email con la fattura: da confermare, la proposta è la stessa regola.
-- La lingua si salva sulla fattura all'emissione, come gli altri suoi dati: ristampa, email e nota di credito usano quella, anche se le chiede un collega con un'altra lingua. Per le etichette si salva in `print_jobs`, così ripetendo la stampa non cambia. Le fatture già emesse restano in italiano.
-- Commercialista, prima di usarle: fatture in albanese, e scritte delle etichette viste dai clienti, che in Italia di norma devono esserci almeno in italiano.
-- Restano in italiano anche i dati scritti a mano (prodotti, categorie, note), i comandi `artisan`, le istruzioni e i nomi delle colonne nel database.
-- Proposta: lingua salvata su ogni utente, così vale su qualunque cassa; nella pagina del PIN e in quella di accesso un pulsante IT / SQ. L'italiano è la lingua di partenza e quella usata se manca una traduzione.
-- Stima del 30/12/2026: circa 1.100 testi in `resources/js` e 180 messaggi in `app`, oggi scritti direttamente nel codice. `lang/it` ha solo i messaggi di Laravel.
-- Da dividere: 1) struttura, scelta della lingua e pagine del venditore; 2) pagine dell'amministratore; 3) messaggi del server, date e importi, rilettura.
-- Un test deve segnalare le chiavi che mancano in una lingua. I test di oggi controllano i testi in italiano e devono restare validi.
-- Attenzione: motivi e causali salvati nel database (per esempio "Inventario del …") sono testo già scritto; CSV da decidere; i testi in albanese sono spesso più lunghi, quindi le schermate vanno ricontrollate a 375, 768 e 1280 px in tutte e due le lingue.
+### Sessioni
+
+- [x] 1. Struttura, scelta della lingua, PIN, accesso, menu, profilo, componenti comuni, errori dei campi, test.
+- [ ] 2. Venditore: cassa, incasso, sospesi, apertura e chiusura, vendite, resi, articoli, trasferimenti, i suoi report. Con i messaggi del server di queste pagine.
+- [ ] 3. Documenti: fatture, note di credito, ricevute, etichette, email, pagina Stampe. Da qui un venditore lavora tutto in albanese.
+- [ ] 4. Amministratore: dashboard, carichi, rettifiche, inventari, catalogo, prezzi, fornitori.
+- [ ] 5. Amministratore: promozioni, rating, report, CSV, chiusure, utenti, impostazioni. Poi la prova su due casse e l'elenco dei testi per il madrelingua.
+
+### Decisioni di Alban (30/12/2026)
+
+- Ricevute ed email seguono la regola delle fatture: la ricevuta nella lingua di chi incassa, l'email in quella della fattura.
+- La lingua della fattura si può cambiare all'incasso: scelta IT / SQ, già sulla lingua di chi incassa. Dopo l'emissione non cambia più.
+- Le intestazioni dei CSV si traducono, nella lingua di chi scarica. Nomi e numeri no.
+- La lingua si salva con il documento: fatture, etichette (`print_jobs`), vendite e resi per le ricevute. Ristampe, email e note di credito usano quella. I documenti già fatti restano in italiano.
+- Partita IVA, Codice fiscale, PEC e Codice destinatario restano in italiano anche in albanese. La dicitura in fondo alla fattura è un dato dell'azienda: non si traduce.
+- Date e ore uguali nelle due lingue (30/12/26, 13:38); cambiano solo i nomi di giorni e mesi.
+
+### Come funziona
+
+- Il testo italiano resta nel codice ed è la chiave: `t('Cerca')` nelle pagine, `__('Cerca')` nel server, con le traduzioni in `lang/sq.json`, un file solo per tutti e due. Se manca una traduzione si vede l'italiano. Nessuna libreria.
+- Nomi dentro un testo: `t('Pagina :page', { page })`. Mai unire pezzi di frase: in albanese l'ordine cambia. Singolare e plurale: `tn(':count pezzo|:count pezzi', n)` e `trans_choice`. Un link dentro una frase: `rich`.
+- Stesso testo, due significati: il contesto tra parentesi quadre in fondo, `Stampa [menu]`. Non si vede mai.
+- `ShopTranslator` traduce anche i messaggi di Laravel: dal codice all'italiano di `lang/it`, poi all'altra lingua.
+- `SetLanguage` sceglie la lingua a ogni richiesta: quella dell'utente (`users.language`) o, prima dell'accesso, quella appena toccata o l'ultima del dispositivo (cookie `lingua`).
+- La lingua fa parte della versione di Inertia: quando cambia, la pagina successiva si ricarica tutta. Per questo `t` si può usare anche fuori dai componenti. `app.blade.php` mette le traduzioni nella pagina: cambiandone una non serve `npm run build`.
+- Pagina del PIN: toccando un nome si passa alla sua lingua; persona e cassa scelte restano. IT / SQ vale per chi entra entro 2 minuti e si salva su di lui (`ApplyLanguage`), poi si dimentica.
+- Le sedi si mostrano con `Location::title()`, non con `name`.
+- Importi e numeri restano sempre in formato `it-IT`.
+
+### Test
+
+- `TranslationsTest` legge il codice: fallisce se manca una traduzione, se ce n'è una non più usata, se cambiano i nomi con i due punti o i plurali, se un messaggio del server è fuori da `__()`.
+- `npm run check` esegue anche `scripts/check-texts.mjs`, che trova i testi fuori da `t()` nelle pagine.
+- `scripts/pending-texts.json` elenca i file ancora da tradurre. Un file tradotto va tolto da lì, altrimenti il controllo fallisce. A fine tappa i due elenchi devono essere vuoti.
+
+### Da ricordare
+
+- Sessione 3: gli errori di stampa ed email oggi si salvano già scritti (`print_jobs.error`, `email_logs.error`). Vanno salvati come tipo e dati, così ognuno li legge nella sua lingua; quelli vecchi restano in italiano. Fino ad allora anche `ShopMailService::explain` è in italiano, pure nel recupero password.
+- Sessione 4: la nota "Inventario del …" in `stock_movements` resta in italiano nel database; nella pagina Rettifiche il testo si ricava dall'inventario collegato.
+- Ricontrollare le schermate a 375, 768 e 1280 px nelle due lingue: l'albanese è spesso più lungo.
+- Commercialista, prima di usarle: fatture in albanese e scritte delle etichette viste dai clienti, che in Italia di norma devono esserci almeno in italiano.
 - Da chiarire: chi, di madrelingua, rilegge l'albanese prima che lo usino i venditori.
+
+### Parole da usare
+
+Confermate da Alban. Sempre queste, anche nelle frasi.
+
+| Italiano | Albanese |
+|---|---|
+| Cassa; apri, chiudi cassa | Arka; Hap, Mbyll arkën |
+| Chiusura | Mbyllja e arkës |
+| Fondo iniziale | Fondi fillestar |
+| Attesi / Contati | Të pritshme / Të numëruara |
+| Differenza; mancano, in più | Diferenca; Mungojnë, Tepër |
+| Vendita, carrello | Shitje, Shporta |
+| Sospeso, in attesa | Në pritje |
+| Incasso / Incassa | Arkëtim / Arkëto |
+| Contanti, carta, misto | Para në dorë, Kartë, E përzier |
+| Resto | Kusuri |
+| Ricevuta | Kupon shitjeje |
+| Scontrino medio | Vlera mesatare e shitjes |
+| Fattura, nota di credito | Faturë, Notë krediti |
+| Reso, cambio, rimborso | Kthim, Ndërrim, Rimbursim |
+| Ripensamento | Ndryshim mendimi |
+| Difetto, difettoso, vendibile | Defekt, Me defekt, I shitshëm |
+| Negozio, Magazzino, Difettosi | Dyqani, Magazina, Me defekt |
+| Giacenza, sotto scorta, soglia | Gjendja, Gjendje e ulët, Minimumi |
+| Carico, trasferimento | Hyrje malli, Transferim |
+| Rettifica, inventario | Korrigjim, Inventar |
+| Bozza, confermato | Draft, Konfirmuar |
+| Pezzo / pezzi | copë |
+| Taglia (anche sull'etichetta) | Masa |
+| Etichetta | Etiketë |
+| Prezzo pieno, sconto, promozione | Çmimi i plotë, Ulje, Promocion |
+| Fornitore | Furnitor |
+| IVA, imponibile | TVSH, Vlera pa TVSH |
+| Totale | Totali |
+| Annulla (pulsante) | Anulo |
+| Venditore, amministratore | Shitës, Administrator |
 
 ## Rimandato
 

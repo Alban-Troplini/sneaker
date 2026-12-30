@@ -32,6 +32,11 @@
 
         <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 
+        {{-- Le traduzioni per le pagine: le legge resources/js/lib/i18n.ts. In italiano non servono. --}}
+        @if (app()->getLocale() !== \App\Support\Languages::DEFAULT)
+            <script id="texts" type="application/json">{!! json_encode(\App\Support\Languages::texts(app()->getLocale()), JSON_HEX_TAG | JSON_UNESCAPED_UNICODE) !!}</script>
+        @endif
+
         @viteReactRefresh
         @vite(['resources/css/app.css', 'resources/js/app.tsx', "resources/js/pages/{$page['component']}.tsx"])
         <x-inertia::head>

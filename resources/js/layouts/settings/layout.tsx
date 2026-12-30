@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n';
 import { Link, usePage } from '@inertiajs/react';
 import type { PropsWithChildren } from 'react';
 import Heading from '@/components/heading';
@@ -13,19 +14,19 @@ import type { NavItem } from '@/types';
 /** Profilo e sicurezza servono solo a chi ha una password. */
 const accountNavItems: NavItem[] = [
     {
-        title: 'Profilo',
+        title: t('Profilo'),
         href: edit(),
         icon: null,
     },
     {
-        title: 'Sicurezza',
+        title: t('Sicurezza'),
         href: editSecurity(),
         icon: null,
     },
 ];
 
 const appearanceNavItem: NavItem = {
-    title: 'Aspetto',
+    title: t('Aspetto'),
     href: editAppearance(),
     icon: null,
 };
@@ -40,15 +41,17 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
     return (
         <div className="px-4 py-6">
             <Heading
-                title="Impostazioni"
-                description="Gestisci il profilo e le impostazioni dell'account"
+                title={t('Impostazioni')}
+                description={t(
+                    "Gestisci il profilo e le impostazioni dell'account",
+                )}
             />
 
             <div className="flex flex-col lg:flex-row lg:space-x-12">
                 <aside className="w-full max-w-xl lg:w-48">
                     <nav
                         className="flex flex-col space-y-1 space-x-0"
-                        aria-label="Impostazioni"
+                        aria-label={t('Impostazioni')}
                     >
                         {sidebarNavItems.map((item, index) => (
                             <Button

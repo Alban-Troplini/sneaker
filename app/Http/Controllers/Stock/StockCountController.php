@@ -154,7 +154,7 @@ class StockCountController extends Controller
         return [
             'id' => $count->id,
             'location_id' => $count->location_id,
-            'location' => $count->location->name,
+            'location' => $count->location->title(),
             'user' => $count->user->name,
             'confirmed' => $count->status === StockCountStatus::Confirmed,
             'created_at' => $count->created_at->toIso8601String(),

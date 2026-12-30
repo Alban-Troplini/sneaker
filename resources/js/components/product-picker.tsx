@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n';
 import { useHttp } from '@inertiajs/react';
 import { ChevronDown, ChevronRight, Plus, Search } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -124,12 +125,14 @@ export function ProductPicker<Product extends Item>({
         <div role="search" className="flex flex-col gap-2">
             {search === undefined && (
                 <>
-                    <Label htmlFor="product-search">Aggiungi un articolo</Label>
+                    <Label htmlFor="product-search">
+                        {t('Aggiungi un articolo')}
+                    </Label>
                     <div className="flex max-w-xl gap-2">
                         <Input
                             id="product-search"
                             type="search"
-                            placeholder="Nome, marca o codice"
+                            placeholder={t('Nome, marca o codice')}
                             autoComplete="off"
                             value={text}
                             onChange={(event) => {
@@ -156,7 +159,7 @@ export function ProductPicker<Product extends Item>({
                             variant="outline"
                             size="icon"
                             className="shrink-0"
-                            aria-label="Cerca articolo"
+                            aria-label={t('Cerca articolo')}
                             disabled={http.processing}
                             onClick={() => void load(text.trim(), 1)}
                         >
@@ -176,10 +179,10 @@ export function ProductPicker<Product extends Item>({
             <div role="status" className="max-w-xl text-sm">
                 {failed && (
                     <p className="text-destructive">
-                        Elenco non caricato.{' '}
+                        {t('Elenco non caricato.')}{' '}
                         {search === undefined
-                            ? 'Riprova con il pulsante Cerca.'
-                            : 'Controlla la connessione e cerca di nuovo.'}
+                            ? t('Riprova con il pulsante Cerca.')
+                            : t('Controlla la connessione e cerca di nuovo.')}
                     </p>
                 )}
                 {!failed && products === null && <Spinner />}
@@ -187,13 +190,15 @@ export function ProductPicker<Product extends Item>({
                     <p className="text-muted-foreground">
                         {searched === ''
                             ? emptyText
-                            : `Nessun articolo trovato per "${searched}".`}
+                            : t('Nessun articolo trovato per ":searched".', {
+                                  searched,
+                              })}
                     </p>
                 )}
             </div>
             {products !== null && products.length > 0 && (
                 <ul
-                    aria-label="Articoli disponibili"
+                    aria-label={t('Articoli disponibili')}
                     className={cn(
                         'max-w-xl divide-y rounded-xl border bg-card',
                         !details && 'max-h-80 overflow-y-auto',
@@ -230,7 +235,7 @@ export function ProductPicker<Product extends Item>({
                                 </span>
                                 {selectedIds.includes(product.id) && (
                                     <span className="shrink-0 text-xs text-muted-foreground">
-                                        Aggiunto
+                                        {t('Aggiunto')}
                                     </span>
                                 )}
                                 {aside && (
@@ -252,7 +257,7 @@ export function ProductPicker<Product extends Item>({
                         disabled={http.processing}
                         onClick={() => void load(searched, page + 1)}
                     >
-                        Mostra altri
+                        {t('Mostra altri')}
                     </Button>
                 </div>
             )}

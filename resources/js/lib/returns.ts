@@ -1,14 +1,15 @@
+import { t } from '@/lib/i18n';
 import type { PaymentMethod, ReturnCondition, ReturnReason } from '@/types';
 
 export const returnReasons: Record<ReturnReason, string> = {
-    taglia: 'Taglia',
-    ripensamento: 'Ripensamento',
-    difetto: 'Difetto',
+    taglia: t('Taglia'),
+    ripensamento: t('Ripensamento'),
+    difetto: t('Difetto'),
 };
 
 export const returnConditions: Record<ReturnCondition, string> = {
-    vendibile: 'Vendibile',
-    difettoso: 'Difettoso',
+    vendibile: t('Vendibile'),
+    difettoso: t('Difettoso'),
 };
 
 /**

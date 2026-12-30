@@ -199,7 +199,7 @@ class GoodsReceiptController extends Controller
         return [
             'id' => $receipt->id,
             'supplier' => $receipt->supplier->name,
-            'location' => $receipt->location->name,
+            'location' => $receipt->location->title(),
             'document_no' => $receipt->document_no,
             'received_at' => $receipt->received_at->toDateString(),
             'confirmed' => $receipt->isConfirmed(),
@@ -260,7 +260,7 @@ class GoodsReceiptController extends Controller
                 ->when($receipt, fn (Builder $query, GoodsReceipt $receipt) => $query->orWhere('id', $receipt->supplier_id))
                 ->orderBy('name')
                 ->get(['id', 'name']),
-            'locations' => Location::query()->receivable()->orderBy('id')->get(['id', 'name']),
+            'locations' => Location::query()->receivable()->orderBy('id')->get()->map(fn (Location $location) => ['id' => $location->id, 'name' => $location->title()]),
             'today' => today()->toDateString(),
         ];
     }

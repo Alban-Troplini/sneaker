@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Model;
  * Dove sta la merce. Le tre sedi di base le crea la migrazione.
  *
  * @property int $id
- * @property string $name
+ * @property string $name solo nel database: nelle pagine va `title()`, che si traduce
  * @property LocationType $type
  */
 #[Fillable(['name', 'type'])]
@@ -31,6 +31,16 @@ class Location extends Model
     public static function ofType(LocationType $type): self
     {
         return self::query()->where('type', $type)->firstOrFail();
+    }
+
+    /** Il nome della sede nella lingua di chi guarda. */
+    public function title(): string
+    {
+        return match ($this->type) {
+            LocationType::Shop => __('Negozio'),
+            LocationType::Warehouse => __('Magazzino'),
+            LocationType::Defective => __('Difettosi'),
+        };
     }
 
     /**

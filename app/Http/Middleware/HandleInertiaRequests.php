@@ -4,7 +4,9 @@ namespace App\Http\Middleware;
 
 use App\Enums\Permission;
 use App\Models\User;
+use App\Support\Languages;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\App;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -19,13 +21,14 @@ class HandleInertiaRequests extends Middleware
     protected $rootView = 'app';
 
     /**
-     * Determines the current asset version.
+     * La lingua fa parte della versione: quando cambia, anche con il PIN o da
+     * un'altra cassa, la pagina successiva si ricarica tutta e la prende.
      *
      * @see https://inertiajs.com/asset-versioning
      */
     public function version(Request $request): ?string
     {
-        return parent::version($request);
+        return App::getLocale().'-'.parent::version($request);
     }
 
     /**
@@ -43,6 +46,7 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $this->user($request->user()),
             ],
+            'languages' => Languages::options(),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }

@@ -25,7 +25,7 @@ class StockOverview
     {
         return array_values(Location::query()->orderBy('id')->get()->map(fn (Location $location) => [
             'id' => $location->id,
-            'name' => $location->name,
+            'name' => $location->title(),
             'type' => $location->type->value,
         ])->all());
     }

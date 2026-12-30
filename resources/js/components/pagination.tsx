@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n';
 import { Link } from '@inertiajs/react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -17,18 +18,21 @@ export function Pagination({ pagination, keepState = false }: Props) {
 
     return (
         <nav
-            aria-label="Pagine"
+            aria-label={t('Pagine')}
             className="flex items-center justify-between gap-4"
         >
             <PageButton url={pagination.previous_url} keepState={keepState}>
                 <ChevronLeft />
-                Indietro
+                {t('Indietro')}
             </PageButton>
             <p className="text-sm text-muted-foreground tabular-nums">
-                Pagina {pagination.page} di {pagination.last_page}
+                {t('Pagina :page di :last_page', {
+                    page: pagination.page,
+                    last_page: pagination.last_page,
+                })}
             </p>
             <PageButton url={pagination.next_url} keepState={keepState}>
-                Avanti
+                {t('Avanti')}
                 <ChevronRight />
             </PageButton>
         </nav>
