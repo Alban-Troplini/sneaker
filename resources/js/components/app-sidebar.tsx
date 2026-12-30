@@ -2,6 +2,7 @@ import { Link, usePage } from '@inertiajs/react';
 import {
     ArrowLeftRight,
     BadgePercent,
+    ChartNoAxesColumn,
     ClipboardList,
     Diff,
     FileCheck,
@@ -53,6 +54,7 @@ import { index as promotionsIndex } from '@/routes/promotions';
 import { index as ratingsIndex } from '@/routes/ratings';
 import { index as receiptsIndex } from '@/routes/receipts';
 import { index as registersIndex } from '@/routes/registers';
+import { index as reportsIndex } from '@/routes/reports';
 import { index as returnsIndex } from '@/routes/returns';
 import { index as salesIndex } from '@/routes/sales';
 import { edit as shopSettingsEdit } from '@/routes/shop-settings';
@@ -99,6 +101,12 @@ const menu: AppNavEntry[] = [
                 href: returnsIndex(),
                 icon: Undo2,
                 permission: 'returns.create',
+            },
+            {
+                title: 'Report',
+                href: reportsIndex(),
+                icon: ChartNoAxesColumn,
+                permission: 'sales.create',
             },
             {
                 title: 'Fatture',

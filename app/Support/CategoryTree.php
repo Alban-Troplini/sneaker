@@ -27,6 +27,16 @@ class CategoryTree
         return array_values($this->categories->modelKeys());
     }
 
+    public function has(int $id): bool
+    {
+        return $this->categories->has($id);
+    }
+
+    public function name(int $id): string
+    {
+        return $this->categories->get($id)->name ?? '';
+    }
+
     public function path(int $id): string
     {
         $names = [];

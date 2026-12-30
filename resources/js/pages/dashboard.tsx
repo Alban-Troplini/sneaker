@@ -1,17 +1,56 @@
-import { Head, Link } from '@inertiajs/react';
-import { ChartNoAxesColumn } from 'lucide-react';
-import { EmptyState } from '@/components/empty-state';
+import { Head } from '@inertiajs/react';
 import { PageHeader } from '@/components/page-header';
-import { Warning } from '@/components/warning';
+import { Before } from '@/components/report-figures';
+import { StatTile } from '@/components/stat-tile';
+import { formatCents, formatDateTime, formatDayAndTime } from '@/lib/format';
 import { dashboard } from '@/routes';
+import { index as lowStockIndex } from '@/routes/low-stock';
 import { index as printsIndex } from '@/routes/prints';
+import {
+    anomalies as reportAnomalies,
+    index as report,
+    returns as reportReturns,
+} from '@/routes/reports';
+import type { ReportFigures } from '@/types';
 
 type Props = {
-    /** Arriva dopo la pagina, quando la cartella di stampa è stata letta. */
-    prints?: { failed: number; late: number } | null;
+    today: ReportFigures;
+    previous: ReportFigures | null;
+    previous_label: string | null;
+    open_registers: {
+        id: number;
+        name: string;
+        opened_at: string;
+        /** Aperta da un giorno prima. */
+        old: boolean;
+    }[];
+    /** Vuoto se nessun articolo ha una soglia. */
+    low_stock: number | null;
+    anomalies: {
+        stock: number;
+        inactive: number;
+        closings: number;
+        days: number;
+        query: Record<string, string>;
+    };
+    /** Arriva dopo la pagina; vuoto per chi non vede le stampe. */
+    prints?: { failed: number; late: number; pending: number } | null;
 };
 
-export default function Dashboard({ prints }: Props) {
+const TODAY = { periodo: 'oggi' };
+
+export default function Dashboard({
+    today,
+    previous,
+    previous_label: previousLabel,
+    open_registers: registers,
+    low_stock: lowStock,
+    anomalies,
+    prints,
+}: Props) {
+    const old = registers.some((register) => register.old);
+    const strange = anomalies.stock + anomalies.inactive + anomalies.closings;
+
     return (
         <>
             <Head title="Dashboard" />
@@ -20,31 +59,128 @@ export default function Dashboard({ prints }: Props) {
                     title="Dashboard"
                     description="La situazione del negozio in un colpo d'occhio"
                 />
-                {prints && <PrintsWarning {...prints} />}
-                <EmptyState
-                    icon={ChartNoAxesColumn}
-                    title="Ancora nessun dato"
-                    description="Qui compariranno incasso del giorno, articoli sotto scorta, anomalie."
-                />
+                <section aria-label="Oggi" className="flex flex-col gap-3">
+                    <h2 className="text-lg font-semibold">Oggi</h2>
+                    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                        <StatTile
+                            label="Incasso netto"
+                            value={formatCents(today.net_cents)}
+                            href={report({ query: TODAY })}
+                        >
+                            <Before
+                                now={today.net_cents}
+                                before={previous?.net_cents}
+                                format={formatCents}
+                            />
+                        </StatTile>
+                        <StatTile
+                            label="Vendite"
+                            value={today.sales}
+                            href={report({ query: TODAY })}
+                        >
+                            <Before
+                                now={today.sales}
+                                before={previous?.sales}
+                            />
+                        </StatTile>
+                        <StatTile
+                            label="Resi"
+                            value={today.returns}
+                            href={reportReturns({ query: TODAY })}
+                        >
+                            <span>
+                                Valore {formatCents(today.returned_cents)}
+                            </span>
+                        </StatTile>
+                        <StatTile
+                            label="Casse aperte"
+                            value={registers.length}
+                            alert={old}
+                            href={`${report.url({ query: TODAY })}#casse`}
+                        >
+                            {registers.map((register) => (
+                                <span key={register.id}>
+                                    {register.name},{' '}
+                                    {register.old
+                                        ? `aperta dal ${formatDateTime(register.opened_at)}: da chiudere`
+                                        : formatDayAndTime(register.opened_at)}
+                                </span>
+                            ))}
+                        </StatTile>
+                    </div>
+                    {previousLabel && (
+                        <p className="text-sm text-muted-foreground">
+                            “Prima” è {previousLabel}.
+                        </p>
+                    )}
+                </section>
+                <section
+                    aria-label="Da controllare"
+                    className="flex flex-col gap-3"
+                >
+                    <h2 className="text-lg font-semibold">Da controllare</h2>
+                    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                        <StatTile
+                            label="Sotto scorta"
+                            value={lowStock ?? '–'}
+                            alert={(lowStock ?? 0) > 0}
+                            href={lowStockIndex()}
+                        >
+                            {lowStock === null
+                                ? 'Nessuna soglia impostata'
+                                : 'Taglie sotto la soglia'}
+                        </StatTile>
+                        <StatTile
+                            label={`Anomalie, ultimi ${anomalies.days} giorni`}
+                            value={strange}
+                            alert={strange > 0}
+                            href={reportAnomalies({ query: anomalies.query })}
+                        >
+                            {strange > 0 && (
+                                <>
+                                    <span>
+                                        Senza giacenza: {anomalies.stock}
+                                    </span>
+                                    <span>
+                                        Disattivati venduti:{' '}
+                                        {anomalies.inactive}
+                                    </span>
+                                    <span>
+                                        Differenze di cassa:{' '}
+                                        {anomalies.closings}
+                                    </span>
+                                </>
+                            )}
+                        </StatTile>
+                        {prints !== null && <PrintsTile prints={prints} />}
+                    </div>
+                </section>
             </div>
         </>
     );
 }
 
-function PrintsWarning({ failed, late }: { failed: number; late: number }) {
-    if (failed + late === 0) {
-        return null;
-    }
-
+function PrintsTile({ prints }: Pick<Props, 'prints'>) {
     return (
-        <Warning title="Ci sono stampe da controllare">
-            <p>
-                In errore: {failed}. In attesa da più di 2 minuti: {late}.{' '}
-                <Link href={printsIndex()} className="underline">
-                    Apri le stampe
-                </Link>
-            </p>
-        </Warning>
+        <StatTile
+            label="Stampe da controllare"
+            value={prints ? prints.failed + prints.late : '…'}
+            alert={prints ? prints.failed + prints.late > 0 : false}
+            href={printsIndex()}
+        >
+            {prints ? (
+                <>
+                    <span>In errore: {prints.failed}</span>
+                    <span>
+                        In attesa: {prints.pending}
+                        {prints.late > 0 &&
+                            `, di cui ${prints.late} da più di 2 minuti`}
+                    </span>
+                </>
+            ) : (
+                'Controllo la cartella…'
+            )}
+        </StatTile>
     );
 }
 

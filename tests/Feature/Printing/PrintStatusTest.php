@@ -88,7 +88,7 @@ class PrintStatusTest extends TestCase
         $this->get(route('prints.index'))->assertInertia(fn (Assert $page) => $page->where('late', 1)->where('jobs.0.late', true));
         $this->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page
             ->missing('prints')
-            ->loadDeferredProps(fn (Assert $reload) => $reload->where('prints', ['failed' => 0, 'late' => 1])));
+            ->loadDeferredProps(fn (Assert $reload) => $reload->where('prints', ['failed' => 0, 'late' => 1, 'pending' => 1])));
     }
 
     public function test_an_unreachable_folder_is_explained_and_changes_no_status()

@@ -2,7 +2,7 @@
 
 Specifiche: https://claude.ai/artifact/9fXsTV5FzrHeThonPA5Z31
 
-**Prossimo passo: tappa 15, Report**
+**Prossimo passo: tappa 16, Installazione.** Prima, decidere come impostare le soglie di sotto scorta (vedi Rimandato).
 
 ## Tappe
 
@@ -21,7 +21,7 @@ Specifiche: https://claude.ai/artifact/9fXsTV5FzrHeThonPA5Z31
 - [x] 12. Resi e cambi
 - [x] 13. Promozioni
 - [x] 14. Rating
-- [ ] 15. Report
+- [x] 15. Report
 - [ ] 16. Installazione
 
 ## Come lavorare
@@ -301,6 +301,31 @@ I primi cinque si vedono con dati di esempio su `/componenti`, solo in sviluppo.
 - Provato su MySQL 8.4 con sei processi separati: stesso voto da sei persone insieme, voti misti mentre due cambiano i criteri. Nessun voto doppio, coperto senza avviso o perso, nessun blocco incrociato.
 - Manca la prova su un tablet e un telefono veri.
 
+## Report (tappa 15)
+
+- `/report`, in Cassa: è fatto con gli stessi numeri di Vendite, Resi e Chiusure, e lì lo trova anche il venditore. Le altre pagine sono schede: `/report/venditori`, `/report/margini`, `/report/resi`, `/report/anomalie`. Periodo e filtri stanno nell'indirizzo.
+- I calcoli stanno in `app/Support/Reports`. `SalesReport` è l'unico punto che somma vendite, resi e pagamenti: per giorno, venditore o cassa cambia solo il raggruppamento. Dà sempre `Figures`, che si sommano; il totale di una pagina è la somma delle sue righe.
+- Parole: venduto e reso sono il valore dei pezzi; incassato e rimborsato il denaro. In un cambio la parte coperta dal reso è venduta e resa, ma non incassata. Venduto − reso = incassato − rimborsato = incasso netto.
+- Conta il giorno, non la chiusura. Una cassa aperta conta subito; una a cavallo della mezzanotte si divide tra i due giorni. `ClosingCheck` mostra a parte la quota fuori dal periodo: report + fuori dal periodo = `SessionTotals`.
+- `ClosingCheck` controlla anche, cassa per cassa, che i documenti valgano quanto i loro pagamenti e che gli attesi scritti alla chiusura siano ancora quelli. Se qualcosa non torna nomina la cassa e i due importi.
+- Un cambio conta tutto nel momento della nuova vendita, scritta un attimo dopo il reso: altrimenti a mezzanotte le due metà finirebbero in due giorni.
+- `SalesReport::snapshot`: tutte le letture di una pagina in una transazione, che su MySQL vede un momento solo e non blocca le casse. Senza, vendendo intanto, i totali non coincidono quasi mai. Una pagina nuova di report deve usarla.
+- Confronto (`ReportPeriod`): oggi e ieri con lo stesso giorno della settimana scorsa; settimana, mese e anno con quelli prima; le date a scelta con altrettanti giorni subito prima. Se il periodo non è finito, anche l'altro si ferma allo stesso giorno e ora.
+- Margini (`MarginReport`): ogni pezzo si arrotonda al centesimo una volta sola, ricavo senza IVA e costo, e poi si moltiplica. Così le righe sommano al totale comunque si dividano, e un reso toglie esattamente ciò che la vendita aveva aggiunto. Rispetto all'imponibile delle fatture, arrotondato sul totale, può differire di pochi centesimi.
+- Categorie: ognuna comprende le sottocategorie; aprendola si dividono le stesse vendite, con una riga per ciò che non sta in una sottocategoria. Categoria e marca sono quelle di adesso, perché la vendita non le salva.
+- Costo zero: pezzi e incasso a parte, mai nel margine. "Costo non conosciuto" se ci sono solo quelli.
+- Venditori: in ordine di nome, senza quote né posizioni. La nuova vendita di un cambio conta nell'incasso di chi la registra, ma non è uno scontrino. Scontrino medio e pezzi si calcolano sugli scontrini come sono stati fatti, senza togliere i resi; con soli resi l'incasso è negativo e le medie sono un trattino.
+- Permessi: `/report` con `sales.create`, ognuno i propri numeri; le altre pagine con `reports.all`, i margini anche con `costs.view`. Con il PIN l'amministratore vede i suoi finché non conferma la password (`/report/tutti`). Il CSV è la stessa rotta con `formato=csv`: stessi permessi e stessi conti.
+- CSV (`CsvTable`): punto e virgola, virgola nei decimali, UTF-8 con BOM. Un testo che comincia con `=` o simili prende un apostrofo, altrimenti Excel lo eseguirebbe.
+- Resi per difetto: da `RatingStats`, solo con `ratings.manage`.
+- Dashboard: anomalie e stampe degli ultimi 7 giorni; una cassa aperta da un giorno prima si evidenzia.
+- Sotto scorta (`LowStock`): meno pezzi della soglia, in una sede; senza soglia mai.
+- Grafici: `BarList`, barre fatte con Tailwind e il numero sempre scritto. Nessuna libreria nuova. `StatTile` è il riquadro con un numero. `DataTable` accetta `total` e `wide` (schede fino a 1280 px).
+- Nei test, `MakesReports` ha `assertReportMatches`: rifà i conti dai documenti e li confronta con report, venditori, margini e chiusure.
+- Tempi su MySQL 8.0, con 82.000 righe e 49.000 vendite in due anni: oggi 25 ms, mese 0,1 s, anno 0,75 s, due anni 1,1 s; margini di due anni 0,4 s; dashboard 30 ms. Da 4 a 16 query per pagina, quante che siano le vendite: un test lo controlla. Non servono indici nuovi.
+- Provato su MySQL 8.0: 900 operazioni a caso su tre casse in 19 giorni, due volte, e tre casse che vendono, rendono, cambiano e chiudono mentre altri processi leggono il report. Sempre uguali al centesimo.
+- Mancano la prova del CSV in un Excel vero e quella su un tablet e un telefono veri.
+
 ## Rimandato
 
 - Appena si conoscono: modelli e formati veri delle stampanti, da scrivere in `/stampanti`, e chi sviluppa il servizio di stampa.
@@ -309,7 +334,8 @@ I primi cinque si vedono con dati di esempio su `/componenti`, solo in sviluppo.
 - Tappa 16: nel backup va anche `storage/app/private/products`, non solo il database.
 - Tappa 16: utente MySQL dedicato con password al posto di `root`.
 - Tappa 16: attività pianificata per `app:clean-prints` e cartella di stampa sul server definitivo.
-- Tappa 15: una variante mai caricata ha `unit_cost` zero: nei margini va segnalata, non contata come guadagno pieno. Le anomalie sono le righe con `stock_anomaly` o `inactive`.
+- Da decidere: come impostare le soglie di sotto scorta (`stock_levels.min_qty`). Proposta: un numero solo per categoria, che vale per ogni taglia in negozio e per le sottocategorie, e che un prodotto può cambiare. Finché nessuno lo scrive, `/sotto-scorta` è vuota e la dashboard dice "Nessuna soglia impostata".
+- Consulente del lavoro, prima dell'apertura: regole sul controllo dei dipendenti per `/report/venditori`. Fino ad allora niente obiettivi, premi o classifiche.
 - Da decidere: prelievi e versamenti durante il giorno. Oggi chi toglie contanti dal cassetto trova una differenza alla chiusura.
 - Quando c'è la casella vera: scriverla in `/impostazioni`, inviare l'email di prova, provare una fattura e il recupero password.
 - Commercialista, prima dell'apertura: nota di credito e ricevuta di reso, regime fiscale, dicitura di cortesia, fattura chiesta dopo la ricevuta. In regime forfettario la fattura va rifatta senza IVA.

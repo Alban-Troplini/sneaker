@@ -6,6 +6,7 @@ export type * from './printing';
 export type * from './promotions';
 export type * from './ratings';
 export type * from './receipts';
+export type * from './reports';
 export type * from './returns';
 export type * from './sales';
 export type * from './settings';

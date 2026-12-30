@@ -100,3 +100,8 @@ export function formatTenths(tenths: number): string {
 export function formatPercent(tenths: number): string {
     return `${tenths % 10 === 0 ? tenths / 10 : formatTenths(tenths)}%`;
 }
+
+/** Con il segno anche quando è positivo: "+12,00 €", "-3,50 €", "0,00 €". */
+export function formatSignedCents(cents: number): string {
+    return `${cents > 0 ? '+' : ''}${formatCents(cents)}`;
+}

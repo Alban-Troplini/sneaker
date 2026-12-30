@@ -46,14 +46,14 @@ function PageButton({
 }) {
     if (url === null) {
         return (
-            <Button variant="outline" disabled>
+            <Button variant="outline" size="lg" disabled>
                 {children}
             </Button>
         );
     }
 
     return (
-        <Button variant="outline" asChild>
+        <Button variant="outline" size="lg" asChild>
             <Link
                 href={url}
                 preserveState={keepState}

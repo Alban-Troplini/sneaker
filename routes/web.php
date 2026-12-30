@@ -21,10 +21,16 @@ use App\Http\Controllers\Printing\PrintJobController;
 use App\Http\Controllers\Ratings\CriteriaController;
 use App\Http\Controllers\Ratings\ProductRatingController;
 use App\Http\Controllers\Ratings\RatingController;
+use App\Http\Controllers\Reports\AnomalyController;
+use App\Http\Controllers\Reports\MarginController;
+use App\Http\Controllers\Reports\ReturnController as ReturnReportController;
+use App\Http\Controllers\Reports\SellerController as SellerReportController;
+use App\Http\Controllers\Reports\SummaryController;
 use App\Http\Controllers\SaleController;
 use App\Http\Controllers\ShopSettingsController;
 use App\Http\Controllers\Stock\AdjustmentController;
 use App\Http\Controllers\Stock\GoodsReceiptController;
+use App\Http\Controllers\Stock\LowStockController;
 use App\Http\Controllers\Stock\ProductCostController;
 use App\Http\Controllers\Stock\StockCountController;
 use App\Http\Controllers\Stock\TransferController;
@@ -82,6 +88,9 @@ Route::middleware('auth')->group(function () {
         // Ognuno le proprie; l'amministratore quelle di tutti.
         Route::get('vendite', [SaleController::class, 'index'])->name('sales.index');
         Route::get('vendite/{sale}', [SaleController::class, 'show'])->whereNumber('sale')->name('sales.show');
+        // Come le vendite: ognuno i propri numeri, l'amministratore quelli di tutti.
+        Route::get('report', [SummaryController::class, 'index'])->name('reports.index');
+
         Route::middleware('can:'.Permission::IssueDocuments->value)->group(function () {
             Route::post('vendite/{sale}/ricevuta', [SaleController::class, 'reprint'])->name('sales.reprint');
 
@@ -131,6 +140,15 @@ Route::middleware(['auth', RequirePasswordAfterPin::class])->group(function () {
         Route::get('chiusure', ClosingController::class)->name('closings.index');
         Route::get('vendite/tutte', [SaleController::class, 'unlock'])->name('sales.unlock');
         Route::get('resi/tutti', [ReturnController::class, 'unlock'])->name('returns.unlock');
+
+        // Il CSV è la stessa pagina con `formato=csv`: stessi permessi e stessi numeri.
+        Route::get('report/tutti', [SummaryController::class, 'unlock'])->name('reports.unlock');
+        Route::get('report/venditori', SellerReportController::class)->name('reports.sellers');
+        Route::get('report/resi', ReturnReportController::class)->name('reports.returns');
+        Route::get('report/anomalie', AnomalyController::class)->name('reports.anomalies');
+        Route::get('report/margini', MarginController::class)->can(Permission::ViewCosts)->name('reports.margins');
+
+        Route::get('sotto-scorta', LowStockController::class)->name('low-stock.index');
     });
 
     Route::middleware('can:'.Permission::ManageCatalog->value)->group(function () {

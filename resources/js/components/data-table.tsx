@@ -15,19 +15,39 @@ type Props<Row> = {
     rows: Row[];
     rowKey: (row: Row) => string | number;
     caption: string;
+    /** La somma delle righe, in fondo alla tabella e in cima alle schede. */
+    total?: Row;
+    /** Molte colonne di importi: resta in schede finché lo schermo non è da PC. */
+    wide?: boolean;
 };
 
-/** Tabella da 768 px in su, elenco di schede su telefono. */
-export function DataTable<Row>({ columns, rows, rowKey, caption }: Props<Row>) {
+/** Tabella da 768 px in su, elenco di schede su telefono. Con `wide` da 1280 px. */
+export function DataTable<Row>({
+    columns,
+    rows,
+    rowKey,
+    caption,
+    total,
+    wide = false,
+}: Props<Row>) {
     const [first, ...others] = columns;
 
     return (
         <>
-            <ul className="space-y-3 md:hidden" aria-label={caption}>
-                {rows.map((row) => (
+            <ul
+                className={cn(
+                    'grid gap-3',
+                    wide ? 'md:grid-cols-2 xl:hidden' : 'md:hidden',
+                )}
+                aria-label={caption}
+            >
+                {(total === undefined ? rows : [total, ...rows]).map((row) => (
                     <li
-                        key={rowKey(row)}
-                        className="rounded-xl border bg-card p-4"
+                        key={row === total ? 'total' : rowKey(row)}
+                        className={cn(
+                            'rounded-xl border bg-card p-4',
+                            row === total && 'border-foreground/40 bg-muted/50',
+                        )}
                     >
                         <div className="mb-3 font-medium">
                             {first?.cell(row)}
@@ -51,7 +71,12 @@ export function DataTable<Row>({ columns, rows, rowKey, caption }: Props<Row>) {
                 ))}
             </ul>
 
-            <div className="hidden overflow-x-auto rounded-xl border md:block">
+            <div
+                className={cn(
+                    'hidden overflow-x-auto rounded-xl border',
+                    wide ? 'xl:block' : 'md:block',
+                )}
+            >
                 <table className="w-full text-sm">
                     <caption className="sr-only">{caption}</caption>
                     <thead className="bg-muted/50 text-muted-foreground">
@@ -88,6 +113,24 @@ export function DataTable<Row>({ columns, rows, rowKey, caption }: Props<Row>) {
                             </tr>
                         ))}
                     </tbody>
+                    {total !== undefined && (
+                        <tfoot className="border-t-2 bg-muted/50 font-semibold">
+                            <tr>
+                                {columns.map((column) => (
+                                    <td
+                                        key={column.key}
+                                        className={cn(
+                                            'px-4 py-3',
+                                            column.numeric &&
+                                                'text-right tabular-nums',
+                                        )}
+                                    >
+                                        {column.cell(total)}
+                                    </td>
+                                ))}
+                            </tr>
+                        </tfoot>
+                    )}
                 </table>
             </div>
         </>
