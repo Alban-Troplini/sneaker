@@ -30,6 +30,7 @@ Specifiche: https://claude.ai/artifact/9fXsTV5FzrHeThonPA5Z31
 - Una tappa per chat. Alla fine: test, controllo a 375, 768 e 1280 px, questo file, commit.
 - Claude scrive i file; Alban esegue i comandi `php`, `npm` e `git push` sul PC.
 - Controlli: `php artisan test`, `npm run check`, `npm run types:check`, `npm run build`.
+- Dopo aver cambiato un modello in `resources/views`, soprattutto quello delle email: `php artisan view:clear`. Laravel prepara a parte la versione HTML e quella di solo testo dell'email, e la seconda può restare quella di prima.
 
 ## Decisioni
 
@@ -339,6 +340,7 @@ I primi cinque si vedono con dati di esempio su `/componenti`, solo in sviluppo.
 - Da decidere: prelievi e versamenti durante il giorno. Oggi chi toglie contanti dal cassetto trova una differenza alla chiusura.
 - Quando c'è la casella vera: scriverla in `/impostazioni`, inviare l'email di prova, provare una fattura e il recupero password.
 - Commercialista, prima dell'apertura: nota di credito e ricevuta di reso, regime fiscale, dicitura di cortesia, fattura chiesta dopo la ricevuta. In regime forfettario la fattura va rifatta senza IVA.
+- Tappa 16: `php artisan view:clear` a ogni aggiornamento del server, altrimenti la parte di solo testo delle email può restare vecchia.
 - Tappa 16: partire da un database senza vendite e fatture di prova, altrimenti la numerazione non comincia da 1.
 - Tappa 16: attività pianificata per la coda (comandi nella sezione Fatture). La `APP_KEY` va conservata con il backup: senza, la password della casella non si legge più e va riscritta.
 - Da decidere: etichette stampate la sera prima con il prezzo di una promozione che comincia domani. Oggi si stampa solo il prezzo di adesso.
