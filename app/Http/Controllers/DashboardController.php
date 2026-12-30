@@ -12,6 +12,7 @@ use App\Support\LowStock;
 use App\Support\Reports\AnomalyReport;
 use App\Support\Reports\ReportPeriod;
 use App\Support\Reports\SalesReport;
+use App\Support\Server\BackupStatus;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -25,9 +26,11 @@ class DashboardController extends Controller
     /** Stampe e anomalie più vecchie restano nei loro elenchi, ma non serve più segnalarle. */
     private const RECENT_DAYS = 7;
 
-    public function __invoke(PrintService $prints, SalesReport $report, AnomalyReport $anomalies, LowStock $lowStock): Response
+    public function __invoke(PrintService $prints, SalesReport $report, AnomalyReport $anomalies, LowStock $lowStock, BackupStatus $backups): Response
     {
         return Inertia::render('dashboard', [
+            // Li può risolvere solo chi gestisce il server.
+            'backup_problems' => Gate::allows(Permission::ManageSettings->value) ? $backups->problems() : [],
             ...SalesReport::snapshot(function () use ($report, $anomalies, $lowStock): array {
                 $today = ReportPeriod::of(ReportPeriodKind::Today);
                 $recent = ReportPeriod::between(now()->toImmutable()->subDays(self::RECENT_DAYS - 1), now()->toImmutable());

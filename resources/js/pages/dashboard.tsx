@@ -2,6 +2,7 @@ import { Head } from '@inertiajs/react';
 import { PageHeader } from '@/components/page-header';
 import { Before } from '@/components/report-figures';
 import { StatTile } from '@/components/stat-tile';
+import { Warning } from '@/components/warning';
 import { formatCents, formatDateTime, formatDayAndTime } from '@/lib/format';
 import { dashboard } from '@/routes';
 import { index as lowStockIndex } from '@/routes/low-stock';
@@ -14,6 +15,8 @@ import {
 import type { ReportFigures } from '@/types';
 
 type Props = {
+    /** Cosa non va nei backup, in parole semplici; di solito vuoto. */
+    backup_problems: string[];
     today: ReportFigures;
     previous: ReportFigures | null;
     previous_label: string | null;
@@ -40,6 +43,7 @@ type Props = {
 const TODAY = { periodo: 'oggi' };
 
 export default function Dashboard({
+    backup_problems: backupProblems,
     today,
     previous,
     previous_label: previousLabel,
@@ -59,6 +63,17 @@ export default function Dashboard({
                     title="Dashboard"
                     description="La situazione del negozio in un colpo d'occhio"
                 />
+                {backupProblems.length > 0 && (
+                    <Warning title="I backup hanno bisogno di te">
+                        {backupProblems.map((problem) => (
+                            <p key={problem}>{problem}</p>
+                        ))}
+                        <p>
+                            Cosa fare è scritto nelle istruzioni del server,
+                            alla voce Backup.
+                        </p>
+                    </Warning>
+                )}
                 <section aria-label="Oggi" className="flex flex-col gap-3">
                     <h2 className="text-lg font-semibold">Oggi</h2>
                     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
