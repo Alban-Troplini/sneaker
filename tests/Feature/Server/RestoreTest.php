@@ -173,7 +173,14 @@ class RestoreTest extends TestCase
         File::deleteDirectory($this->server.'/chiavetta');
         $this->artisan('app:backup')->expectsOutputToContain('non è collegato')->assertSuccessful();
 
-        // MySQL che non risponde: il backup fallisce e la dashboard lo sa.
+        // MySQL spento, e poi mysqldump che manca: il backup fallisce e la dashboard lo sa.
+        $port = config('database.connections.mysql.port');
+        config(['database.connections.mysql.port' => 1]);
+        DB::purge('mysql');
+        $this->artisan('app:backup')->expectsOutputToContain('MySQL non risponde')->assertFailed();
+        config(['database.connections.mysql.port' => $port]);
+        DB::purge('mysql');
+
         config(['shop.mysql_bin' => $this->server]);
         $this->artisan('app:backup')->assertFailed();
         $this->assertStringContainsString('L\'ultimo backup non è riuscito', implode(' ', app(BackupStatus::class)->problems()));

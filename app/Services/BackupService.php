@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use PDOException;
 use Throwable;
 use ZipArchive;
 
@@ -58,10 +59,14 @@ class BackupService
             $file = $this->create();
             $this->status->write(['succeeded_at' => now()->toIso8601String(), 'file' => basename($file), 'error' => null]);
         } catch (Throwable $exception) {
-            $reason = $exception instanceof ServerProblem ? $exception->getMessage() : 'Il dettaglio è in storage/logs.';
-            $this->status->write(['error' => $reason]);
+            $problem = match (true) {
+                $exception instanceof ServerProblem => $exception,
+                $exception instanceof PDOException => new ServerProblem('MySQL non risponde: controlla che il servizio sia avviato.', previous: $exception),
+                default => new ServerProblem('Il backup si è fermato per un errore. Il dettaglio è in storage/logs.', previous: $exception),
+            };
+            $this->status->write(['error' => $problem->getMessage()]);
 
-            throw $exception;
+            throw $problem;
         } finally {
             flock($lock, LOCK_UN);
             fclose($lock);

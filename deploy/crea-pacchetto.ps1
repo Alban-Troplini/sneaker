@@ -39,7 +39,7 @@ try {
     Scrivi-File (Join-Path $lavoro 'VERSIONE.txt') "Versione $versione del $(Get-Date -Format 'dd/MM/yyyy HH:mm')"
 
     if (Test-Path $pacchetto) { Remove-Item $pacchetto }
-    Esegui 'tar' @('-a', '-cf', $pacchetto, '*')
+    Esegui 'tar' (@('-a', '-cf', $pacchetto) + (Get-ChildItem -Name -Force))
 } finally {
     Set-Location $progetto
     Remove-Item $lavoro, "$lavoro.zip" -Recurse -Force -ErrorAction SilentlyContinue
